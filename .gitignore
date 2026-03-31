@@ -13,3 +13,17 @@
 .externalNativeBuild
 .cxx
 local.properties
+# Supabase / API secrets
+*.env
+.env.local
+secrets.properties
+
+# Google services (if you add Firebase later)
+google-services.json
+
+# Keystore files (signing keys - never commit these)
+*.jks
+*.keystore
+
+# MacOS junk (extra safety)
+**/.DS_Store
