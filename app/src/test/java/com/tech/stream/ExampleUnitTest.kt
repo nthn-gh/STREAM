@@ -1,4 +1,4 @@
-package com.example.stream
+package com.tech.stream
 
 import org.junit.Test
 
