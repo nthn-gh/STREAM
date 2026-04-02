@@ -9,6 +9,7 @@ data class PatientProfile(
     @SerialName("user_id") val userId: String = "",
     val name: String = "",
     val email: String = "",
+    @SerialName("avatar_url") val avatarUrl: String? = null,   // ✅ add this
     val age: Int? = null,
     @SerialName("stroke_type") val strokeType: String? = null,
     val condition: String? = null,
@@ -17,8 +18,10 @@ data class PatientProfile(
     @SerialName("total_sessions") val totalSessions: Int = 0,
     @SerialName("avg_accuracy") val avgAccuracy: Double = 0.0,
     @SerialName("current_streak") val currentStreak: Int = 0,
+    @SerialName("updated_at") val updatedAt: String? = null,
     @SerialName("last_session") val lastSession: String? = null,
     @SerialName("enrolled_date") val enrolledDate: String = ""
+
 )
 
 @Serializable
@@ -57,5 +60,7 @@ data class ExercisePlan(
     val name: String = "",
     @SerialName("start_date") val startDate: String = "",
     @SerialName("end_date") val endDate: String = "",
-    val status: String = "active"
+    val status: String = "active",
+    @SerialName("created_at") val createdAt: String? = null,   // ✅ add this
+    @SerialName("updated_at") val updatedAt: String? = null    // ✅ add this
 )

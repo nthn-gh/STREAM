@@ -24,36 +24,29 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.tech.stream.data.model.Message
 import com.tech.stream.ui.theme.*
-
-data class ChatMessage(
-    val id: String,
-    val text: String,
-    val isFromPatient: Boolean,
-    val timestamp: String,
-    val senderName: String
-)
+import com.tech.stream.viewmodel.MessagesViewModel
 
 @Composable
 fun MessagesScreen(
-    onNavigateBack: () -> Unit
+    otherUserId: String = "",
+    onNavigateBack: () -> Unit,
+    viewModel: MessagesViewModel = viewModel()
 ) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var messageText by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
 
-    val messages = remember {
-        mutableStateListOf(
-            ChatMessage("1", "Hi! How are you feeling after yesterday's session?", false, "9:00 AM", "Dr. Santos"),
-            ChatMessage("2", "I felt a little sore in my shoulder but otherwise good.", true, "9:05 AM", "You"),
-            ChatMessage("3", "That's expected — soreness after shoulder flexion is normal. Make sure to ice it for 15 minutes.", false, "9:07 AM", "Dr. Santos"),
-            ChatMessage("4", "Okay, I'll do that. Should I still do today's exercises?", true, "9:10 AM", "You"),
-            ChatMessage("5", "Yes, go ahead. Reduce to 2 sets if the soreness is significant. Let me know how it goes!", false, "9:12 AM", "Dr. Santos")
-        )
+    LaunchedEffect(otherUserId) {
+        viewModel.loadMessages(otherUserId)
     }
 
-    LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) {
-            listState.animateScrollToItem(messages.size - 1)
+    LaunchedEffect(state.messages.size) {
+        if (state.messages.isNotEmpty()) {
+            listState.animateScrollToItem(state.messages.size - 1)
         }
     }
 
@@ -78,13 +71,16 @@ fun MessagesScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 IconButton(
-                    onClick = onNavigateBack,
+                    onClick = onNavigateBack,        // ✅ fixed — was calling sendMessage
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(White.copy(alpha = 0.2f))
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back", tint = White)
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = White
+                    )
                 }
 
                 Box(
@@ -94,8 +90,12 @@ fun MessagesScreen(
                         .background(White.copy(alpha = 0.2f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Default.Person, contentDescription = null,
-                        tint = White, modifier = Modifier.size(22.dp))
+                    Icon(
+                        Icons.Default.Person,
+                        contentDescription = null,
+                        tint = White,
+                        modifier = Modifier.size(22.dp)
+                    )
                 }
 
                 Column(modifier = Modifier.weight(1f)) {
@@ -126,7 +126,7 @@ fun MessagesScreen(
         }
 
         // ── Messages ───────────────────────────────────────────
-        LazyColumn(
+        LazyColumn(                                  // ✅ fixed — properly closed below
             state = listState,
             modifier = Modifier
                 .weight(1f)
@@ -135,13 +135,16 @@ fun MessagesScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(vertical = 16.dp)
         ) {
-            items(messages) { message ->
-                MessageBubble(message = message)
+            items(state.messages, key = { it.id }) { message ->
+                MessageBubble(
+                    message = message,
+                    isFromCurrentUser = message.senderId == viewModel.getCurrentUserId()
+                )
             }
-        }
+        }                                            // ✅ LazyColumn closes here
 
         // ── Input Bar ──────────────────────────────────────────
-        Card(
+        Card(                                        // ✅ fixed — now outside LazyColumn
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
             colors = CardDefaults.cardColors(containerColor = White),
@@ -163,17 +166,9 @@ fun MessagesScreen(
                     maxLines = 3,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(
-                        onSend = {
+                        onSend = {                   // ✅ fixed — uses viewModel
                             if (messageText.isNotBlank()) {
-                                messages.add(
-                                    ChatMessage(
-                                        id = System.currentTimeMillis().toString(),
-                                        text = messageText.trim(),
-                                        isFromPatient = true,
-                                        timestamp = "Now",
-                                        senderName = "You"
-                                    )
-                                )
+                                viewModel.sendMessage(otherUserId, messageText.trim())
                                 messageText = ""
                             }
                         }
@@ -185,17 +180,9 @@ fun MessagesScreen(
                 )
 
                 IconButton(
-                    onClick = {
+                    onClick = {                      // ✅ fixed — uses viewModel
                         if (messageText.isNotBlank()) {
-                            messages.add(
-                                ChatMessage(
-                                    id = System.currentTimeMillis().toString(),
-                                    text = messageText.trim(),
-                                    isFromPatient = true,
-                                    timestamp = "Now",
-                                    senderName = "You"
-                                )
-                            )
+                            viewModel.sendMessage(otherUserId, messageText.trim())
                             messageText = ""
                         }
                     },
@@ -218,21 +205,23 @@ fun MessagesScreen(
     }
 }
 
-// ── Message Bubble ────────────────────────────────────────────────────
+// ── Message Bubble ─────────────────────────────────────────────────────
 @Composable
-fun MessageBubble(message: ChatMessage) {
+fun MessageBubble(                                   // ✅ fixed — uses Message not ChatMessage
+    message: Message,
+    isFromCurrentUser: Boolean
+) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = if (message.isFromPatient)
-            Alignment.End else Alignment.Start
+        horizontalAlignment = if (isFromCurrentUser) Alignment.End else Alignment.Start
     ) {
         Row(
-            horizontalArrangement = if (message.isFromPatient)
+            horizontalArrangement = if (isFromCurrentUser)
                 Arrangement.End else Arrangement.Start,
             verticalAlignment = Alignment.Bottom,
             modifier = Modifier.fillMaxWidth()
         ) {
-            if (!message.isFromPatient) {
+            if (!isFromCurrentUser) {
                 Box(
                     modifier = Modifier
                         .size(28.dp)
@@ -240,42 +229,43 @@ fun MessageBubble(message: ChatMessage) {
                         .background(Blue50),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Default.Person, contentDescription = null,
-                        tint = PrimaryBlue, modifier = Modifier.size(16.dp))
+                    Icon(
+                        Icons.Default.Person,
+                        contentDescription = null,
+                        tint = PrimaryBlue,
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
                 Spacer(Modifier.width(8.dp))
             }
 
             Column(
-                horizontalAlignment = if (message.isFromPatient)
+                horizontalAlignment = if (isFromCurrentUser)
                     Alignment.End else Alignment.Start
             ) {
                 Card(
                     shape = RoundedCornerShape(
                         topStart = 16.dp,
                         topEnd = 16.dp,
-                        bottomStart = if (message.isFromPatient) 16.dp else 4.dp,
-                        bottomEnd = if (message.isFromPatient) 4.dp else 16.dp
+                        bottomStart = if (isFromCurrentUser) 16.dp else 4.dp,
+                        bottomEnd = if (isFromCurrentUser) 4.dp else 16.dp
                     ),
                     colors = CardDefaults.cardColors(
-                        containerColor = if (message.isFromPatient) PrimaryBlue else White
+                        containerColor = if (isFromCurrentUser) PrimaryBlue else White
                     ),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                 ) {
                     Text(
-                        text = message.text,
+                        text = message.content,      // ✅ was message.text
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (message.isFromPatient) White else Slate900,
-                        modifier = Modifier.padding(
-                            horizontal = 14.dp,
-                            vertical = 10.dp
-                        ),
+                        color = if (isFromCurrentUser) White else Slate900,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                         lineHeight = 20.sp
                     )
                 }
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = message.timestamp,
+                    text = message.createdAt,        // ✅ was message.timestamp
                     style = MaterialTheme.typography.labelSmall,
                     color = Slate400,
                     fontSize = 10.sp

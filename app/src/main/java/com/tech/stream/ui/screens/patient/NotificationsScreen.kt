@@ -19,38 +19,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.tech.stream.data.model.Notification
 import com.tech.stream.ui.theme.*
-
-data class AppNotification(
-    val id: String,
-    val title: String,
-    val message: String,
-    val timestamp: String,
-    val type: NotificationType,
-    var isRead: Boolean = false
-)
-
-enum class NotificationType {
-    REMINDER, ACHIEVEMENT, MESSAGE, ALERT
-}
+import com.tech.stream.viewmodel.NotificationsViewModel
 
 @Composable
 fun NotificationsScreen(
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    viewModel: NotificationsViewModel = viewModel()
 ) {
-    val notifications = remember {
-        mutableStateListOf(
-            AppNotification("1", "Exercise Reminder", "Time for your Shoulder Flexion session. Stay on track!", "2 min ago", NotificationType.REMINDER, false),
-            AppNotification("2", "New Message", "Dr. Santos sent you a message about today's session.", "15 min ago", NotificationType.MESSAGE, false),
-            AppNotification("3", "7-Day Streak! 🔥", "Amazing! You've completed exercises 7 days in a row.", "1 hour ago", NotificationType.ACHIEVEMENT, false),
-            AppNotification("4", "Session Complete", "Great job completing Wrist Rotation — Score: Excellent!", "3 hours ago", NotificationType.ACHIEVEMENT, true),
-            AppNotification("5", "Plan Updated", "Dr. Santos updated your exercise plan with 2 new exercises.", "Yesterday", NotificationType.ALERT, true),
-            AppNotification("6", "Exercise Reminder", "Don't forget your afternoon Elbow Flexion session.", "Yesterday", NotificationType.REMINDER, true),
-            AppNotification("7", "Weekly Summary", "You completed 5/6 sessions this week. Keep it up!", "2 days ago", NotificationType.ACHIEVEMENT, true)
-        )
-    }
-
-    val unreadCount = notifications.count { !it.isRead }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val unreadCount = viewModel.getUnreadCount()
 
     Column(
         modifier = Modifier
@@ -79,8 +60,11 @@ fun NotificationsScreen(
                         .clip(CircleShape)
                         .background(White.copy(alpha = 0.2f))
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back", tint = White)
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = White
+                    )
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -99,16 +83,31 @@ fun NotificationsScreen(
                 }
                 if (unreadCount > 0) {
                     TextButton(
-                        onClick = { notifications.replaceAll { it.copy(isRead = true) } }
+                        onClick = { viewModel.markAllAsRead() }
                     ) {
-                        Text("Mark all read", color = White,
-                            style = MaterialTheme.typography.labelMedium)
+                        Text(
+                            "Mark all read",
+                            color = White,
+                            style = MaterialTheme.typography.labelMedium
+                        )
                     }
                 }
             }
         }
 
-        if (notifications.isEmpty()) {
+        // ── Loading ────────────────────────────────────────────
+        if (state.isLoading) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = PrimaryBlue)
+            }
+            return@Column
+        }
+
+        // ── Empty state ────────────────────────────────────────
+        if (state.notifications.isEmpty()) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
@@ -117,52 +116,57 @@ fun NotificationsScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Icon(Icons.Default.Notifications, contentDescription = null,
-                        tint = Slate300, modifier = Modifier.size(64.dp))
-                    Text("No notifications", style = MaterialTheme.typography.titleMedium,
-                        color = Slate400)
-                }
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(notifications, key = { it.id }) { notification ->
-                    NotificationCard(
-                        notification = notification,
-                        onTap = {
-                            val index = notifications.indexOfFirst { it.id == notification.id }
-                            if (index >= 0) {
-                                notifications[index] = notifications[index].copy(isRead = true)
-                            }
-                        }
+                    Icon(
+                        Icons.Default.Notifications,
+                        contentDescription = null,
+                        tint = Slate300,
+                        modifier = Modifier.size(64.dp)
+                    )
+                    Text(
+                        "No notifications",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Slate400
                     )
                 }
+            }
+            return@Column
+        }
+
+        // ── List ───────────────────────────────────────────────
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(state.notifications, key = { it.id }) { notification ->
+                NotificationCard(
+                    notification = notification,
+                    onTap = { viewModel.markAsRead(notification.id) }
+                )
             }
         }
     }
 }
 
-// ── Notification Card ─────────────────────────────────────────────────
+// ── Notification Card ──────────────────────────────────────────────────
 @Composable
 fun NotificationCard(
-    notification: AppNotification,
+    notification: Notification,
     onTap: () -> Unit
 ) {
     val (icon, iconColor, iconBg) = when (notification.type) {
-        NotificationType.REMINDER -> Triple(Icons.Default.Alarm, WarningOrange, WarningOrangeLight)
-        NotificationType.ACHIEVEMENT -> Triple(Icons.Default.EmojiEvents, SuccessGreen, SuccessGreenLight)
-        NotificationType.MESSAGE -> Triple(Icons.Default.Message, PrimaryBlue, Blue50)
-        NotificationType.ALERT -> Triple(Icons.Default.Info, Teal500, Color(0xFFE0F7FA))
+        "session_reminder"  -> Triple(Icons.Default.Alarm,       WarningOrange, WarningOrangeLight)
+        "achievement"       -> Triple(Icons.Default.EmojiEvents,  SuccessGreen,  SuccessGreenLight)
+        "therapist_message" -> Triple(Icons.Default.Message,      PrimaryBlue,   Blue50)
+        "plan_updated"      -> Triple(Icons.Default.Info,         Teal500,       Teal100)
+        else                -> Triple(Icons.Default.Notifications, Slate400,      Slate100)
     }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (notification.isRead) White else Blue50.copy(alpha = 0.5f)
+            containerColor = if (notification.read) White else Blue50.copy(alpha = 0.5f)
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         onClick = onTap
@@ -179,8 +183,12 @@ fun NotificationCard(
                     .background(iconBg),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(icon, contentDescription = null,
-                    tint = iconColor, modifier = Modifier.size(22.dp))
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = iconColor,
+                    modifier = Modifier.size(22.dp)
+                )
             }
 
             Column(modifier = Modifier.weight(1f)) {
@@ -193,26 +201,25 @@ fun NotificationCard(
                         text = notification.title,
                         style = MaterialTheme.typography.titleSmall,
                         color = Slate900,
-                        fontWeight = if (notification.isRead) FontWeight.Normal
-                        else FontWeight.Bold,
+                        fontWeight = if (notification.read)
+                            FontWeight.Normal else FontWeight.Bold,
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        text = notification.timestamp,
+                        text = notification.createdAt.take(10),  // show date portion only
                         style = MaterialTheme.typography.labelSmall,
                         color = Slate400
                     )
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = notification.message,
+                    text = notification.body,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Slate600,
-                    lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified
+                    color = Slate600
                 )
             }
 
-            if (!notification.isRead) {
+            if (!notification.read) {
                 Box(
                     modifier = Modifier
                         .size(8.dp)

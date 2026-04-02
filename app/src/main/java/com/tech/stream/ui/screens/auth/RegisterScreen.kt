@@ -84,14 +84,18 @@ fun RegisterScreen(
     val roleLabel = when (selectedRole) {
         UserRole.PATIENT -> "Patient"
         UserRole.THERAPIST -> "Therapist"
+        else -> "User"
     }
+
     val roleColor = when (selectedRole) {
         UserRole.PATIENT -> PrimaryBlue
         UserRole.THERAPIST -> Teal500
+        else -> Slate400
     }
     val roleBg = when (selectedRole) {
         UserRole.PATIENT -> Blue50
         UserRole.THERAPIST -> Color(0xFFE0F7FA)
+        else -> Slate100
     }
 
     Column(
@@ -394,6 +398,7 @@ fun RegisterScreen(
                                 when (selectedRole) {
                                     UserRole.PATIENT -> Icons.Default.Accessibility
                                     UserRole.THERAPIST -> Icons.Default.MedicalServices
+                                    else -> Icons.Default.Person
                                 },
                                 contentDescription = null,
                                 tint = roleColor,
@@ -413,6 +418,8 @@ fun RegisterScreen(
                                         "All fields are optional — helps personalise your exercise plan."
                                     UserRole.THERAPIST ->
                                         "All fields are optional — helps verify your professional account."
+                                    else ->
+                                        "All fields are optional."
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Slate500,
@@ -504,6 +511,7 @@ fun RegisterScreen(
                         authViewModel.savePatientFields(age, strokeType, condition)
                     UserRole.THERAPIST ->
                         authViewModel.saveTherapistFields(clinicName, licenseNumber)
+                    else -> { }
                 }
                 authViewModel.completeRegistration()
             },

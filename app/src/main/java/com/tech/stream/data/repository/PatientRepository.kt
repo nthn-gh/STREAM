@@ -1,10 +1,11 @@
-package com.tech.stream.data.supabase
+package com.tech.stream.data.repository
 
 import com.tech.stream.data.model.ExercisePlan
 import com.tech.stream.data.model.PatientProfile
 import com.tech.stream.data.model.ProgressMetric
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
+import com.tech.stream.data.supabase.supabase
 
 class PatientRepository {
 

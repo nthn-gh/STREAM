@@ -6,7 +6,7 @@ import com.tech.stream.data.model.ExercisePlan
 import com.tech.stream.data.model.PatientProfile
 import com.tech.stream.data.model.ProgressMetric
 import com.tech.stream.data.supabase.AuthRepository
-import com.tech.stream.data.supabase.PatientRepository
+import com.tech.stream.data.repository.PatientRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch

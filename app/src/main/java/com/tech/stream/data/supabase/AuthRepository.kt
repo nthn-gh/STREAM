@@ -1,12 +1,10 @@
 package com.tech.stream.data.supabase
 
 import com.tech.stream.data.model.UserRole
-import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
-import io.github.jan.supabase.postgrest.query.filter.FilterOperator
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -35,9 +33,9 @@ private data class TherapistProfileRow(
     @SerialName("license_number") val licenseNumber: String? = null
 )
 
-class AuthRepository(
-    private val client: SupabaseClient
-) {
+class AuthRepository {
+
+    private val client = supabase   // ✅ assign the value, no type annotation needed
 
     suspend fun signUp(email: String, password: String): Result<String> {
         return try {
@@ -45,7 +43,6 @@ class AuthRepository(
                 this.email = email
                 this.password = password
             }
-
             val userId = result?.id ?: client.auth.currentUserOrNull()?.id
             if (userId != null) {
                 Result.success(userId)
@@ -67,7 +64,6 @@ class AuthRepository(
                 this.email = email
                 this.password = password
             }
-
             val userId = client.auth.currentUserOrNull()?.id
             if (userId != null) {
                 Result.success(userId)
@@ -96,8 +92,9 @@ class AuthRepository(
                 email = email,
                 role = role.value
             )
-
-            client.postgrest["users"].insert(userRow)
+            client.postgrest["users"].upsert(userRow) {
+                onConflict = "id"
+            }
 
             when (role) {
                 UserRole.PATIENT -> {
@@ -109,9 +106,10 @@ class AuthRepository(
                         strokeType = strokeType,
                         condition = condition
                     )
-                    client.postgrest["patients"].insert(patientRow)
+                    client.postgrest["patients"].upsert(patientRow) {
+                        onConflict = "user_id"
+                    }
                 }
-
                 UserRole.THERAPIST -> {
                     val therapistRow = TherapistProfileRow(
                         userId = userId,
@@ -119,14 +117,14 @@ class AuthRepository(
                         clinicName = clinicName,
                         licenseNumber = licenseNumber
                     )
-                    client.postgrest["therapist_profiles"].insert(therapistRow)
+                    client.postgrest["therapist_profiles"].upsert(therapistRow) {
+                        onConflict = "user_id"
+                    }
                 }
-
                 UserRole.ADMIN -> {
                     // no profile row
                 }
             }
-
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(Exception("Profile setup failed: ${e.message ?: "Unknown error"}"))
@@ -137,12 +135,9 @@ class AuthRepository(
         return try {
             val result = client.postgrest["users"]
                 .select(columns = Columns.list("role")) {
-                    filter {
-                        eq("id", userId)
-                    }
+                    filter { eq("id", userId) }
                 }
                 .decodeSingle<UserRow>()
-
             Result.success(result.role)
         } catch (e: Exception) {
             Result.failure(Exception(e.message ?: "Failed to fetch user role"))
