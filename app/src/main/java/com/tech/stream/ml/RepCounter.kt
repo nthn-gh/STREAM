@@ -3,7 +3,6 @@ package com.tech.stream.ml
 import com.google.mediapipe.tasks.components.containers.NormalizedLandmark
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarkerResult
 import kotlin.math.abs
-import kotlin.math.acos
 import kotlin.math.sqrt
 
 class RepCounter(
@@ -353,27 +352,7 @@ class RepCounter(
         b: NormalizedLandmark,
         c: NormalizedLandmark
     ): Float {
-        return calculateAngle(a.x(), a.y(), b.x(), b.y(), c.x(), c.y())
-    }
-
-    private fun calculateAngle(
-        ax: Float, ay: Float,
-        bx: Float, by: Float,
-        cx: Float, cy: Float
-    ): Float {
-        val baX = ax - bx
-        val baY = ay - by
-        val bcX = cx - bx
-        val bcY = cy - by
-
-        val dotProduct = baX * bcX + baY * bcY
-        val magBA = sqrt((baX * baX + baY * baY).toDouble())
-        val magBC = sqrt((bcX * bcX + bcY * bcY).toDouble())
-
-        if (magBA == 0.0 || magBC == 0.0) return 0f
-
-        val cosAngle = (dotProduct / (magBA * magBC)).coerceIn(-1.0, 1.0)
-        return Math.toDegrees(acos(cosAngle)).toFloat()
+        return JointAngleCalculator.calculateAngle(a, b, c).toFloat()
     }
 
     private fun distance(a: NormalizedLandmark, b: NormalizedLandmark): Float {
