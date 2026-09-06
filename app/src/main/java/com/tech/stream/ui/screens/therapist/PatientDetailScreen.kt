@@ -5,9 +5,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.NoteAdd
+import androidx.compose.material.icons.automirrored.filled.TrendingDown
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,14 +20,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.tech.stream.data.supabase.PatientSession
+import com.tech.stream.data.model.AssignedExercise
+import com.tech.stream.data.model.Exercise
+import com.tech.stream.data.model.ProgressMetric
+import com.tech.stream.data.model.SessionWithExercise
 import com.tech.stream.ui.theme.*
+import com.tech.stream.viewmodel.PatientDetailState
 import com.tech.stream.viewmodel.TherapistViewModel
+import kotlin.math.roundToInt
 
 @Composable
 fun PatientDetailScreen(
@@ -34,6 +45,7 @@ fun PatientDetailScreen(
     val detailState by therapistViewModel.detailState.collectAsStateWithLifecycle()
     var selectedTab by remember { mutableIntStateOf(0) }
     var showNoteDialog by remember { mutableStateOf(false) }
+    var showAssignDialog by remember { mutableStateOf(false) }
     var noteText by remember { mutableStateOf("") }
 
     LaunchedEffect(patientId) {
@@ -45,43 +57,30 @@ fun PatientDetailScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(listOf(Teal500, Color(0xFF00897B)))
-                    )
+                    .background(Brush.verticalGradient(listOf(Teal500, Color(0xFF00897B))))
                     .padding(24.dp)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     IconButton(
                         onClick = onNavigateBack,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(White.copy(alpha = 0.2f))
+                        modifier = Modifier.clip(CircleShape).background(White.copy(alpha = 0.2f))
                     ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = White
-                        )
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = White)
                     }
 
                     if (detailState.isLoading) {
-                        CircularProgressIndicator(color = White,
-                            modifier = Modifier.size(24.dp))
+                        CircularProgressIndicator(color = White, modifier = Modifier.size(24.dp))
                     } else {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             Box(
-                                modifier = Modifier
-                                    .size(56.dp)
-                                    .clip(CircleShape)
-                                    .background(White.copy(alpha = 0.2f)),
+                                modifier = Modifier.size(56.dp).clip(CircleShape).background(White.copy(alpha = 0.2f)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = detailState.patient?.name
-                                        ?.firstOrNull()?.uppercase() ?: "P",
+                                    text = detailState.patient?.name?.firstOrNull()?.uppercase() ?: "P",
                                     style = MaterialTheme.typography.titleLarge,
                                     color = White,
                                     fontWeight = FontWeight.Bold
@@ -104,50 +103,47 @@ fun PatientDetailScreen(
                             }
                         }
 
-                        // ── Quick Stats ────────────────────────
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            QuickStatChip(
-                                label = "Adherence",
-                                value = "${detailState.patient?.adherenceRate ?: 0}%"
-                            )
-                            QuickStatChip(
-                                label = "Sessions",
-                                value = "${detailState.patient?.totalSessions ?: 0}"
-                            )
-                            QuickStatChip(
-                                label = "Streak",
-                                value = "${detailState.patient?.currentStreak ?: 0}d"
-                            )
+                            QuickStatChip("Adherence", "${detailState.patient?.adherenceRate ?: 0}%")
+                            QuickStatChip("Sessions", "${detailState.patient?.totalSessions ?: 0}")
+                            QuickStatChip("Assigned", "${detailState.assignedExercises.size}")
                         }
                     }
                 }
             }
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showNoteDialog = true },
-                containerColor = Teal500
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.End
             ) {
-                Icon(Icons.Default.NoteAdd, contentDescription = "Add Note", tint = White)
+                ExtendedFloatingActionButton(
+                    onClick = { showAssignDialog = true },
+                    containerColor = PrimaryBlue
+                ) {
+                    Icon(Icons.Default.Add, "Assign Exercise", tint = White)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Assign Exercise", color = White)
+                }
+                FloatingActionButton(
+                    onClick = { showNoteDialog = true },
+                    containerColor = Teal500
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.NoteAdd, "Add Note", tint = White)
+                }
             }
         }
     ) { paddingValues ->
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Slate50)
                 .padding(paddingValues)
         ) {
-            // ── Tab Row ────────────────────────────────────────
-            TabRow(
-                selectedTabIndex = selectedTab,
-                containerColor = White,
-                contentColor = Teal500
-            ) {
+            TabRow(selectedTabIndex = selectedTab, containerColor = White, contentColor = Teal500) {
                 listOf("Overview", "Sessions", "Progress").forEachIndexed { index, title ->
                     Tab(
                         selected = selectedTab == index,
@@ -156,12 +152,28 @@ fun PatientDetailScreen(
                             Text(
                                 title,
                                 style = MaterialTheme.typography.labelMedium,
-                                fontWeight = if (selectedTab == index)
-                                    FontWeight.Bold else FontWeight.Normal
+                                fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal
                             )
                         }
                     )
                 }
+            }
+
+            detailState.assignmentMessage?.let {
+                DetailBanner(
+                    message = it,
+                    icon = Icons.Default.CheckCircle,
+                    containerColor = SuccessGreenLight,
+                    contentColor = SuccessGreenText
+                )
+            }
+            detailState.error?.let {
+                DetailBanner(
+                    message = it,
+                    icon = Icons.Default.Warning,
+                    containerColor = ErrorRedLight,
+                    contentColor = ErrorRedText
+                )
             }
 
             Column(
@@ -172,38 +184,25 @@ fun PatientDetailScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 when (selectedTab) {
-                    0 -> PatientOverviewTab(detailState = detailState)
-                    1 -> PatientSessionsTab(sessions = detailState.sessions)
-                    2 -> PatientProgressTab(metrics = detailState.progressMetrics)
+                    0 -> PatientOverviewTab(detailState = detailState, onAssignExercise = { showAssignDialog = true })
+                    1 -> PatientSessionsTab(detailState.sessions)
+                    else -> PatientProgressTab(detailState.progressMetrics)
                 }
             }
         }
     }
 
-    // ── Add Note Dialog ────────────────────────────────────────
     if (showNoteDialog) {
         AlertDialog(
             onDismissRequest = { showNoteDialog = false },
-            title = {
-                Text(
-                    "Add Session Note",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            },
+            title = { Text("Add Session Note", fontWeight = FontWeight.Bold) },
             text = {
                 OutlinedTextField(
                     value = noteText,
                     onValueChange = { noteText = it },
                     placeholder = { Text("Enter your note here...") },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(120.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Teal500,
-                        unfocusedBorderColor = Slate200
-                    )
+                    modifier = Modifier.fillMaxWidth().height(120.dp),
+                    shape = RoundedCornerShape(12.dp)
                 )
             },
             confirmButton = {
@@ -216,9 +215,7 @@ fun PatientDetailScreen(
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Teal500)
-                ) {
-                    Text("Save Note", color = White)
-                }
+                ) { Text("Save Note", color = White) }
             },
             dismissButton = {
                 TextButton(onClick = { showNoteDialog = false }) {
@@ -228,360 +225,263 @@ fun PatientDetailScreen(
             shape = RoundedCornerShape(20.dp)
         )
     }
+
+    if (showAssignDialog) {
+        AssignExerciseDialog(
+            availableExercises = detailState.availableExercises,
+            isAssigning = detailState.isAssigningExercise,
+            onDismiss = { showAssignDialog = false },
+            onAssign = { exerciseId, sets, reps, durationMinutes, difficulty, instructions ->
+                therapistViewModel.assignExerciseToPatient(
+                    patientId = patientId,
+                    exerciseId = exerciseId,
+                    sets = sets,
+                    reps = reps,
+                    durationMinutes = durationMinutes,
+                    difficulty = difficulty,
+                    specialInstructions = instructions
+                )
+                showAssignDialog = false
+            }
+        )
+    }
 }
 
-// ── Overview Tab ──────────────────────────────────────────────────────
 @Composable
 fun PatientOverviewTab(
-    detailState: com.tech.stream.viewmodel.PatientDetailState
+    detailState: PatientDetailState,
+    onAssignExercise: () -> Unit
 ) {
     val patient = detailState.patient
 
-    // Profile Card
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        colors = CardDefaults.cardColors(containerColor = White)
     ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = "Patient Information",
-                style = MaterialTheme.typography.titleSmall,
-                color = Slate900,
-                fontWeight = FontWeight.Bold
-            )
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Patient Information", style = MaterialTheme.typography.titleSmall, color = Slate900, fontWeight = FontWeight.Bold)
             HorizontalDivider(color = Slate100)
-
-            DetailRow(label = "Full Name", value = patient?.name ?: "—",
-                icon = Icons.Default.Person)
-            DetailRow(label = "Age", value = patient?.age?.toString() ?: "—",
-                icon = Icons.Default.Cake)
-            DetailRow(label = "Stroke Type",
-                value = patient?.strokeType ?: "Not specified",
-                icon = Icons.Default.MonitorHeart)
-            DetailRow(label = "Condition",
-                value = patient?.condition ?: "Not specified",
-                icon = Icons.Default.MedicalInformation)
-            DetailRow(label = "Status",
-                value = patient?.status?.replace("_", " ")
-                    ?.replaceFirstChar { it.uppercase() } ?: "—",
-                icon = Icons.Default.Circle)
-            DetailRow(label = "Enrolled",
-                value = patient?.enrolledDate ?: "—",
-                icon = Icons.Default.CalendarToday)
-            DetailRow(label = "Last Session",
-                value = patient?.lastSession ?: "No sessions yet",
-                icon = Icons.Default.AccessTime)
+            DetailRow("Full Name", patient?.name ?: "—", Icons.Default.Person)
+            DetailRow("Age", patient?.age?.toString() ?: "—", Icons.Default.Cake)
+            DetailRow("Stroke Type", patient?.strokeType ?: "Not specified", Icons.Default.MonitorHeart)
+            DetailRow("Condition", patient?.condition ?: "Not specified", Icons.Default.MedicalInformation)
+            DetailRow("Status", patient?.status?.replace("_", " ")?.replaceFirstChar { it.uppercase() } ?: "—", Icons.Default.Circle)
+            DetailRow("Enrolled", patient?.enrolledDate ?: "—", Icons.Default.CalendarToday)
+            DetailRow("Last Session", patient?.lastSession ?: "No sessions yet", Icons.Default.AccessTime)
         }
-    }
-
-    // Performance Card
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = "Performance Overview",
-                style = MaterialTheme.typography.titleSmall,
-                color = Slate900,
-                fontWeight = FontWeight.Bold
-            )
-            HorizontalDivider(color = Slate100)
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                PerformanceMetricCard(
-                    modifier = Modifier.weight(1f),
-                    value = "${patient?.adherenceRate ?: 0}%",
-                    label = "Adherence",
-                    color = SuccessGreen,
-                    bgColor = SuccessGreenLight
-                )
-                PerformanceMetricCard(
-                    modifier = Modifier.weight(1f),
-                    value = "${patient?.totalSessions ?: 0}",
-                    label = "Total Sessions",
-                    color = PrimaryBlue,
-                    bgColor = Blue50
-                )
-                PerformanceMetricCard(
-                    modifier = Modifier.weight(1f),
-                    value = "${patient?.avgAccuracy ?: 0}%",
-                    label = "Avg Accuracy",
-                    color = Teal500,
-                    bgColor = Color(0xFFE0F7FA)
-                )
-            }
-        }
-    }
-}
-
-// ── Sessions Tab ──────────────────────────────────────────────────────
-@Composable
-fun PatientSessionsTab(sessions: List<PatientSession>) {
-    if (sessions.isEmpty()) {
-        EmptyStateCard(
-            message = "No sessions recorded yet",
-            icon = Icons.Default.FitnessCenter
-        )
-    } else {
-        sessions.forEach { session ->
-            SessionHistoryCard(session = session)
-        }
-    }
-}
-
-@Composable
-fun SessionHistoryCard(session: PatientSession) {
-    val qualityColor = when (session.formQuality) {
-        "excellent" -> SuccessGreen
-        "good" -> PrimaryBlue
-        "needs_work" -> WarningOrange
-        else -> Slate400
-    }
-    val qualityBg = when (session.formQuality) {
-        "excellent" -> SuccessGreenLight
-        "good" -> Blue50
-        "needs_work" -> WarningOrangeLight
-        else -> Slate100
     }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = White)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = session.date,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Slate900,
-                    fontWeight = FontWeight.SemiBold
-                )
-                session.formQuality?.let {
-                    Card(
-                        shape = RoundedCornerShape(6.dp),
-                        colors = CardDefaults.cardColors(containerColor = qualityBg)
-                    ) {
-                        Text(
-                            text = it.replace("_", " ")
-                                .replaceFirstChar { c -> c.uppercase() },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = qualityColor,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(
-                                horizontal = 8.dp, vertical = 3.dp
-                            )
-                        )
-                    }
+                Column {
+                    Text("Assigned Exercises", style = MaterialTheme.typography.titleSmall, color = Slate900, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = detailState.activePlan?.name ?: "No active plan yet",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Slate400
+                    )
+                }
+                Button(
+                    onClick = onAssignExercise,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+                ) {
+                    Icon(Icons.Default.Add, null, tint = White, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Assign", color = White)
                 }
             }
 
-            Spacer(Modifier.height(8.dp))
-            HorizontalDivider(color = Slate100)
-            Spacer(Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                SessionMetric(
-                    label = "Sets",
-                    value = "${session.setsCompleted}"
-                )
-                SessionMetric(
-                    label = "Reps",
-                    value = "${session.repsCompleted}"
-                )
-                SessionMetric(
-                    label = "Accuracy",
-                    value = "${session.accuracyPercent.toInt()}%"
-                )
-                SessionMetric(
-                    label = "Duration",
-                    value = "${session.durationMinutes}m"
-                )
-            }
-
-            session.notes?.let {
-                Spacer(Modifier.height(8.dp))
+            if (detailState.assignedExercises.isEmpty()) {
                 Text(
-                    text = "Note: $it",
+                    text = "This patient does not have a live exercise assignment yet.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Slate400
                 )
+            } else {
+                detailState.assignedExercises.forEachIndexed { index, exercise ->
+                    AssignedExerciseRow(exercise)
+                    if (index < detailState.assignedExercises.lastIndex) {
+                        HorizontalDivider(color = Slate100)
+                    }
+                }
+            }
+        }
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = White)
+    ) {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Performance Overview", style = MaterialTheme.typography.titleSmall, color = Slate900, fontWeight = FontWeight.Bold)
+            HorizontalDivider(color = Slate100)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                PerformanceMetricCard(Modifier.weight(1f), "${patient?.adherenceRate ?: 0}%", "Adherence", SuccessGreen, SuccessGreenLight)
+                PerformanceMetricCard(Modifier.weight(1f), "${patient?.totalSessions ?: 0}", "Sessions", PrimaryBlue, Blue50)
+                PerformanceMetricCard(Modifier.weight(1f), "${patient?.avgAccuracy ?: 0}%", "Avg Accuracy", Teal500, Color(0xFFE0F7FA))
             }
         }
     }
 }
 
-// ── Progress Tab ──────────────────────────────────────────────────────
 @Composable
-fun PatientProgressTab(
-    metrics: List<com.tech.stream.data.model.ProgressMetric>
-) {
-    if (metrics.isEmpty()) {
-        EmptyStateCard(
-            message = "No progress data available yet",
-            icon = Icons.Default.TrendingUp
-        )
+fun PatientSessionsTab(sessions: List<SessionWithExercise>) {
+    if (sessions.isEmpty()) {
+        EmptyStateCard("No sessions recorded yet", Icons.Default.FitnessCenter)
     } else {
-        // ROM Progress
-        ProgressMetricCard(
-            title = "Range of Motion",
-            unit = "°",
-            values = metrics.map { it.romDegrees },
-            dates = metrics.map { it.date },
-            color = PrimaryBlue,
-            bgColor = Blue50
-        )
-        // Strength
-        ProgressMetricCard(
-            title = "Strength Score",
-            unit = "/100",
-            values = metrics.map { it.strengthScore },
-            dates = metrics.map { it.date },
-            color = SuccessGreen,
-            bgColor = SuccessGreenLight
-        )
-        // Balance
-        ProgressMetricCard(
-            title = "Balance Score",
-            unit = "/100",
-            values = metrics.map { it.balanceScore },
-            dates = metrics.map { it.date },
-            color = Teal500,
-            bgColor = Color(0xFFE0F7FA)
-        )
-        // Adherence
-        ProgressMetricCard(
-            title = "Adherence",
-            unit = "%",
-            values = metrics.map { it.adherencePercent },
-            dates = metrics.map { it.date },
-            color = WarningOrange,
-            bgColor = WarningOrangeLight
-        )
+        sessions.forEach { session ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = White)
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = session.exerciseName,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Slate900,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = session.date,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Slate400
+                    )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        SessionMetric("Sets", "${session.setsCompleted}")
+                        SessionMetric("Reps", "${session.repsCompleted}")
+                        SessionMetric("Accuracy", "${session.accuracyPercent.toInt()}%")
+                        SessionMetric("Duration", "${session.durationMinutes}m")
+                    }
+                    session.formQuality?.let {
+                        Text(
+                            text = "Form quality: ${it.replace("_", " ").replaceFirstChar { char -> char.uppercase() }}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Slate500
+                        )
+                    }
+                    session.notes?.let {
+                        Text("Note: $it", style = MaterialTheme.typography.bodySmall, color = Slate400)
+                    }
+                }
+            }
+        }
     }
 }
 
 @Composable
-fun ProgressMetricCard(
-    title: String,
-    unit: String,
-    values: List<Int>,
-    dates: List<String>,
-    color: Color,
-    bgColor: Color
-) {
-    val latest = values.lastOrNull() ?: 0
+fun PatientProgressTab(metrics: List<ProgressMetric>) {
+    if (metrics.isEmpty()) {
+        EmptyStateCard("No progress data available yet", Icons.AutoMirrored.Filled.TrendingUp)
+    } else {
+        TherapistProgressCard("Range of Motion", "°", metrics.map { it.romDegrees }, PrimaryBlue)
+        TherapistProgressCard("Strength Score", "/100", metrics.map { it.strengthScore }, SuccessGreen)
+        TherapistProgressCard("Balance Score", "/100", metrics.map { it.balanceScore }, Teal500)
+        TherapistProgressCard("Adherence", "%", metrics.map { it.adherencePercent }, WarningOrange)
+    }
+}
+
+@Composable
+fun AssignedExerciseRow(exercise: AssignedExercise) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(exercise.exerciseName, style = MaterialTheme.typography.bodyMedium, color = Slate900, fontWeight = FontWeight.SemiBold)
+                Text(
+                    text = "${exercise.sets} sets x ${exercise.reps} reps • ${exercise.durationMinutes} min",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Slate400
+                )
+            }
+            Card(
+                shape = RoundedCornerShape(8.dp),
+                colors = CardDefaults.cardColors(containerColor = assignmentDifficultyBg(exercise.difficulty))
+            ) {
+                Text(
+                    text = exercise.difficulty.replaceFirstChar { it.uppercase() },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = assignmentDifficultyColor(exercise.difficulty),
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
+        }
+        exercise.specialInstructions?.takeIf { it.isNotBlank() }?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = Slate500)
+        }
+    }
+}
+
+@Composable
+fun TherapistProgressCard(title: String, unit: String, values: List<Double>, color: Color) {
+    val latest = values.lastOrNull() ?: 0.0
     val previous = values.dropLast(1).lastOrNull() ?: latest
     val trend = latest - previous
 
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        colors = CardDefaults.cardColors(containerColor = White)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = Slate900,
-                    fontWeight = FontWeight.Bold
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = "$latest$unit",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = color,
-                        fontWeight = FontWeight.Bold
-                    )
-                    if (trend != 0) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(title, style = MaterialTheme.typography.titleSmall, color = Slate900, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${latest.roundToInt()}$unit", style = MaterialTheme.typography.titleMedium, color = color, fontWeight = FontWeight.Bold)
+                    if (trend != 0.0) {
                         Icon(
-                            if (trend > 0) Icons.Default.TrendingUp
-                            else Icons.Default.TrendingDown,
-                            contentDescription = null,
+                            if (trend > 0) Icons.AutoMirrored.Filled.TrendingUp else Icons.AutoMirrored.Filled.TrendingDown,
+                            null,
                             tint = if (trend > 0) SuccessGreen else ErrorRed,
                             modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = "${if (trend > 0) "+" else ""}$trend",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (trend > 0) SuccessGreen else ErrorRed
                         )
                     }
                 }
             }
-
-            Spacer(Modifier.height(8.dp))
-
-            // Simple bar chart using boxes
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(60.dp),
+                modifier = Modifier.fillMaxWidth().height(60.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.Bottom
             ) {
-                val maxVal = values.maxOrNull()?.coerceAtLeast(1) ?: 1
+                val maxVal = values.maxOrNull()?.coerceAtLeast(1.0) ?: 1.0
                 values.takeLast(14).forEach { value ->
-                    val heightFraction = value.toFloat() / maxVal.toFloat()
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxHeight(heightFraction.coerceAtLeast(0.05f))
+                            .fillMaxHeight((value.toFloat() / maxVal.toFloat()).coerceAtLeast(0.05f))
                             .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                            .background(color.copy(alpha = 0.7f))
+                            .background(color.copy(alpha = 0.75f))
                     )
                 }
             }
-
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = "Last ${values.size} records",
-                style = MaterialTheme.typography.labelSmall,
-                color = Slate400
-            )
         }
     }
 }
 
-// ── Reusable Small Components ─────────────────────────────────────────
 @Composable
 fun QuickStatChip(label: String, value: String) {
     Card(
         shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = White.copy(alpha = 0.2f)
-        )
+        colors = CardDefaults.cardColors(containerColor = White.copy(alpha = 0.2f))
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -604,18 +504,20 @@ fun QuickStatChip(label: String, value: String) {
 }
 
 @Composable
-fun DetailRow(label: String, value: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
+fun DetailRow(label: String, value: String, icon: ImageVector) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = Teal500,
-            modifier = Modifier.size(18.dp))
+        Icon(icon, null, tint = Teal500, modifier = Modifier.size(18.dp))
         Column {
-            Text(text = label, style = MaterialTheme.typography.labelSmall,
-                color = Slate400)
-            Text(text = value, style = MaterialTheme.typography.bodyMedium,
-                color = Slate900, fontWeight = FontWeight.Medium)
+            Text(label, style = MaterialTheme.typography.labelSmall, color = Slate400)
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Slate900,
+                fontWeight = FontWeight.Medium
+            )
         }
     }
 }
@@ -670,4 +572,186 @@ fun SessionMetric(label: String, value: String) {
             fontSize = 10.sp
         )
     }
+}
+
+@Composable
+fun DetailBanner(
+    message: String,
+    icon: ImageVector,
+    containerColor: Color,
+    contentColor: Color
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(icon, null, tint = contentColor, modifier = Modifier.size(16.dp))
+            Text(message, style = MaterialTheme.typography.bodySmall, color = contentColor)
+        }
+    }
+}
+
+@Composable
+fun AssignExerciseDialog(
+    availableExercises: List<Exercise>,
+    isAssigning: Boolean,
+    onDismiss: () -> Unit,
+    onAssign: (String, Int, Int, Int, String, String?) -> Unit
+) {
+    var selectedExerciseId by remember { mutableStateOf(availableExercises.firstOrNull()?.id.orEmpty()) }
+    var exerciseMenuExpanded by remember { mutableStateOf(false) }
+    var difficultyMenuExpanded by remember { mutableStateOf(false) }
+    var setsText by remember { mutableStateOf("3") }
+    var repsText by remember { mutableStateOf("10") }
+    var durationText by remember { mutableStateOf((availableExercises.firstOrNull()?.durationMinutes ?: 10).toString()) }
+    var difficulty by remember { mutableStateOf(availableExercises.firstOrNull()?.difficulty ?: "easy") }
+    var specialInstructions by remember { mutableStateOf("") }
+
+    LaunchedEffect(availableExercises) {
+        if (selectedExerciseId.isBlank() && availableExercises.isNotEmpty()) {
+            val firstExercise = availableExercises.first()
+            selectedExerciseId = firstExercise.id
+            durationText = firstExercise.durationMinutes.toString()
+            difficulty = firstExercise.difficulty
+        }
+    }
+
+    val selectedExercise = availableExercises.firstOrNull { it.id == selectedExerciseId }
+    val sets = setsText.toIntOrNull()
+    val reps = repsText.toIntOrNull()
+    val duration = durationText.toIntOrNull()
+    val isValid = selectedExercise != null && sets != null && sets > 0 && reps != null && reps > 0 && duration != null && duration > 0
+
+    AlertDialog(
+        onDismissRequest = { if (!isAssigning) onDismiss() },
+        title = { Text("Assign Exercise", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (availableExercises.isEmpty()) {
+                    Text("No exercises are available in Supabase yet.", style = MaterialTheme.typography.bodySmall, color = Slate400)
+                } else {
+                    OutlinedButton(onClick = { exerciseMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(selectedExercise?.name ?: "Select exercise", modifier = Modifier.weight(1f), color = Slate900)
+                        Icon(Icons.Default.ArrowDropDown, null, tint = Slate400)
+                    }
+                    DropdownMenu(expanded = exerciseMenuExpanded, onDismissRequest = { exerciseMenuExpanded = false }) {
+                        availableExercises.forEach { exercise ->
+                            DropdownMenuItem(
+                                text = { Text(exercise.name) },
+                                onClick = {
+                                    selectedExerciseId = exercise.id
+                                    durationText = exercise.durationMinutes.toString()
+                                    difficulty = exercise.difficulty
+                                    exerciseMenuExpanded = false
+                                }
+                            )
+                        }
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedTextField(
+                            value = setsText,
+                            onValueChange = { setsText = it.filter(Char::isDigit) },
+                            label = { Text("Sets") },
+                            modifier = Modifier.weight(1f),
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                        )
+                        OutlinedTextField(
+                            value = repsText,
+                            onValueChange = { repsText = it.filter(Char::isDigit) },
+                            label = { Text("Reps") },
+                            modifier = Modifier.weight(1f),
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                        )
+                    }
+
+                    OutlinedTextField(
+                        value = durationText,
+                        onValueChange = { durationText = it.filter(Char::isDigit) },
+                        label = { Text("Minutes") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    )
+
+                    OutlinedButton(onClick = { difficultyMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(difficulty.replaceFirstChar { it.uppercase() }, modifier = Modifier.weight(1f), color = Slate900)
+                        Icon(Icons.Default.ArrowDropDown, null, tint = Slate400)
+                    }
+                    DropdownMenu(expanded = difficultyMenuExpanded, onDismissRequest = { difficultyMenuExpanded = false }) {
+                        listOf("easy", "medium", "hard").forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(option.replaceFirstChar { it.uppercase() }) },
+                                onClick = {
+                                    difficulty = option
+                                    difficultyMenuExpanded = false
+                                }
+                            )
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = specialInstructions,
+                        onValueChange = { specialInstructions = it },
+                        label = { Text("Special Instructions") },
+                        placeholder = { Text("Optional coaching notes") },
+                        modifier = Modifier.fillMaxWidth().height(120.dp),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (isValid) {
+                        onAssign(
+                            selectedExerciseId,
+                            sets ?: return@Button,
+                            reps ?: return@Button,
+                            duration ?: return@Button,
+                            difficulty,
+                            specialInstructions.takeIf { it.isNotBlank() }
+                        )
+                    }
+                },
+                enabled = availableExercises.isNotEmpty() && isValid && !isAssigning,
+                colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+            ) {
+                if (isAssigning) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = White)
+                } else {
+                    Text("Assign", color = White)
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isAssigning) {
+                Text("Cancel", color = Slate400)
+            }
+        },
+        shape = RoundedCornerShape(20.dp)
+    )
+}
+
+private fun assignmentDifficultyColor(difficulty: String): Color = when (difficulty) {
+    "easy" -> SuccessGreenText
+    "medium" -> WarningOrangeText
+    "hard" -> ErrorRedText
+    else -> Slate500
+}
+
+private fun assignmentDifficultyBg(difficulty: String): Color = when (difficulty) {
+    "easy" -> SuccessGreenLight
+    "medium" -> WarningOrangeLight
+    "hard" -> ErrorRedLight
+    else -> Slate100
 }

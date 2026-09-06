@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -157,7 +158,7 @@ fun NotificationCard(
     val (icon, iconColor, iconBg) = when (notification.type) {
         "session_reminder"  -> Triple(Icons.Default.Alarm,       WarningOrange, WarningOrangeLight)
         "achievement"       -> Triple(Icons.Default.EmojiEvents,  SuccessGreen,  SuccessGreenLight)
-        "therapist_message" -> Triple(Icons.Default.Message,      PrimaryBlue,   Blue50)
+        "therapist_message" -> Triple(Icons.AutoMirrored.Filled.Message, PrimaryBlue, Blue50)
         "plan_updated"      -> Triple(Icons.Default.Info,         Teal500,       Teal100)
         else                -> Triple(Icons.Default.Notifications, Slate400,      Slate100)
     }

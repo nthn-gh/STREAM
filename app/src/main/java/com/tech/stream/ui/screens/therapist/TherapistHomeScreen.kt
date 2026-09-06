@@ -9,8 +9,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +31,7 @@ import com.tech.stream.data.model.PatientProfile
 import com.tech.stream.ui.theme.*
 import com.tech.stream.viewmodel.TherapistViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TherapistHomeScreen(
     onSignOut: () -> Unit,
@@ -36,6 +40,12 @@ fun TherapistHomeScreen(
 ) {
     val state by therapistViewModel.state.collectAsStateWithLifecycle()
     var selectedTab by remember { mutableIntStateOf(0) }
+    var isRefreshing by remember { mutableStateOf(false) }
+    val pullToRefreshState = rememberPullToRefreshState()
+
+    LaunchedEffect(state.isLoading) {
+        if (!state.isLoading) isRefreshing = false
+    }
 
     Scaffold(
         bottomBar = {
@@ -65,32 +75,41 @@ fun TherapistHomeScreen(
             }
         }
     ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Slate50)
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = {
+                isRefreshing = true
+                therapistViewModel.loadDashboard()
+            },
+            state = pullToRefreshState,
+            modifier = Modifier.padding(paddingValues),
         ) {
-            when (selectedTab) {
-                0 -> TherapistDashboardTab(
-                    state = state,
-                    therapistViewModel = therapistViewModel,
-                    onPatientClick = onPatientClick,
-                    onSignOut = onSignOut
-                )
-                1 -> TherapistPatientsTab(
-                    patients = state.patients,
-                    onPatientClick = onPatientClick
-                )
-                2 -> TherapistAlertsTab(
-                    alerts = state.alerts,
-                    onResolve = { therapistViewModel.resolveAlert(it) }
-                )
-                3 -> TherapistProfileTab(
-                    state = state,
-                    onSignOut = onSignOut
-                )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Slate50)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                when (selectedTab) {
+                    0 -> TherapistDashboardTab(
+                        state = state,
+                        therapistViewModel = therapistViewModel,
+                        onPatientClick = onPatientClick,
+                        onSignOut = onSignOut
+                    )
+                    1 -> TherapistPatientsTab(
+                        patients = state.patients,
+                        onPatientClick = onPatientClick
+                    )
+                    2 -> TherapistAlertsTab(
+                        alerts = state.alerts,
+                        onResolve = { therapistViewModel.resolveAlert(it) }
+                    )
+                    3 -> TherapistProfileTab(
+                        state = state,
+                        onSignOut = onSignOut
+                    )
+                }
             }
         }
     }
@@ -245,7 +264,7 @@ fun TherapistDashboardTab(
             }
         } else if (state.patients.isEmpty()) {
             EmptyStateCard(
-                message = "No patients assigned yet",
+                message = "No patients available yet",
                 icon = Icons.Default.PersonAdd
             )
         } else {
@@ -277,7 +296,7 @@ fun TherapistPatientsTab(
         )
         if (patients.isEmpty()) {
             EmptyStateCard(
-                message = "No patients assigned yet",
+                message = "No patients available yet",
                 icon = Icons.Default.PersonAdd
             )
         } else {
@@ -490,7 +509,7 @@ fun AlertCard(
     }
     val typeIcon = when (alert.type) {
         "missed_session" -> Icons.Default.EventBusy
-        "low_performance" -> Icons.Default.TrendingDown
+        "low_performance" -> Icons.AutoMirrored.Filled.TrendingDown
         else -> Icons.Default.Warning
     }
 

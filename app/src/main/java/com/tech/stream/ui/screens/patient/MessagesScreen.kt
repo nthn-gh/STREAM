@@ -135,11 +135,49 @@ fun MessagesScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(vertical = 16.dp)
         ) {
-            items(state.messages, key = { it.id }) { message ->
-                MessageBubble(
-                    message = message,
-                    isFromCurrentUser = message.senderId == viewModel.getCurrentUserId()
-                )
+            item {
+                when {
+                    state.isLoading -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 32.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(color = PrimaryBlue)
+                        }
+                    }
+
+                    state.error != null -> {
+                        Text(
+                            text = state.error ?: "Unable to load messages",
+                            color = ErrorRedText
+                        )
+                    }
+
+                    otherUserId.isBlank() -> {
+                        Text(
+                            text = "Your therapist conversation will appear here once a therapist is linked to your profile.",
+                            color = Slate400
+                        )
+                    }
+
+                    state.messages.isEmpty() -> {
+                        Text(
+                            text = "No messages yet. Start the conversation below.",
+                            color = Slate400
+                        )
+                    }
+                }
+            }
+
+            if (!state.isLoading && state.error == null && state.messages.isNotEmpty()) {
+                items(state.messages, key = { it.id }) { message ->
+                    MessageBubble(
+                        message = message,
+                        isFromCurrentUser = message.senderId == viewModel.getCurrentUserId()
+                    )
+                }
             }
         }                                            // ✅ LazyColumn closes here
 

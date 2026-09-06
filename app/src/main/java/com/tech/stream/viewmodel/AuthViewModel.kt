@@ -4,21 +4,24 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tech.stream.data.model.UserRole
 import com.tech.stream.data.supabase.AuthRepository
+import com.tech.stream.data.supabase.AuthSessionState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-// ── Auth state (used by LoginScreen) ────────────────────────────────────
 data class AuthUiState(
+    val isRestoring: Boolean = true,
     val isLoading: Boolean = false,
     val isLoggedIn: Boolean = false,
     val userRole: String? = null,
     val userEmail: String? = null,
+    val userFullName: String? = null,
+    val requiresEmailVerification: Boolean = false,
     val error: String? = null
 )
 
-// ── Register state (used by RegisterScreen) ──────────────────────────────
 data class RegisterUiState(
     val isLoading: Boolean = false,
     val isSuccess: Boolean = false,
@@ -29,14 +32,12 @@ class AuthViewModel : ViewModel() {
 
     private val authRepository = AuthRepository()
 
-    // ── Exposed states ───────────────────────────────────────────────────
     private val _authState = MutableStateFlow(AuthUiState())
     val authState: StateFlow<AuthUiState> = _authState.asStateFlow()
 
     private val _registerState = MutableStateFlow(RegisterUiState())
     val registerState: StateFlow<RegisterUiState> = _registerState.asStateFlow()
 
-    // ── Internal form fields (set by screens before calling completeRegistration) ──
     private var pendingEmail = ""
     private var pendingPassword = ""
     private var pendingFullName = ""
@@ -44,10 +45,14 @@ class AuthViewModel : ViewModel() {
     private var pendingAge: Int? = null
     private var pendingStrokeType: String? = null
     private var pendingCondition: String? = null
+    private var pendingInviteCode: String? = null
     private var pendingClinicName: String? = null
     private var pendingLicenseNumber: String? = null
 
-    // ── Form save helpers called by RegisterScreen ───────────────────────
+    init {
+        restoreSession()
+    }
+
     fun saveRegisterStep1(email: String, password: String, fullName: String) {
         pendingEmail = email
         pendingPassword = password
@@ -58,10 +63,11 @@ class AuthViewModel : ViewModel() {
         pendingRole = role
     }
 
-    fun savePatientFields(age: String, strokeType: String, condition: String) {
+    fun savePatientFields(age: String, strokeType: String, condition: String, inviteCode: String = "") {
         pendingAge = age.toIntOrNull()
         pendingStrokeType = strokeType.ifBlank { null }
         pendingCondition = condition.ifBlank { null }
+        pendingInviteCode = inviteCode.ifBlank { null }
     }
 
     fun saveTherapistFields(clinicName: String, licenseNumber: String) {
@@ -69,13 +75,11 @@ class AuthViewModel : ViewModel() {
         pendingLicenseNumber = licenseNumber.ifBlank { null }
     }
 
-    // ── Registration ─────────────────────────────────────────────────────
     fun completeRegistration() {
         if (_registerState.value.isLoading) return
         viewModelScope.launch {
             _registerState.value = RegisterUiState(isLoading = true)
 
-            // Step 1 — create auth user
             val authResult = authRepository.signUp(pendingEmail, pendingPassword)
             if (authResult.isFailure) {
                 _registerState.value = RegisterUiState(
@@ -88,7 +92,6 @@ class AuthViewModel : ViewModel() {
 
             val userId = authResult.getOrNull()!!
 
-            // Step 2 — create profile rows
             val profileResult = authRepository.createUserProfile(
                 userId = userId,
                 email = pendingEmail,
@@ -98,7 +101,8 @@ class AuthViewModel : ViewModel() {
                 strokeType = pendingStrokeType,
                 condition = pendingCondition,
                 clinicName = pendingClinicName,
-                licenseNumber = pendingLicenseNumber
+                licenseNumber = pendingLicenseNumber,
+                inviteCode = pendingInviteCode
             )
 
             if (profileResult.isFailure) {
@@ -110,6 +114,17 @@ class AuthViewModel : ViewModel() {
                 return@launch
             }
 
+            _authState.update {
+                it.copy(
+                    isRestoring = false,
+                    isLoggedIn = false,
+                    userEmail = pendingEmail,
+                    userFullName = pendingFullName,
+                    userRole = pendingRole.value,
+                    requiresEmailVerification = true,
+                    error = null
+                )
+            }
             _registerState.value = RegisterUiState(isSuccess = true)
         }
     }
@@ -118,14 +133,19 @@ class AuthViewModel : ViewModel() {
         _registerState.value = RegisterUiState()
     }
 
-    // ── Login ────────────────────────────────────────────────────────────
     fun signIn(email: String, password: String) {
         if (_authState.value.isLoading) return
         viewModelScope.launch {
-            _authState.value = AuthUiState(isLoading = true)
+            _authState.value = _authState.value.copy(
+                isRestoring = false,
+                isLoading = true,
+                error = null
+            )
             val result = authRepository.signIn(email, password)
             if (result.isFailure) {
-                _authState.value = AuthUiState(
+                _authState.value = _authState.value.copy(
+                    isLoading = false,
+                    isRestoring = false,
                     error = result.exceptionOrNull()?.message
                         ?.replace(Regex("https?://\\S+"), "")
                         ?: "Login failed. Check your email and password."
@@ -133,26 +153,47 @@ class AuthViewModel : ViewModel() {
                 return@launch
             }
 
-            val userId = result.getOrNull()!!
-            val role = authRepository.getUserRole(userId).getOrNull() ?: "patient"
-            _authState.value = AuthUiState(
-                isLoggedIn = true,
-                userRole = role,
-                userEmail = email
-            )
+            applySession(result.getOrNull()!!)
         }
+    }
+
+    fun restoreSession() {
+        viewModelScope.launch {
+            _authState.value = _authState.value.copy(isRestoring = true, error = null)
+            val session = authRepository.restoreSession().getOrNull()
+            if (session == null) {
+                _authState.value = AuthUiState(isRestoring = false)
+            } else {
+                applySession(session)
+            }
+        }
+    }
+
+    fun checkVerificationStatus() {
+        restoreSession()
     }
 
     fun clearError() {
         _authState.value = _authState.value.copy(error = null)
     }
 
-    // ── Sign out ─────────────────────────────────────────────────────────
     fun signOut() {
         viewModelScope.launch {
             authRepository.signOut()
-            _authState.value = AuthUiState()
+            _authState.value = AuthUiState(isRestoring = false)
             _registerState.value = RegisterUiState()
         }
+    }
+
+    private fun applySession(session: AuthSessionState) {
+        _authState.value = AuthUiState(
+            isRestoring = false,
+            isLoading = false,
+            isLoggedIn = session.isEmailVerified,
+            userRole = session.role,
+            userEmail = session.email,
+            userFullName = session.fullName,
+            requiresEmailVerification = !session.isEmailVerified
+        )
     }
 }

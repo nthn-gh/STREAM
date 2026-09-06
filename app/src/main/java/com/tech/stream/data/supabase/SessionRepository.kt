@@ -1,33 +1,141 @@
 package com.tech.stream.data.supabase
 
-import com.tech.stream.data.model.ExerciseSession         // ✅ from data.model
-import com.tech.stream.data.model.ExerciseSessionInsert   // ✅ from data.model
+import android.util.Log
+import com.tech.stream.data.model.Exercise
+import com.tech.stream.data.model.PlanExercise
+import com.tech.stream.data.model.Session
+import com.tech.stream.data.model.SessionHistoryItem
+import com.tech.stream.data.model.SessionLog
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import java.time.LocalDate
+import java.time.OffsetDateTime
+import java.util.UUID
 
 class SessionRepository {
 
-    suspend fun saveSession(
-        userId: String,
-        exerciseName: String,
-        repsCompleted: Int,
-        targetReps: Int,
-        durationSeconds: Int,
-        completionPercent: Double,
-        score: String
-    ): Result<Unit> {
+    suspend fun startSession(
+        patientId: String,
+        planId: String,
+        exerciseId: String
+    ): Result<Session> {
         return try {
-            supabase.from("exercise_sessions").insert(
-                ExerciseSessionInsert(
-                    userId = userId,
-                    exerciseName = exerciseName,
-                    repsCompleted = repsCompleted,
-                    targetReps = targetReps,
-                    durationSeconds = durationSeconds,
-                    completionPercent = completionPercent,
-                    score = score
+            val now = OffsetDateTime.now().toString()
+            val existingPausedSession = supabase.from("sessions")
+                .select {
+                    filter {
+                        eq("patient_id", patientId)
+                        eq("plan_id", planId)
+                        eq("exercise_id", exerciseId)
+                        eq("status", STATUS_PAUSED)
+                    }
+                    order("started_at", Order.DESCENDING)
+                    limit(1)
+                }
+                .decodeList<Session>()
+                .firstOrNull()
+
+            if (existingPausedSession != null) {
+                val resumedStartedAt = existingPausedSession.startedAt ?: now
+                supabase.from("sessions").update(
+                    mapOf(
+                        "status" to STATUS_IN_PROGRESS,
+                        "started_at" to resumedStartedAt
+                    )
+                ) {
+                    filter { eq("id", existingPausedSession.id) }
+                }
+                return Result.success(
+                    existingPausedSession.copy(
+                        startedAt = resumedStartedAt,
+                        status = STATUS_IN_PROGRESS
+                    )
+                )
+            }
+
+            val session = SessionInsertPayload(
+                id = UUID.randomUUID().toString(),
+                patientId = patientId,
+                planId = planId,
+                exerciseId = exerciseId,
+                startedAt = now,
+                status = STATUS_IN_PROGRESS,
+                durationSeconds = 0
+            )
+            supabase.from("sessions").insert(session)
+            Result.success(
+                Session(
+                    id = session.id,
+                    patientId = session.patientId,
+                    planId = session.planId,
+                    exerciseId = session.exerciseId,
+                    startedAt = session.startedAt,
+                    status = session.status,
+                    durationSeconds = session.durationSeconds
                 )
             )
+        } catch (e: Exception) {
+            Log.e(
+                TAG,
+                "Failed to start or reuse session for patient_id=$patientId, plan_id=$planId, exercise_id=$exerciseId",
+                e
+            )
+            Result.failure(e)
+        }
+    }
+
+    suspend fun pauseSession(sessionId: String, durationSeconds: Int): Result<Unit> {
+        return updateSessionStatus(
+            sessionId = sessionId,
+            status = STATUS_PAUSED,
+            durationSeconds = durationSeconds
+        )
+    }
+
+    suspend fun resumeSession(sessionId: String, durationSeconds: Int): Result<Unit> {
+        return updateSessionStatus(
+            sessionId = sessionId,
+            status = STATUS_IN_PROGRESS,
+            durationSeconds = durationSeconds
+        )
+    }
+
+    suspend fun completeSession(
+        sessionId: String,
+        exerciseId: String,
+        repsCompleted: Int,
+        durationSeconds: Int,
+        rangeOfMotion: Double?,
+        accuracyScore: Double,
+        notes: String?
+    ): Result<Unit> {
+        return try {
+            val completedAt = OffsetDateTime.now().toString()
+            supabase.from("sessions").update(
+                mapOf(
+                    "status" to STATUS_COMPLETED,
+                    "duration_seconds" to durationSeconds,
+                    "completed_at" to completedAt
+                )
+            ) {
+                filter { eq("id", sessionId) }
+            }
+
+            supabase.from("session_logs").insert(
+                SessionLogInsertPayload(
+                    id = UUID.randomUUID().toString(),
+                    sessionId = sessionId,
+                    exerciseId = exerciseId,
+                    repsCompleted = repsCompleted,
+                    accuracyScore = accuracyScore,
+                    rangeOfMotion = rangeOfMotion,
+                    notes = notes,
+                    createdAt = completedAt
+                )
+            )
+
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -35,35 +143,172 @@ class SessionRepository {
     }
 
     suspend fun getRecentSessions(
-        userId: String,
+        patientId: String,
         limit: Int = 10
-    ): Result<List<ExerciseSession>> {
+    ): Result<List<SessionHistoryItem>> {
         return try {
-            val sessions = supabase.from("exercise_sessions")
+            val sessions = supabase.from("sessions")
                 .select {
-                    filter { eq("user_id", userId) }
-                    order("created_at", Order.DESCENDING)
+                    filter { eq("patient_id", patientId) }
+                    order("started_at", Order.DESCENDING)
                     limit(limit.toLong())
                 }
-                .decodeList<ExerciseSession>()
-            Result.success(sessions)
+                .decodeList<Session>()
+
+            Result.success(buildHistory(sessions))
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
 
-    suspend fun getSessionsThisWeek(userId: String): Result<List<ExerciseSession>> {
+    suspend fun getSessionsThisWeek(patientId: String): Result<List<SessionHistoryItem>> {
         return try {
-            val sessions = supabase.from("exercise_sessions")
-                .select {
-                    filter { eq("user_id", userId) }
-                    order("created_at", Order.DESCENDING)
-                    limit(50)
+            val sessions = getRecentSessions(patientId, limit = 50).getOrThrow()
+            val weekStart = LocalDate.now().minusDays(6)
+            Result.success(
+                sessions.filter { item ->
+                    val date = item.completedAt ?: item.startedAt ?: return@filter false
+                    runCatching { LocalDate.parse(date.take(10)) }
+                        .getOrNull()
+                        ?.let { !it.isBefore(weekStart) } == true
                 }
-                .decodeList<ExerciseSession>()
-            Result.success(sessions)
+            )
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
+
+    suspend fun getRecentSyncedSessions(
+        patientId: String,
+        limit: Int = 20
+    ): Result<List<SessionHistoryItem>> = getRecentSessions(patientId, limit)
+
+    suspend fun getCompletedExerciseIdsToday(patientId: String): Result<Set<String>> {
+        return getRecentSessions(patientId, limit = 50).mapCatching { sessions ->
+            val today = LocalDate.now()
+            sessions
+                .filter { session ->
+                    val timestamp = session.completedAt ?: session.startedAt ?: return@filter false
+                    runCatching { LocalDate.parse(timestamp.take(10)) }.getOrNull() == today
+                }
+                .filter { it.status == STATUS_COMPLETED }
+                .mapNotNull { it.exerciseId.takeIf(String::isNotBlank) }
+                .toSet()
+        }
+    }
+
+    private suspend fun updateSessionStatus(
+        sessionId: String,
+        status: String,
+        durationSeconds: Int
+    ): Result<Unit> {
+        return try {
+            supabase.from("sessions").update(
+                mapOf(
+                    "status" to status,
+                    "duration_seconds" to durationSeconds
+                )
+            ) {
+                filter { eq("id", sessionId) }
+            }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    private suspend fun buildHistory(sessions: List<Session>): List<SessionHistoryItem> {
+        if (sessions.isEmpty()) return emptyList()
+
+        val sessionIds = sessions.map { it.id }.toSet()
+        val planIds = sessions.mapNotNull { it.planId }.toSet()
+        val exerciseIds = sessions.mapNotNull { it.exerciseId }.toSet()
+
+        val logsBySessionId = supabase.from("session_logs")
+            .select {
+                filter { isIn("session_id", sessionIds.toList()) }
+                order("created_at", Order.DESCENDING)
+                limit((sessions.size * 4).toLong())
+            }
+            .decodeList<SessionLog>()
+            .filter { it.sessionId in sessionIds }
+            .groupBy { it.sessionId }
+            .mapValues { (_, sessionLogs) -> sessionLogs.first() }
+
+        val exercisesById = supabase.from("exercises")
+            .select()
+            .decodeList<Exercise>()
+            .associateBy { it.id }
+
+        val planExercisesByAssignment = supabase.from("plan_exercises")
+            .select {
+                filter { isIn("plan_id", planIds.toList()) }
+                order("order", Order.ASCENDING)
+            }
+            .decodeList<PlanExercise>()
+            .filter { planExercise ->
+                planExercise.planId in planIds && planExercise.exerciseId in exerciseIds
+            }
+            .groupBy { planExercise -> planExercise.planId to planExercise.exerciseId }
+            .mapValues { (_, planExercises) -> planExercises.first() }
+
+        return sessions.map { session ->
+            val log = logsBySessionId[session.id]
+            val resolvedExerciseId = session.exerciseId ?: log?.exerciseId.orEmpty()
+            val resolvedPlanId = session.planId.orEmpty()
+            val assignedPlanExercise = if (resolvedPlanId.isNotBlank() && resolvedExerciseId.isNotBlank()) {
+                planExercisesByAssignment[resolvedPlanId to resolvedExerciseId]
+            } else {
+                null
+            }
+            val exercise = exercisesById[resolvedExerciseId]
+
+            SessionHistoryItem(
+                id = session.id,
+                patientId = session.patientId,
+                planId = resolvedPlanId,
+                exerciseId = resolvedExerciseId,
+                exerciseName = exercise?.name ?: "Exercise",
+                startedAt = session.startedAt,
+                completedAt = session.completedAt,
+                status = session.status,
+                repsCompleted = log?.repsCompleted ?: 0,
+                targetReps = assignedPlanExercise?.reps ?: 0,
+                accuracyScore = log?.accuracyScore ?: 0.0,
+                rangeOfMotion = log?.rangeOfMotion,
+                notes = log?.notes,
+                durationSeconds = session.durationSeconds
+            )
+        }
+    }
+
+    companion object {
+        private const val TAG = "SessionRepository"
+        const val STATUS_IN_PROGRESS = "in_progress"
+        const val STATUS_PAUSED = "paused"
+        const val STATUS_COMPLETED = "completed"
+    }
 }
+
+@Serializable
+private data class SessionInsertPayload(
+    val id: String,
+    @SerialName("patient_id") val patientId: String,
+    @SerialName("plan_id") val planId: String?,
+    @SerialName("exercise_id") val exerciseId: String?,
+    @SerialName("started_at") val startedAt: String,
+    val status: String,
+    @SerialName("duration_seconds") val durationSeconds: Int
+)
+
+@Serializable
+private data class SessionLogInsertPayload(
+    val id: String,
+    @SerialName("session_id") val sessionId: String,
+    @SerialName("exercise_id") val exerciseId: String,
+    @SerialName("reps_completed") val repsCompleted: Int,
+    @SerialName("accuracy_score") val accuracyScore: Double,
+    @SerialName("range_of_motion") val rangeOfMotion: Double?,
+    val notes: String?,
+    @SerialName("created_at") val createdAt: String
+)

@@ -1,17 +1,27 @@
 package com.tech.stream.ui.screens.patient
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,14 +33,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.tech.stream.data.model.AssignedExercise
+import com.tech.stream.data.model.SessionHistoryItem
+import com.tech.stream.ui.components.RefreshOnResume
 import com.tech.stream.ui.theme.*
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.viewmodel.PatientViewModel
+import java.time.LocalDate
+import java.util.Locale
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PatientHomeScreen(
-    onStartExercise: () -> Unit,
+    onStartExercise: (AssignedExercise) -> Unit,
+    onExercisesScreen: () -> Unit,
     onProgressScreen: () -> Unit,
     onProfileScreen: () -> Unit,
     onSignOut: () -> Unit,
@@ -38,9 +53,26 @@ fun PatientHomeScreen(
 ) {
     val scrollState = rememberScrollState()
     var selectedTab by remember { mutableIntStateOf(0) }
-
-    // ✅ Declared INSIDE the composable
     val patientState by patientViewModel.state.collectAsStateWithLifecycle()
+    var isRefreshing by remember { mutableStateOf(false) }
+    val pullToRefreshState = rememberPullToRefreshState()
+
+    LaunchedEffect(patientState.isLoading) {
+        if (!patientState.isLoading) isRefreshing = false
+    }
+
+    RefreshOnResume {
+        patientViewModel.loadPatientData(forceRefresh = true)
+    }
+
+    val assignedExercises = patientState.assignedExercises.sortedBy { it.orderIndex }
+    val completedExerciseIdsToday = patientState.completedExerciseIdsToday
+    val completedExercisesToday = assignedExercises.count {
+        it.exerciseId in completedExerciseIdsToday
+    }
+    val nextExercise = assignedExercises.firstOrNull {
+        it.exerciseId !in completedExerciseIdsToday
+    } ?: assignedExercises.firstOrNull()
 
     Scaffold(
         bottomBar = {
@@ -49,47 +81,109 @@ fun PatientHomeScreen(
                 onTabSelected = { tab ->
                     when (tab) {
                         0 -> selectedTab = 0
-                        1 -> { selectedTab = 1; onStartExercise() }
-                        2 -> { selectedTab = 2; onProgressScreen() }
-                        3 -> { selectedTab = 3; onProfileScreen() }
+                        1 -> {
+                            selectedTab = 1
+                            onExercisesScreen()
+                        }
+                        2 -> {
+                            selectedTab = 2
+                            onProgressScreen()
+                        }
+                        3 -> {
+                            selectedTab = 3
+                            onProfileScreen()
+                        }
                     }
                 }
             )
         }
     ) { paddingValues ->
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = {
+                isRefreshing = true
+                patientViewModel.loadPatientData(forceRefresh = true)
+            },
+            state = pullToRefreshState,
+            modifier = Modifier.padding(paddingValues),
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Slate50)
                 .verticalScroll(scrollState)
-                .padding(paddingValues)
         ) {
-            // ✅ Pass real data down as parameters
             HeaderSection(
                 onSignOut = onSignOut,
                 displayName = patientViewModel.getDisplayName(),
-                streakDisplay = patientViewModel.getStreakDisplay()
+                streakDisplay = patientViewModel.getStreakDisplay(),
+                completedExercises = completedExercisesToday,
+                totalExercises = assignedExercises.size
             )
             StatsRow(
                 adherence = patientViewModel.getAdherenceDisplay(),
                 sessions = patientViewModel.getTotalSessionsDisplay(),
                 streak = patientViewModel.getStreakDisplay()
             )
-            TodaysPlanCard(onStartExercise = onStartExercise)
-            QuickStartSection(onStartExercise = onStartExercise)
-            RecentActivityCard()
+
+            if (patientState.isLoading) {
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    color = PrimaryBlue,
+                    trackColor = Blue50
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
+            patientState.error?.let { error ->
+                InlineMessageCard(
+                    message = error,
+                    icon = Icons.Default.Warning,
+                    containerColor = ErrorRedLight,
+                    contentColor = ErrorRedText
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
+            TodaysPlanCard(
+                assignedExercises = assignedExercises,
+                completedExerciseIdsToday = completedExerciseIdsToday,
+                onStartExercise = onStartExercise
+            )
+            QuickStartSection(
+                nextExercise = nextExercise,
+                onStartExercise = onStartExercise
+            )
+            RecentActivityCard(recentSessions = patientState.recentSessions)
             Spacer(modifier = Modifier.height(24.dp))
+        }
         }
     }
 }
 
-// ── Header ────────────────────────────────────────────────────────────
+private fun startAssignedExercise(
+    assignedExercise: AssignedExercise,
+    onStartExercise: (AssignedExercise) -> Unit
+) {
+    onStartExercise(assignedExercise)
+}
+
 @Composable
 fun HeaderSection(
     onSignOut: () -> Unit,
-    displayName: String = "Patient",        // ✅ real name from DB
-    streakDisplay: String = "0"             // ✅ real streak from DB
+    displayName: String = "Patient",
+    streakDisplay: String = "0",
+    completedExercises: Int = 0,
+    totalExercises: Int = 0
 ) {
+    val progress = if (totalExercises > 0) {
+        completedExercises.toFloat() / totalExercises.toFloat()
+    } else {
+        0f
+    }
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -113,7 +207,7 @@ fun HeaderSection(
                         color = White.copy(alpha = 0.8f)
                     )
                     Text(
-                        text = displayName,                        // ✅ real name
+                        text = displayName,
                         style = MaterialTheme.typography.titleLarge,
                         color = White,
                         fontWeight = FontWeight.Bold
@@ -130,15 +224,13 @@ fun HeaderSection(
                         )
                     ) {
                         Row(
-                            modifier = Modifier.padding(
-                                horizontal = 12.dp, vertical = 6.dp
-                            ),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(text = "🔥", fontSize = 14.sp)
                             Text(
-                                text = "$streakDisplay day streak", // ✅ real streak
+                                text = "$streakDisplay day streak",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = White,
                                 fontWeight = FontWeight.SemiBold
@@ -168,14 +260,18 @@ fun HeaderSection(
                         color = White.copy(alpha = 0.8f)
                     )
                     Text(
-                        text = "2/4 exercises",
+                        text = if (totalExercises > 0) {
+                            "$completedExercises/$totalExercises exercises"
+                        } else {
+                            "No exercise assigned"
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = White,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
                 LinearProgressIndicator(
-                    progress = { 0.5f },
+                    progress = { progress },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(8.dp)
@@ -188,12 +284,11 @@ fun HeaderSection(
     }
 }
 
-// ── Stats Row ─────────────────────────────────────────────────────────
 @Composable
 fun StatsRow(
-    adherence: String = "0%",              // ✅ real adherence from DB
-    sessions: String = "0",               // ✅ real session count from DB
-    streak: String = "0"                  // ✅ real streak from DB
+    adherence: String = "0%",
+    sessions: String = "0",
+    streak: String = "0"
 ) {
     Row(
         modifier = Modifier
@@ -203,7 +298,7 @@ fun StatsRow(
     ) {
         StatCard(
             modifier = Modifier.weight(1f),
-            value = adherence,             // ✅
+            value = adherence,
             label = "Adherence",
             icon = Icons.AutoMirrored.Filled.TrendingUp,
             iconColor = SuccessGreen,
@@ -211,7 +306,7 @@ fun StatsRow(
         )
         StatCard(
             modifier = Modifier.weight(1f),
-            value = sessions,              // ✅
+            value = sessions,
             label = "Sessions",
             icon = Icons.Default.FitnessCenter,
             iconColor = PrimaryBlue,
@@ -219,7 +314,7 @@ fun StatsRow(
         )
         StatCard(
             modifier = Modifier.weight(1f),
-            value = streak,                // ✅
+            value = streak,
             label = "Day Streak",
             icon = Icons.Default.Whatshot,
             iconColor = WarningOrange,
@@ -277,9 +372,12 @@ fun StatCard(
     }
 }
 
-// ── Today's Plan ──────────────────────────────────────────────────────
 @Composable
-fun TodaysPlanCard(onStartExercise: () -> Unit) {
+fun TodaysPlanCard(
+    assignedExercises: List<AssignedExercise>,
+    completedExerciseIdsToday: Set<String>,
+    onStartExercise: (AssignedExercise) -> Unit
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -305,7 +403,7 @@ fun TodaysPlanCard(onStartExercise: () -> Unit) {
                     colors = CardDefaults.cardColors(containerColor = Blue50)
                 ) {
                     Text(
-                        text = "4 exercises",
+                        text = "${assignedExercises.size} exercises",
                         style = MaterialTheme.typography.labelSmall,
                         color = PrimaryBlue,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -316,20 +414,21 @@ fun TodaysPlanCard(onStartExercise: () -> Unit) {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            val exercises = listOf(
-                Triple("Shoulder Flexion", "3 sets × 10 reps", true),
-                Triple("Elbow Extension", "2 sets × 15 reps", true),
-                Triple("Wrist Rotation", "3 sets × 12 reps", false),
-                Triple("Grip Strengthening", "4 sets × 8 reps", false)
-            )
-
-            exercises.forEachIndexed { index, (name, detail, done) ->
-                ExerciseItem(name = name, detail = detail, isDone = done)
-                if (index < exercises.lastIndex) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 8.dp),
-                        color = Slate100
+            if (assignedExercises.isEmpty()) {
+                EmptyPlanState()
+            } else {
+                assignedExercises.forEachIndexed { index, exercise ->
+                    AssignedExerciseItem(
+                        exercise = exercise,
+                        isDone = exercise.exerciseId in completedExerciseIdsToday,
+                        onStartExercise = onStartExercise
                     )
+                    if (index < assignedExercises.lastIndex) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            color = Slate100
+                        )
+                    }
                 }
             }
         }
@@ -337,7 +436,11 @@ fun TodaysPlanCard(onStartExercise: () -> Unit) {
 }
 
 @Composable
-fun ExerciseItem(name: String, detail: String, isDone: Boolean) {
+fun AssignedExerciseItem(
+    exercise: AssignedExercise,
+    isDone: Boolean,
+    onStartExercise: (AssignedExercise) -> Unit
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -359,23 +462,35 @@ fun ExerciseItem(name: String, detail: String, isDone: Boolean) {
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = name,
+                text = exercise.exerciseName,
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (isDone) Slate400 else Slate900,
                 fontWeight = if (isDone) FontWeight.Normal else FontWeight.Medium
             )
             Text(
-                text = detail,
+                text = buildExerciseLoadSummary(exercise),
                 style = MaterialTheme.typography.labelSmall,
                 color = Slate400
             )
+            buildExerciseAssignmentDetails(exercise)?.let { detailSummary ->
+                Text(
+                    text = detailSummary,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Slate500
+                )
+            }
+            exercise.specialInstructions?.takeIf { it.isNotBlank() }?.let { instructions ->
+                Text(
+                    text = instructions,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Slate500
+                )
+            }
         }
         if (isDone) {
             Card(
                 shape = RoundedCornerShape(6.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = SuccessGreenLight
-                )
+                colors = CardDefaults.cardColors(containerColor = SuccessGreenLight)
             ) {
                 Text(
                     text = "Done",
@@ -385,13 +500,25 @@ fun ExerciseItem(name: String, detail: String, isDone: Boolean) {
                     fontWeight = FontWeight.SemiBold
                 )
             }
+        } else {
+            TextButton(
+                onClick = { startAssignedExercise(exercise, onStartExercise) }
+            ) {
+                Text(
+                    text = "Start",
+                    color = PrimaryBlue,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
     }
 }
 
-// ── Quick Start ───────────────────────────────────────────────────────
 @Composable
-fun QuickStartSection(onStartExercise: () -> Unit) {
+fun QuickStartSection(
+    nextExercise: AssignedExercise?,
+    onStartExercise: (AssignedExercise) -> Unit
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -400,52 +527,87 @@ fun QuickStartSection(onStartExercise: () -> Unit) {
         colors = CardDefaults.cardColors(containerColor = White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Row(
-            modifier = Modifier.padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Blue50),
-                contentAlignment = Alignment.Center
+        if (nextExercise == null) {
+            Row(
+                modifier = Modifier.padding(20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Icon(
-                    Icons.Default.PlayArrow,
-                    contentDescription = null,
-                    tint = PrimaryBlue,
-                    modifier = Modifier.size(28.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Slate100),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.AssignmentTurnedIn,
+                        contentDescription = null,
+                        tint = Slate400,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Waiting for a plan",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Slate900,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Your therapist will assign exercises here.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Slate400
+                    )
+                }
             }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Continue Session",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Slate900,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "Wrist Rotation • Next up",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Slate400
-                )
-            }
-            Button(
-                onClick = onStartExercise,
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+        } else {
+            Row(
+                modifier = Modifier.padding(20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Text("Start", color = White, fontWeight = FontWeight.SemiBold)
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Blue50),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.PlayArrow,
+                        contentDescription = null,
+                        tint = PrimaryBlue,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Continue Session",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Slate900,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "${nextExercise.exerciseName} • ${buildExerciseLoadSummary(nextExercise)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Slate400
+                    )
+                }
+                Button(
+                    onClick = { startAssignedExercise(nextExercise, onStartExercise) },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+                ) {
+                    Text("Start", color = White, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }
 }
 
-// ── Recent Activity ───────────────────────────────────────────────────
 @Composable
-fun RecentActivityCard() {
+fun RecentActivityCard(recentSessions: List<SessionHistoryItem>) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -463,61 +625,119 @@ fun RecentActivityCard() {
             )
             Spacer(modifier = Modifier.height(12.dp))
 
-            val activities = listOf(
-                Triple("Yesterday", "Completed 4/4 exercises", "100%"),
-                Triple("2 days ago", "Completed 3/4 exercises", "75%"),
-                Triple("3 days ago", "Completed 4/4 exercises", "100%")
-            )
-
-            activities.forEach { (day, desc, score) ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = day,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Slate900,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Text(
-                            text = desc,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Slate400
-                        )
-                    }
-                    Card(
-                        shape = RoundedCornerShape(8.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (score == "100%")
-                                SuccessGreenLight else WarningOrangeLight
-                        )
+            if (recentSessions.isEmpty()) {
+                Text(
+                    text = "Your completed sessions will appear here once you start exercising.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Slate400
+                )
+            } else {
+                recentSessions.take(5).forEachIndexed { index, session ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = score,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (score == "100%")
-                                SuccessGreenText else WarningOrangeText,
-                            modifier = Modifier.padding(
-                                horizontal = 8.dp, vertical = 4.dp
-                            ),
-                            fontWeight = FontWeight.Bold
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = sessionDayLabel(session.createdAt),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Slate900,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = "${session.exerciseName} • ${session.repsCompleted}/${session.targetReps} reps",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Slate400
+                            )
+                        }
+                        Card(
+                            shape = RoundedCornerShape(8.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = scoreBackground(session.score)
+                            )
+                        ) {
+                            Text(
+                                text = "${session.completionPercent.toInt()}%",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = scoreColor(session.score),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
-                }
-                if (day != activities.last().first) {
-                    HorizontalDivider(color = Slate100)
+                    if (index < recentSessions.take(5).lastIndex) {
+                        HorizontalDivider(color = Slate100)
+                    }
                 }
             }
         }
     }
 }
 
-// ── Bottom Nav ────────────────────────────────────────────────────────
+@Composable
+fun InlineMessageCard(
+    message: String,
+    icon: ImageVector,
+    containerColor: Color,
+    contentColor: Color
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = message,
+                color = contentColor,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+    }
+}
+
+@Composable
+fun EmptyPlanState() {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(
+            Icons.AutoMirrored.Filled.Assignment,
+            contentDescription = null,
+            tint = Slate300,
+            modifier = Modifier.size(36.dp)
+        )
+        Text(
+            text = "No exercises assigned yet",
+            style = MaterialTheme.typography.bodyMedium,
+            color = Slate500,
+            fontWeight = FontWeight.Medium
+        )
+        Text(
+            text = "Your therapist can assign exercises from the live patient record.",
+            style = MaterialTheme.typography.bodySmall,
+            color = Slate400
+        )
+    }
+}
+
 @Composable
 fun BottomNavBar(
     selectedTab: Int = 0,
@@ -579,5 +799,70 @@ fun BottomNavBar(
                 unselectedTextColor = Slate400
             )
         )
+    }
+}
+
+private fun sessionDayLabel(createdAt: String?): String {
+    val today = LocalDate.now()
+    val dateString = createdAt?.take(10).orEmpty()
+    return when (dateString) {
+        today.toString() -> "Today"
+        today.minusDays(1).toString() -> "Yesterday"
+        else -> dateString.ifBlank { "Recent session" }
+    }
+}
+
+private fun scoreColor(score: String): Color = when (score) {
+    "Excellent" -> SuccessGreenText
+    "Good" -> PrimaryBlue
+    "Fair" -> WarningOrangeText
+    else -> ErrorRedText
+}
+
+private fun scoreBackground(score: String): Color = when (score) {
+    "Excellent" -> SuccessGreenLight
+    "Good" -> Blue50
+    "Fair" -> WarningOrangeLight
+    else -> ErrorRedLight
+}
+
+private fun buildExerciseLoadSummary(exercise: AssignedExercise): String {
+    val parts = mutableListOf("${exercise.sets} sets", "${exercise.reps} reps")
+    parts += formatAssignedDuration(exercise.durationSeconds)
+    return parts.joinToString(" • ")
+}
+
+private fun buildExerciseAssignmentDetails(exercise: AssignedExercise): String? {
+    val details = mutableListOf<String>()
+    formatAssignedRom(exercise.romMinDegrees, exercise.romMaxDegrees)?.let(details::add)
+    if (exercise.targetJoints.isNotEmpty()) {
+        details += "Joints: ${exercise.targetJoints.joinToString(", ")}"
+    }
+    if (!exercise.videoUrl.isNullOrBlank()) {
+        details += "Video available"
+    }
+    return details.takeIf { it.isNotEmpty() }?.joinToString(" • ")
+}
+
+private fun formatAssignedDuration(durationSeconds: Int): String = when {
+    durationSeconds <= 0 -> "Self-paced"
+    durationSeconds < 60 -> "${durationSeconds}s"
+    durationSeconds % 60 == 0 -> "${durationSeconds / 60} min"
+    else -> "${kotlin.math.ceil(durationSeconds / 60.0).toInt()} min"
+}
+
+private fun formatAssignedRom(romMinDegrees: Double?, romMaxDegrees: Double?): String? = when {
+    romMinDegrees == null && romMaxDegrees == null -> null
+    romMinDegrees != null && romMaxDegrees != null ->
+        "ROM ${formatDegrees(romMinDegrees)}-${formatDegrees(romMaxDegrees)}"
+    romMinDegrees != null -> "ROM ${formatDegrees(romMinDegrees)}+"
+    else -> "ROM up to ${formatDegrees(romMaxDegrees ?: 0.0)}"
+}
+
+private fun formatDegrees(value: Double): String {
+    return if (value == value.toInt().toDouble()) {
+        "${value.toInt()}°"
+    } else {
+        "${String.format(Locale.US, "%.1f", value)}°"
     }
 }

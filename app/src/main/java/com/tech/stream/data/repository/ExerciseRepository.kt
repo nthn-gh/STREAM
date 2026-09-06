@@ -11,7 +11,7 @@ class ExerciseRepository {
         return try {
             val exercises = supabase
                 .from("exercises")
-                .select { order("created_at", Order.ASCENDING) }
+                .select { order("name", Order.ASCENDING) }
                 .decodeList<Exercise>()
             Result.success(exercises)
         } catch (e: Exception) {
@@ -44,6 +44,17 @@ class ExerciseRepository {
                 }
                 .decodeSingle<Exercise>()
             Result.success(exercise)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun getExercisesByIds(exerciseIds: Collection<String>): Result<List<Exercise>> {
+        return try {
+            if (exerciseIds.isEmpty()) return Result.success(emptyList())
+            val exercises = getAllExercises().getOrThrow()
+                .filter { it.id in exerciseIds }
+            Result.success(exercises)
         } catch (e: Exception) {
             Result.failure(e)
         }

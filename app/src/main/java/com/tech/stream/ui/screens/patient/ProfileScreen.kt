@@ -25,7 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.ui.theme.*
 import com.tech.stream.viewmodel.AuthViewModel
-import com.tech.stream.viewmodel.SessionViewModel
+import com.tech.stream.viewmodel.PatientViewModel
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 
@@ -34,21 +34,11 @@ fun ProfileScreen(
     onNavigateBack: () -> Unit,
     onSignOut: () -> Unit,
     authViewModel: AuthViewModel = viewModel(),
-    sessionViewModel: SessionViewModel = viewModel()
+    patientViewModel: PatientViewModel = viewModel()
 ) {
     val authState by authViewModel.authState.collectAsStateWithLifecycle()
-    val sessionState by sessionViewModel.sessionState.collectAsStateWithLifecycle()
-
-    LaunchedEffect(Unit) {
-        sessionViewModel.loadRecentSessions()
-    }
-
-    val sessions = sessionState.recentSessions
-    val totalSessions = sessions.size
-    val totalReps = sessions.sumOf { it.repsCompleted }
-    val avgCompletion = if (sessions.isNotEmpty())
-        sessions.map { it.completionPercent }.average().toFloat()
-    else 0f
+    val patientState by patientViewModel.state.collectAsStateWithLifecycle()
+    val profile = patientState.profile
 
     var showSignOutDialog by remember { mutableStateOf(false) }
 
@@ -168,8 +158,7 @@ fun ProfileScreen(
                 // Name + Email
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = sessionState.recentSessions.firstOrNull()?.let { "Patient" }
-                            ?: authState.userEmail?.substringBefore("@") ?: "Patient",
+                        text = profile?.name ?: authState.userEmail?.substringBefore("@") ?: "Patient",
                         style = MaterialTheme.typography.titleLarge,
                         color = White,
                         fontWeight = FontWeight.Bold
@@ -189,8 +178,7 @@ fun ProfileScreen(
                     )
                 ) {
                     Text(
-                        text = sessionState.recentSessions.firstOrNull()?.let { "Patient" }
-                            ?: authState.userEmail?.substringBefore("@") ?: "Patient",
+                        text = "Patient",
                         style = MaterialTheme.typography.labelSmall,
                         color = White,
                         fontWeight = FontWeight.SemiBold,
@@ -211,7 +199,7 @@ fun ProfileScreen(
         ) {
             ProfileStatCard(
                 modifier = Modifier.weight(1f),
-                value = "$totalSessions",
+                value = "${profile?.totalSessions ?: 0}",
                 label = "Sessions",
                 icon = Icons.Default.FitnessCenter,
                 iconColor = PrimaryBlue,
@@ -219,16 +207,16 @@ fun ProfileScreen(
             )
             ProfileStatCard(
                 modifier = Modifier.weight(1f),
-                value = "$totalReps",
-                label = "Total Reps",
-                icon = Icons.Default.Repeat,
+                value = "${profile?.adherenceRate ?: 0}%",
+                label = "Adherence",
+                icon = Icons.Default.TaskAlt,
                 iconColor = SuccessGreen,
                 bgColor = SuccessGreenLight
             )
             ProfileStatCard(
                 modifier = Modifier.weight(1f),
-                value = "${avgCompletion.toInt()}%",
-                label = "Avg Score",
+                value = "${profile?.avgAccuracy?.toInt() ?: 0}%",
+                label = "Avg Accuracy",
                 icon = Icons.AutoMirrored.Filled.TrendingUp,
                 iconColor = WarningOrange,
                 bgColor = WarningOrangeLight
@@ -249,15 +237,18 @@ fun ProfileScreen(
             ProfileInfoRow(
                 icon = Icons.Default.Person,
                 iconColor = PrimaryBlue,
-                label = "Role",
-                value = "Patient"
+                label = "Name",
+                value = profile?.name ?: "Patient"
             )
             HorizontalDivider(color = Slate100)
             ProfileInfoRow(
                 icon = Icons.Default.Shield,
                 iconColor = SuccessGreen,
                 label = "Account Status",
-                value = "Active"
+                value = profile?.status
+                    ?.replace("_", " ")
+                    ?.replaceFirstChar { it.uppercase() }
+                    ?: "Active"
             )
         }
 

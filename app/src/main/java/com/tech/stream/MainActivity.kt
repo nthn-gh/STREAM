@@ -7,7 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import com.tech.stream.navigation.AppNavigation   // ✅ FIXED
+import com.tech.stream.ui.screens.AppNavigation
 import com.tech.stream.ui.theme.StreamTheme
 
 class MainActivity : ComponentActivity() {

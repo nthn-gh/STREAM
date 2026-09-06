@@ -2,97 +2,168 @@ package com.tech.stream.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tech.stream.data.model.AssignedExercise
 import com.tech.stream.data.model.ExercisePlan
 import com.tech.stream.data.model.PatientProfile
 import com.tech.stream.data.model.ProgressMetric
-import com.tech.stream.data.supabase.AuthRepository
+import com.tech.stream.data.model.SessionHistoryItem
+import com.tech.stream.data.repository.PatientAssignment
 import com.tech.stream.data.repository.PatientRepository
+import com.tech.stream.data.supabase.AuthRepository
+import com.tech.stream.data.supabase.SessionRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import com.tech.stream.data.model.UserRole
-
 
 data class PatientHomeState(
     val isLoading: Boolean = false,
     val profile: PatientProfile? = null,
     val activePlan: ExercisePlan? = null,
+    val assignedExercises: List<AssignedExercise> = emptyList(),
+    val completedExerciseIdsToday: Set<String> = emptySet(),
+    val recentSessions: List<SessionHistoryItem> = emptyList(),
     val progressMetrics: List<ProgressMetric> = emptyList(),
-    val error: String? = null
+    val error: String? = null,
+    val lastRefreshedAtEpochMillis: Long? = null
 )
 
 class PatientViewModel : ViewModel() {
 
     private val patientRepository = PatientRepository()
     private val authRepository = AuthRepository()
+    private val sessionRepository = SessionRepository()
 
     private val _state = MutableStateFlow(PatientHomeState())
     val state: StateFlow<PatientHomeState> = _state
+    private var loadJob: Job? = null
 
     init {
         loadPatientData()
     }
 
-    fun loadPatientData() {
-        val userId = authRepository.getCurrentUser()?.id ?: return
+    fun loadPatientData(forceRefresh: Boolean = false) {
+        val userId = authRepository.getCurrentUser()?.id ?: run {
+            _state.value = _state.value.copy(
+                isLoading = false,
+                error = "No authenticated patient session"
+            )
+            return
+        }
+        if (loadJob?.isActive == true) return
+        if (!forceRefresh && !shouldRefreshAssignments()) return
 
-        viewModelScope.launch {
+        loadJob = viewModelScope.launch {
             _state.value = _state.value.copy(isLoading = true, error = null)
 
-            // ── Fetch patient profile ──────────────────────────
             val profileResult = patientRepository.getPatientProfile(userId)
             profileResult.fold(
                 onSuccess = { profile ->
-                    _state.value = _state.value.copy(profile = profile)
-
-                    // ── Fetch plan + metrics using patient ID ──
-                    profile?.let { p ->
-                        launch {
-                            patientRepository.getActiveExercisePlan(p.id).fold(
-                                onSuccess = { plan ->
-                                    _state.value = _state.value.copy(activePlan = plan)
-                                },
-                                onFailure = {}
-                            )
-                        }
-                        launch {
-                            patientRepository.getProgressMetrics(p.id).fold(
-                                onSuccess = { metrics ->
-                                    _state.value = _state.value.copy(
-                                        progressMetrics = metrics
-                                    )
-                                },
-                                onFailure = {}
-                            )
-                        }
+                    if (profile == null) {
+                        _state.value = _state.value.copy(
+                            isLoading = false,
+                            profile = null,
+                            activePlan = null,
+                            assignedExercises = emptyList(),
+                            recentSessions = emptyList(),
+                            completedExerciseIdsToday = emptySet(),
+                            error = "No patient profile found",
+                            lastRefreshedAtEpochMillis = System.currentTimeMillis()
+                        )
+                        return@launch
                     }
-                    _state.value = _state.value.copy(isLoading = false)
+
+                    val (assignmentResult, progressMetricsResult, recentSessionsResult, completedTodayResult) =
+                        coroutineScope {
+                            val assignmentDeferred = async { patientRepository.getPatientAssignment(profile.id) }
+                            val progressDeferred = async { patientRepository.getProgressMetrics(profile.id) }
+                            val recentSessionsDeferred = async {
+                                sessionRepository.getRecentSessions(profile.id, limit = 5)
+                            }
+                            val completedTodayDeferred = async {
+                                sessionRepository.getCompletedExerciseIdsToday(profile.id)
+                            }
+
+                            Quadruple(
+                                assignmentDeferred.await(),
+                                progressDeferred.await(),
+                                recentSessionsDeferred.await(),
+                                completedTodayDeferred.await()
+                            )
+                        }
+
+                    val assignment = assignmentResult.getOrDefault(PatientAssignment())
+                    val firstError = assignmentResult.exceptionOrNull()?.toAssignmentSyncMessage()
+                        ?: progressMetricsResult.exceptionOrNull()?.message
+                        ?: recentSessionsResult.exceptionOrNull()?.message
+                        ?: completedTodayResult.exceptionOrNull()?.message
+
+                    _state.value = _state.value.copy(
+                        isLoading = false,
+                        profile = profile,
+                        activePlan = assignment.activePlan,
+                        assignedExercises = assignment.assignedExercises,
+                        recentSessions = recentSessionsResult.getOrDefault(emptyList()),
+                        progressMetrics = progressMetricsResult.getOrDefault(emptyList()),
+                        completedExerciseIdsToday = completedTodayResult.getOrDefault(emptySet()),
+                        error = firstError,
+                        lastRefreshedAtEpochMillis = System.currentTimeMillis()
+                    )
                 },
                 onFailure = { e ->
                     _state.value = _state.value.copy(
                         isLoading = false,
-                        error = e.message
+                        error = e.message,
+                        lastRefreshedAtEpochMillis = System.currentTimeMillis()
                     )
                 }
             )
         }
     }
 
-    // ── Derived stats ──────────────────────────────────────────────────
-    fun getAdherenceDisplay(): String {
-        val rate = _state.value.profile?.adherenceRate ?: 0
-        return "$rate%"
+    fun getPatientId(): String? = _state.value.profile?.id
+
+    fun getAdherenceDisplay(): String = "${_state.value.profile?.adherenceRate ?: 0}%"
+    fun getTotalSessionsDisplay(): String = "${_state.value.profile?.totalSessions ?: 0}"
+    fun getStreakDisplay(): String = "${_state.value.profile?.currentStreak ?: 0}"
+    fun getDisplayName(): String =
+        _state.value.profile?.fullName?.split(" ")?.firstOrNull() ?: "Patient"
+
+    fun getAssignedExercises(): List<AssignedExercise> = _state.value.assignedExercises
+
+    fun refreshAssignmentsIfNeeded(maxAgeMillis: Long = DEFAULT_ASSIGNMENT_STALE_MS) {
+        if (shouldRefreshAssignments(maxAgeMillis)) {
+            loadPatientData(forceRefresh = true)
+        }
     }
 
-    fun getTotalSessionsDisplay(): String {
-        return "${_state.value.profile?.totalSessions ?: 0}"
+    private fun shouldRefreshAssignments(maxAgeMillis: Long = DEFAULT_ASSIGNMENT_STALE_MS): Boolean {
+        val currentState = _state.value
+        val lastRefreshedAt = currentState.lastRefreshedAtEpochMillis ?: return true
+        val ageMillis = System.currentTimeMillis() - lastRefreshedAt
+        return currentState.profile == null ||
+            currentState.error != null ||
+            currentState.activePlan == null ||
+            currentState.assignedExercises.isEmpty() ||
+            ageMillis >= maxAgeMillis
     }
 
-    fun getStreakDisplay(): String {
-        return "${_state.value.profile?.currentStreak ?: 0}"
-    }
+    private data class Quadruple<A, B, C, D>(
+        val first: A,
+        val second: B,
+        val third: C,
+        val fourth: D
+    )
 
-    fun getDisplayName(): String {
-        return _state.value.profile?.name?.split(" ")?.firstOrNull() ?: "Patient"
+    companion object {
+        private const val DEFAULT_ASSIGNMENT_STALE_MS = 30_000L
     }
+}
+
+private fun Throwable.toAssignmentSyncMessage(): String {
+    val detail = message?.takeIf { it.isNotBlank() }
+        ?: "Unknown data sync error"
+    return "Unable to sync your assigned exercises. $detail"
 }

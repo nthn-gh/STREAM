@@ -1,116 +1,145 @@
 package com.tech.stream.ui.screens.session
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SmartDisplay
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.TipsAndUpdates
+import androidx.compose.material.icons.filled.TrackChanges
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.tech.stream.ui.theme.*
-
-data class ExerciseDetail(
-    val id: String,
-    val name: String,
-    val category: String,
-    val difficulty: String,
-    val durationMinutes: Int,
-    val targetSets: Int,
-    val targetReps: Int,
-    val description: String,
-    val instructions: List<String>,
-    val tips: List<String>
-)
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.tech.stream.data.model.AssignedExercise
+import com.tech.stream.data.model.assignedSideLabel
+import com.tech.stream.ui.components.RefreshOnResume
+import com.tech.stream.ui.screens.patient.InlineMessageCard
+import com.tech.stream.ui.theme.Blue50
+import com.tech.stream.ui.theme.ErrorRedLight
+import com.tech.stream.ui.theme.ErrorRedText
+import com.tech.stream.ui.theme.PrimaryBlue
+import com.tech.stream.ui.theme.Slate400
+import com.tech.stream.ui.theme.Slate500
+import com.tech.stream.ui.theme.Slate50
+import com.tech.stream.ui.theme.Slate700
+import com.tech.stream.ui.theme.Slate900
+import com.tech.stream.ui.theme.SuccessGreen
+import com.tech.stream.ui.theme.SuccessGreenLight
+import com.tech.stream.ui.theme.WarningOrange
+import com.tech.stream.ui.theme.WarningOrangeLight
+import com.tech.stream.ui.theme.White
+import com.tech.stream.viewmodel.PatientViewModel
 
 @Composable
 fun ExerciseDetailScreen(
-    exerciseName: String = "Elbow Flexion",
-    exerciseCategory: String = "upper_body",
-    exerciseDifficulty: String = "easy",
-    targetReps: Int = 10,
-    targetSets: Int = 3,
-    durationMinutes: Int = 10,
-    exerciseId: String = "",
+    planExerciseId: String,
     onNavigateBack: () -> Unit,
-    onStartSession: (exerciseName: String, exerciseId: String) -> Unit
+    onStartSession: (AssignedExercise) -> Unit,
+    patientViewModel: PatientViewModel = viewModel()
 ) {
-    val difficultyColor = when (exerciseDifficulty) {
-        "easy" -> SuccessGreen
-        "medium" -> WarningOrange
-        "hard" -> ErrorRed
-        else -> Slate400
-    }
-    val difficultyBg = when (exerciseDifficulty) {
-        "easy" -> SuccessGreenLight
-        "medium" -> WarningOrangeLight
-        "hard" -> ErrorRedLight
-        else -> Slate100
-    }
-    val categoryLabel = exerciseCategory.replace("_", " ")
-        .replaceFirstChar { it.uppercase() }
+    val patientState by patientViewModel.state.collectAsStateWithLifecycle()
+    val exercise = patientState.assignedExercises.firstOrNull { it.planExerciseId == planExerciseId }
 
-    // Static instructions based on exercise name
-    val instructions = when {
-        exerciseName.contains("Elbow", ignoreCase = true) -> listOf(
-            "Stand or sit with your arm at your side",
-            "Keep your upper arm still and close to your body",
-            "Slowly curl your forearm upward toward your shoulder",
-            "Hold at the top for 1 second",
-            "Slowly lower back to the starting position",
-            "That counts as one rep — repeat for all sets"
-        )
-        exerciseName.contains("Shoulder", ignoreCase = true) -> listOf(
-            "Stand with your arm straight at your side",
-            "Keep your elbow straight throughout the movement",
-            "Slowly raise your arm forward and upward",
-            "Raise until your arm is parallel to the floor or higher",
-            "Hold for 1 second at the top",
-            "Slowly lower back to the starting position"
-        )
-        exerciseName.contains("Wrist", ignoreCase = true) -> listOf(
-            "Hold your arm out with your elbow slightly bent",
-            "Keep your forearm steady throughout",
-            "Slowly rotate your wrist in a circular motion",
-            "Complete a full rotation clockwise",
-            "Reverse the direction for the next rep",
-            "Maintain a smooth, controlled motion throughout"
-        )
-        else -> listOf(
-            "Position yourself comfortably in front of the camera",
-            "Ensure your full upper body is visible",
-            "Follow the on-screen prompts during the session",
-            "Move slowly and with control",
-            "Stop if you feel pain or discomfort"
-        )
+    LaunchedEffect(planExerciseId) {
+        patientViewModel.refreshAssignmentsIfNeeded()
     }
 
-    val tips = listOf(
-        "Move slowly — control matters more than speed",
-        "Stop immediately if you feel sharp pain",
-        "Breathe steadily throughout each rep",
-        "Keep your full body visible to the camera"
-    )
+    RefreshOnResume {
+        patientViewModel.refreshAssignmentsIfNeeded()
+    }
 
+    when {
+        patientState.isLoading && exercise == null -> {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = PrimaryBlue)
+            }
+        }
+
+        exercise == null -> {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Slate50),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    patientState.error?.let { error ->
+                        InlineMessageCard(
+                            message = error,
+                            icon = Icons.Default.TrackChanges,
+                            containerColor = ErrorRedLight,
+                            contentColor = ErrorRedText
+                        )
+                    }
+                    Text(
+                        text = "This exercise assignment is unavailable or has not synced yet.",
+                        color = Slate400
+                    )
+                }
+            }
+        }
+
+        else -> {
+            ExerciseDetailContent(
+                exercise = exercise,
+                onNavigateBack = onNavigateBack,
+                onStartSession = onStartSession
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExerciseDetailContent(
+    exercise: AssignedExercise,
+    onNavigateBack: () -> Unit,
+    onStartSession: (AssignedExercise) -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Slate50)
             .verticalScroll(rememberScrollState())
     ) {
-        // ── Hero Header ────────────────────────────────────────
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -121,269 +150,169 @@ fun ExerciseDetailScreen(
                 )
                 .padding(24.dp)
         ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 IconButton(
                     onClick = onNavigateBack,
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(White.copy(alpha = 0.2f))
                 ) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = White
-                    )
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = White)
                 }
 
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(64.dp)
-                            .clip(CircleShape)
-                            .background(White.copy(alpha = 0.2f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Default.FitnessCenter,
-                            contentDescription = null,
-                            tint = White,
-                            modifier = Modifier.size(36.dp)
-                        )
-                    }
-                    Column {
-                        Text(
-                            text = exerciseName,
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = White,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = categoryLabel,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = White.copy(alpha = 0.8f)
-                        )
-                    }
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Card(
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = difficultyBg)
-                    ) {
-                        Text(
-                            text = exerciseDifficulty.replaceFirstChar { it.uppercase() },
-                            color = difficultyColor,
-                            fontWeight = FontWeight.SemiBold,
-                            style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                        )
-                    }
-                    Card(
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = White.copy(alpha = 0.2f)
-                        )
-                    ) {
-                        Text(
-                            text = "$durationMinutes min",
-                            color = White,
-                            fontWeight = FontWeight.Medium,
-                            style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                        )
-                    }
-                }
+                Text(
+                    text = exercise.exerciseName,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = White,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = exercise.description ?: "Follow the guided motion and keep your body visible in frame.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = White.copy(alpha = 0.85f)
+                )
             }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // ── Target Stats ───────────────────────────────────────
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ExerciseStatBox(
+            ExerciseStatChip(
                 modifier = Modifier.weight(1f),
-                value = "$targetSets",
-                label = "Sets",
-                icon = Icons.Default.Layers,
-                color = PrimaryBlue,
-                bg = Blue50
+                title = "Sets",
+                value = "${exercise.sets}",
+                icon = Icons.Default.FitnessCenter,
+                bg = Blue50,
+                color = PrimaryBlue
             )
-            ExerciseStatBox(
+            ExerciseStatChip(
                 modifier = Modifier.weight(1f),
-                value = "$targetReps",
-                label = "Reps",
-                icon = Icons.Default.Repeat,
-                color = SuccessGreen,
-                bg = SuccessGreenLight
+                title = "Reps",
+                value = "${exercise.reps}",
+                icon = Icons.Default.TrackChanges,
+                bg = SuccessGreenLight,
+                color = SuccessGreen
             )
-            ExerciseStatBox(
+            ExerciseStatChip(
                 modifier = Modifier.weight(1f),
-                value = "${durationMinutes}m",
-                label = "Duration",
+                title = "Time",
+                value = formatExerciseDuration(exercise.durationSeconds),
                 icon = Icons.Default.Timer,
-                color = WarningOrange,
-                bg = WarningOrangeLight
+                bg = WarningOrangeLight,
+                color = WarningOrange
             )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // ── Instructions ───────────────────────────────────────
-        DetailCard(title = "How to Perform") {
-            instructions.forEachIndexed { index, step ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .clip(CircleShape)
-                            .background(PrimaryBlue),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "${index + 1}",
-                            color = White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+        DetailCard("Assignment Details") {
+            Text(
+                text = buildString {
+                    append("${exercise.sets} sets • ${exercise.reps} reps • ${formatExerciseDurationLong(exercise.durationSeconds)}")
+                    if (exercise.difficulty.isNotBlank()) {
+                        append(" • ${exercise.difficulty}")
                     }
-                    Text(
-                        text = step,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Slate700,
-                        modifier = Modifier.weight(1f),
-                        lineHeight = 22.sp
-                    )
-                }
+                },
+                color = Slate900,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+
+        DetailCard("Target ROM") {
+            Text(
+                text = buildTargetRom(exercise),
+                color = Slate900,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+
+        DetailCard("Target Joints") {
+            Text(
+                text = exercise.targetJoints.ifEmpty { listOf("Not specified") }.joinToString(", "),
+                color = Slate700
+            )
+        }
+
+        DetailCard("Assigned Side") {
+            Text(
+                text = exercise.assignedSideLabel() ?: "No specific side was assigned",
+                color = Slate700
+            )
+        }
+
+        DetailCard("Instructions") {
+            Text(
+                text = exercise.instructions ?: "Move slowly and stop if you feel pain.",
+                color = Slate700
+            )
+        }
+
+        DetailCard("Therapist Instructions") {
+            Text(
+                text = exercise.specialInstructions ?: "No extra therapist instructions were provided.",
+                color = Slate700
+            )
+        }
+
+        DetailCard("Demo Video") {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.SmartDisplay, contentDescription = null, tint = PrimaryBlue)
+                Text(
+                    text = exercise.videoUrl ?: "No demo video provided",
+                    color = if (exercise.videoUrl.isNullOrBlank()) Slate700 else Slate500
+                )
+            }
+        }
+
+        DetailCard("Live Session Tips") {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.TipsAndUpdates, contentDescription = null, tint = WarningOrange)
+                Text(
+                    text = buildLiveSessionTips(exercise),
+                    color = Slate700
+                )
             }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // ── Tips ───────────────────────────────────────────────
-        DetailCard(title = "Tips for Best Results") {
-            tips.forEach { tip ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Icon(
-                        Icons.Default.Lightbulb,
-                        contentDescription = null,
-                        tint = WarningOrange,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = tip,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Slate600,
-                        modifier = Modifier.weight(1f),
-                        lineHeight = 22.sp
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // ── Start Button ───────────────────────────────────────
         Button(
-            onClick = { onStartSession(exerciseName, exerciseId) },
+            onClick = { onStartSession(exercise) },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .height(56.dp),
+                .padding(horizontal = 16.dp),
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
         ) {
-            Icon(
-                Icons.Default.PlayArrow,
-                contentDescription = null,
-                tint = White,
-                modifier = Modifier.size(22.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                "Start Session",
-                color = White,
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.titleMedium
-            )
+            Icon(Icons.Default.PlayArrow, contentDescription = null, tint = White)
+            Text("Start Session", color = White)
         }
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(24.dp))
     }
 }
 
-// ── Detail Card ───────────────────────────────────────────────────────
 @Composable
-fun DetailCard(
-    title: String,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelMedium,
-            color = Slate400,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
-        )
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = White),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-        ) {
-            Column(modifier = Modifier.padding(20.dp)) {
-                content()
-            }
-        }
-    }
-}
-
-// ── Exercise Stat Box ─────────────────────────────────────────────────
-@Composable
-fun ExerciseStatBox(
+private fun ExerciseStatChip(
     modifier: Modifier = Modifier,
+    title: String,
     value: String,
-    label: String,
-    icon: ImageVector,
-    color: Color,
-    bg: Color
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    bg: Color,
+    color: Color
 ) {
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        colors = CardDefaults.cardColors(containerColor = White)
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
                 modifier = Modifier
@@ -392,11 +321,60 @@ fun ExerciseStatBox(
                     .background(bg),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+                Icon(icon, contentDescription = null, tint = color)
             }
-            Text(value, style = MaterialTheme.typography.titleMedium,
-                color = Slate900, fontWeight = FontWeight.Bold)
-            Text(label, style = MaterialTheme.typography.labelSmall, color = Slate400)
+            Text(value, fontWeight = FontWeight.Bold, color = Slate900)
+            Text(title, color = Slate400, style = MaterialTheme.typography.labelSmall)
         }
     }
+}
+
+@Composable
+private fun DetailCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        Text(
+            text = title,
+            color = Slate400,
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = White)
+        ) {
+            Column(modifier = Modifier.padding(16.dp), content = content)
+        }
+    }
+}
+
+private fun buildTargetRom(exercise: AssignedExercise): String = when {
+    exercise.romMinDegrees == null && exercise.romMaxDegrees == null -> "Not specified by therapist"
+    exercise.romMinDegrees != null && exercise.romMaxDegrees != null ->
+        "${exercise.romMinDegrees!!.toInt()}° - ${exercise.romMaxDegrees!!.toInt()}°"
+    exercise.romMinDegrees != null -> "${exercise.romMinDegrees!!.toInt()}°+"
+    else -> "Up to ${exercise.romMaxDegrees!!.toInt()}°"
+}
+
+private fun formatExerciseDuration(durationSeconds: Int): String = when {
+    durationSeconds <= 0 -> "--"
+    durationSeconds < 60 -> "${durationSeconds}s"
+    durationSeconds % 60 == 0 -> "${durationSeconds / 60}m"
+    else -> "${kotlin.math.ceil(durationSeconds / 60.0).toInt()}m"
+}
+
+private fun formatExerciseDurationLong(durationSeconds: Int): String = when {
+    durationSeconds <= 0 -> "self-paced"
+    durationSeconds < 60 -> "${durationSeconds} seconds"
+    durationSeconds % 60 == 0 -> "${durationSeconds / 60} minutes"
+    else -> "${kotlin.math.ceil(durationSeconds / 60.0).toInt()} minutes"
+}
+
+private fun buildLiveSessionTips(exercise: AssignedExercise): String {
+    val sideTip = exercise.assignedSideLabel()?.let { "Keep your $it and hand fully visible." }
+        ?: "Keep your full upper body visible."
+    return "$sideTip Move steadily so ROM scoring can stay accurate."
 }

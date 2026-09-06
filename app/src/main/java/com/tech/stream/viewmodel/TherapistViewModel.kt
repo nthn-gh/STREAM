@@ -3,16 +3,19 @@ package com.tech.stream.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tech.stream.data.model.Alert
+import com.tech.stream.data.model.AssignedExercise
+import com.tech.stream.data.model.Exercise
+import com.tech.stream.data.model.ExercisePlan
 import com.tech.stream.data.model.PatientProfile
+import com.tech.stream.data.model.ProgressMetric
+import com.tech.stream.data.model.SessionWithExercise
 import com.tech.stream.data.model.TherapistProfile
 import com.tech.stream.data.supabase.AuthRepository
 import com.tech.stream.data.supabase.TherapistRepository
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import com.tech.stream.data.model.ProgressMetric
-import com.tech.stream.data.supabase.PatientSession
-import com.tech.stream.data.model.UserRole
 
 
 data class TherapistState(
@@ -28,47 +31,96 @@ data class TherapistState(
 data class PatientDetailState(
     val isLoading: Boolean = false,
     val patient: PatientProfile? = null,
-    val sessions: List<PatientSession> = emptyList(),
+    val activePlan: ExercisePlan? = null,
+    val assignedExercises: List<AssignedExercise> = emptyList(),
+    val availableExercises: List<Exercise> = emptyList(),
+    val sessions: List<SessionWithExercise> = emptyList(),
     val progressMetrics: List<ProgressMetric> = emptyList(),
+    val isAssigningExercise: Boolean = false,
+    val assignmentMessage: String? = null,
     val error: String? = null
 )
 
 class TherapistViewModel : ViewModel() {
+    private val repository = TherapistRepository()
+    private val authRepository = AuthRepository()
 
     private val _detailState = MutableStateFlow(PatientDetailState())
     val detailState: StateFlow<PatientDetailState> = _detailState
 
+    private val _state = MutableStateFlow(TherapistState())
+    val state: StateFlow<TherapistState> = _state
+
+    init { loadDashboard() }
+
     fun loadPatientDetail(patientId: String) {
         viewModelScope.launch {
+            val therapistId = ensureTherapistId() ?: run {
+                _detailState.value = PatientDetailState(
+                    error = "Unable to load therapist profile"
+                )
+                return@launch
+            }
             _detailState.value = PatientDetailState(isLoading = true)
 
-            launch {
-                repository.getPatientById(patientId).fold(
-                    onSuccess = { patient ->
-                        _detailState.value = _detailState.value.copy(patient = patient)
-                    },
-                    onFailure = { e ->
-                        _detailState.value = _detailState.value.copy(error = e.message)
+            try {
+                coroutineScope {
+                    launch {
+                        repository.getPatientById(patientId, therapistId).fold(
+                            onSuccess = { patient ->
+                                _detailState.value = _detailState.value.copy(patient = patient)
+                            },
+                            onFailure = { e ->
+                                _detailState.value = _detailState.value.copy(error = e.message)
+                            }
+                        )
                     }
-                )
+                    launch {
+                        repository.getPatientPlans(patientId, therapistId).fold(
+                            onSuccess = { plans ->
+                                _detailState.value = _detailState.value.copy(
+                                    activePlan = plans.firstOrNull { it.status == "active" } ?: plans.firstOrNull()
+                                )
+                            },
+                            onFailure = {}
+                        )
+                    }
+                    launch {
+                        repository.getAssignedExercises(patientId, therapistId).fold(
+                            onSuccess = { assignedExercises ->
+                                _detailState.value = _detailState.value.copy(assignedExercises = assignedExercises)
+                            },
+                            onFailure = {}
+                        )
+                    }
+                    launch {
+                        repository.getAvailableExercises().fold(
+                            onSuccess = { exercises ->
+                                _detailState.value = _detailState.value.copy(availableExercises = exercises)
+                            },
+                            onFailure = {}
+                        )
+                    }
+                    launch {
+                        repository.getPatientSessions(patientId, therapistId).fold(
+                            onSuccess = { sessions ->
+                                _detailState.value = _detailState.value.copy(sessions = sessions)
+                            },
+                            onFailure = {}
+                        )
+                    }
+                    launch {
+                        repository.getPatientProgress(patientId, therapistId).fold(
+                            onSuccess = { metrics ->
+                                _detailState.value = _detailState.value.copy(progressMetrics = metrics)
+                            },
+                            onFailure = {}
+                        )
+                    }
+                }
+            } finally {
+                _detailState.value = _detailState.value.copy(isLoading = false)
             }
-            launch {
-                repository.getPatientSessions(patientId).fold(
-                    onSuccess = { sessions ->
-                        _detailState.value = _detailState.value.copy(sessions = sessions)
-                    },
-                    onFailure = {}
-                )
-            }
-            launch {
-                repository.getPatientProgress(patientId).fold(
-                    onSuccess = { metrics ->
-                        _detailState.value = _detailState.value.copy(progressMetrics = metrics)
-                    },
-                    onFailure = {}
-                )
-            }
-            _detailState.value = _detailState.value.copy(isLoading = false)
         }
     }
 
@@ -82,13 +134,62 @@ class TherapistViewModel : ViewModel() {
             )
         }
     }
-    private val repository = TherapistRepository()
-    private val authRepository = AuthRepository()
 
-    private val _state = MutableStateFlow(TherapistState())
-    val state: StateFlow<TherapistState> = _state
+    fun assignExerciseToPatient(
+        patientId: String,
+        exerciseId: String,
+        sets: Int,
+        reps: Int,
+        durationMinutes: Int,
+        difficulty: String,
+        specialInstructions: String?
+    ) {
+        val therapistId = _state.value.profile?.id ?: return
+        viewModelScope.launch {
+            _detailState.value = _detailState.value.copy(
+                isAssigningExercise = true,
+                assignmentMessage = null,
+                error = null
+            )
+            repository.assignExerciseToPatient(
+                patientId = patientId,
+                therapistId = therapistId,
+                exerciseId = exerciseId,
+                sets = sets,
+                reps = reps,
+                durationMinutes = durationMinutes,
+                difficulty = difficulty,
+                specialInstructions = specialInstructions
+            ).fold(
+                onSuccess = {
+                    _detailState.value = _detailState.value.copy(
+                        isAssigningExercise = false,
+                        assignmentMessage = "Exercise assigned successfully."
+                    )
+                    loadPatientDetail(patientId)
+                    loadDashboard()
+                },
+                onFailure = { e ->
+                    _detailState.value = _detailState.value.copy(
+                        isAssigningExercise = false,
+                        error = e.message ?: "Failed to assign exercise"
+                    )
+                }
+            )
+        }
+    }
 
-    init { loadDashboard() }
+    fun clearAssignmentMessage() {
+        _detailState.value = _detailState.value.copy(assignmentMessage = null)
+    }
+
+    private suspend fun ensureTherapistId(): String? {
+        _state.value.profile?.id?.let { return it }
+        val userId = authRepository.getCurrentUser()?.id ?: return null
+        val profile = repository.getTherapistProfile(userId).getOrNull() ?: return null
+        _state.value = _state.value.copy(profile = profile)
+        return profile.id
+    }
 
     fun loadDashboard() {
         val userId = authRepository.getCurrentUser()?.id ?: return

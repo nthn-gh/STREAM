@@ -13,7 +13,10 @@ data class TherapistProfile(
     @SerialName("avatar_url") val avatarUrl: String? = null,
     @SerialName("email_alerts") val emailAlerts: Boolean = true,
     @SerialName("in_app_alerts") val inAppAlerts: Boolean = true,
-    @SerialName("weekly_summary") val weeklySummary: Boolean = true
+    @SerialName("weekly_summary") val weeklySummary: Boolean = true,
+    @SerialName("is_active") val isActive: Boolean = true,
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("updated_at") val updatedAt: String? = null
 )
 
 @Serializable
@@ -24,5 +27,6 @@ data class Alert(
     val priority: String = "",
     val message: String = "",
     val resolved: Boolean = false,
-    @SerialName("created_at") val createdAt: String = ""
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("resolved_at") val resolvedAt: String? = null
 )

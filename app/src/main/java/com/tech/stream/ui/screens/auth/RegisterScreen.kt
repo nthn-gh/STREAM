@@ -63,6 +63,7 @@ fun RegisterScreen(
     var age by remember { mutableStateOf("") }
     var strokeType by remember { mutableStateOf("") }
     var condition by remember { mutableStateOf("") }
+    var inviteCode by remember { mutableStateOf("") }
 
     // Therapist fields → public.therapist_profiles
     var clinicName by remember { mutableStateOf("") }
@@ -453,6 +454,13 @@ fun RegisterScreen(
                             placeholder = "e.g. Left-side weakness",
                             icon = Icons.Default.MedicalInformation
                         )
+                        ProfileField(
+                            value = inviteCode,
+                            onValueChange = { inviteCode = it },
+                            label = "Invite Code (if your therapist gave you one)",
+                            placeholder = "e.g. 7K3PQR",
+                            icon = Icons.Default.VpnKey
+                        )
                     }
 
                     // ── Therapist fields → public.therapist_profiles
@@ -508,7 +516,7 @@ fun RegisterScreen(
                 authViewModel.saveRegisterRole(selectedRole)
                 when (selectedRole) {
                     UserRole.PATIENT ->
-                        authViewModel.savePatientFields(age, strokeType, condition)
+                        authViewModel.savePatientFields(age, strokeType, condition, inviteCode)
                     UserRole.THERAPIST ->
                         authViewModel.saveTherapistFields(clinicName, licenseNumber)
                     else -> { }
