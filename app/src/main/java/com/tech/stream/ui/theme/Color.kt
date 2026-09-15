@@ -32,6 +32,7 @@ val Black = Color(0xFF000000)
 
 // ── Success (Green) ───────────────────────────────────────────────────
 val SuccessGreen      = Color(0xFF10B981)
+val SuccessGreenDark  = Color(0xFF059669)
 val SuccessGreenLight = Color(0xFFD1FAE5)
 val SuccessGreenText  = Color(0xFF065F46)
 
@@ -42,6 +43,7 @@ val WarningOrangeText  = Color(0xFF92400E)
 
 // ── Error (Red) ───────────────────────────────────────────────────────
 val ErrorRed      = Color(0xFFEF4444)
+val ErrorRedDark  = Color(0xFF7F1D1D)
 val ErrorRedLight = Color(0xFFFEE2E2)
 val ErrorRedText  = Color(0xFF991B1B)
 

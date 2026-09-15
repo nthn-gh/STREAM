@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.data.model.AssignedExercise
@@ -188,8 +187,8 @@ fun HeaderSection(
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                Brush.verticalGradient(
-                    colors = listOf(PrimaryBlue, Color(0xFF0284C7))
+                Brush.linearGradient(
+                    colors = listOf(PrimaryBlue, Teal500)
                 )
             )
             .padding(24.dp)
@@ -228,7 +227,12 @@ fun HeaderSection(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text(text = "🔥", fontSize = 14.sp)
+                            Icon(
+                                Icons.Default.Whatshot,
+                                contentDescription = null,
+                                tint = White,
+                                modifier = Modifier.size(14.dp)
+                            )
                             Text(
                                 text = "$streakDisplay day streak",
                                 style = MaterialTheme.typography.labelSmall,

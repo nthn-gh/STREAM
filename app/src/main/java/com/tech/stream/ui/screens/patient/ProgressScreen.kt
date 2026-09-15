@@ -76,7 +76,7 @@ fun ProgressScreen(
                     .fillMaxWidth()
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(PrimaryBlue, Color(0xFF0284C7))
+                            colors = listOf(PrimaryBlue, PrimaryBlueDark)
                         )
                     )
                     .padding(24.dp)
@@ -199,7 +199,7 @@ fun ProgressScreen(
                                         text = "${pct.toInt()}%",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = Slate400,
-                                        fontSize = 8.sp
+                                        fontSize = 10.sp
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Box(
@@ -215,7 +215,7 @@ fun ProgressScreen(
                                         style = MaterialTheme.typography.labelSmall,
                                         color = Slate400,
                                         textAlign = TextAlign.Center,
-                                        fontSize = 8.sp
+                                        fontSize = 10.sp
                                     )
                                 }
                             }

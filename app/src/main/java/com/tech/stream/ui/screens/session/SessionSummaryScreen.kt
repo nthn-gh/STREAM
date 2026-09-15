@@ -52,7 +52,9 @@ import com.tech.stream.ui.theme.Slate400
 import com.tech.stream.ui.theme.Slate50
 import com.tech.stream.ui.theme.Slate900
 import com.tech.stream.ui.theme.SuccessGreen
+import com.tech.stream.ui.theme.SuccessGreenDark
 import com.tech.stream.ui.theme.SuccessGreenLight
+import com.tech.stream.ui.theme.Teal100
 import com.tech.stream.ui.theme.Teal500
 import com.tech.stream.ui.theme.WarningOrange
 import com.tech.stream.ui.theme.WarningOrangeLight
@@ -85,7 +87,7 @@ fun SessionSummaryScreen(
                 .fillMaxWidth()
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(SuccessGreen, Color(0xFF059669))
+                        colors = listOf(SuccessGreen, SuccessGreenDark)
                     )
                 )
                 .padding(32.dp),
@@ -129,7 +131,7 @@ fun SessionSummaryScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             SummaryStatCard("Reps", "${uiState.repsCompleted}", Icons.Default.FitnessCenter, PrimaryBlue, Blue50, Modifier.weight(1f))
-            SummaryStatCard("Time", formatDuration(uiState.elapsedSeconds), Icons.Default.Timer, Teal500, Color(0xFFE0F7FA), Modifier.weight(1f))
+            SummaryStatCard("Time", formatDuration(uiState.elapsedSeconds), Icons.Default.Timer, Teal500, Teal100, Modifier.weight(1f))
             SummaryStatCard("Score", "${completionPercent.toInt()}%", Icons.AutoMirrored.Filled.TrendingUp, SuccessGreen, SuccessGreenLight, Modifier.weight(1f))
         }
 

@@ -68,6 +68,7 @@ import com.tech.stream.ml.RepCounter
 import com.tech.stream.ml.toProcessedLiveFrame
 import com.tech.stream.ui.components.PoseOverlayCanvas
 import com.tech.stream.ui.theme.Black
+import com.tech.stream.ui.theme.ErrorRedDark
 import com.tech.stream.ui.theme.PrimaryBlue
 import com.tech.stream.ui.theme.Slate50
 import com.tech.stream.ui.theme.Slate700
@@ -424,7 +425,7 @@ private fun ExerciseSessionContent(
                 }
 
                 uiState.error?.let { error ->
-                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF7F1D1D))) {
+                    Card(colors = CardDefaults.cardColors(containerColor = ErrorRedDark)) {
                         Text(
                             text = error,
                             modifier = Modifier.padding(12.dp),

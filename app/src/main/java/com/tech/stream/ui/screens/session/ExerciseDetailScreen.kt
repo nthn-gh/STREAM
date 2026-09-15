@@ -53,6 +53,7 @@ import com.tech.stream.ui.theme.Blue50
 import com.tech.stream.ui.theme.ErrorRedLight
 import com.tech.stream.ui.theme.ErrorRedText
 import com.tech.stream.ui.theme.PrimaryBlue
+import com.tech.stream.ui.theme.PrimaryBlueDark
 import com.tech.stream.ui.theme.Slate400
 import com.tech.stream.ui.theme.Slate500
 import com.tech.stream.ui.theme.Slate50
@@ -145,7 +146,7 @@ private fun ExerciseDetailContent(
                 .fillMaxWidth()
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(PrimaryBlue, Color(0xFF0284C7))
+                        colors = listOf(PrimaryBlue, PrimaryBlueDark)
                     )
                 )
                 .padding(24.dp)

@@ -48,7 +48,7 @@ fun SettingsScreen(
                 .fillMaxWidth()
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(PrimaryBlue, Color(0xFF0284C7))
+                        colors = listOf(PrimaryBlue, PrimaryBlueDark)
                     )
                 )
                 .padding(24.dp)

@@ -57,8 +57,8 @@ fun CaregiverModeScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Color(0xFF7C3AED), Color(0xFF4F46E5))
+                    Brush.linearGradient(
+                        colors = listOf(Purple500, PurpleText)
                     )
                 )
                 .padding(24.dp)
@@ -113,7 +113,7 @@ fun CaregiverModeScreen(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFFF3F0FF)),
+            colors = CardDefaults.cardColors(containerColor = Purple100),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Row(
@@ -122,11 +122,11 @@ fun CaregiverModeScreen(
                 verticalAlignment = Alignment.Top
             ) {
                 Icon(Icons.Default.Info, contentDescription = null,
-                    tint = Color(0xFF7C3AED), modifier = Modifier.size(20.dp))
+                    tint = Purple500, modifier = Modifier.size(20.dp))
                 Text(
                     text = "Complete the safety checklist before starting. All items must be confirmed to proceed with the supervised session.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF5B21B6),
+                    color = PurpleText,
                     lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified
                 )
             }
@@ -209,7 +209,7 @@ fun CaregiverModeScreen(
                         .fillMaxWidth()
                         .height(8.dp)
                         .clip(RoundedCornerShape(4.dp)),
-                    color = if (allChecked) SuccessGreen else Color(0xFF7C3AED),
+                    color = if (allChecked) SuccessGreen else Purple500,
                     trackColor = Slate100
                 )
             }
