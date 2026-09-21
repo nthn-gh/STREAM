@@ -43,6 +43,13 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
 
+    androidResources {
+        // MediaPipe Tasks mmaps model files directly from assets; a compressed
+        // entry in the APK/AAB makes that open fail at runtime, so these must
+        // be stored uncompressed.
+        noCompress += "task"
+    }
+
     kotlin {
         compilerOptions {
             jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
