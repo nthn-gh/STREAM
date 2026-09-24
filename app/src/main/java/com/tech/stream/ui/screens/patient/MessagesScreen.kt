@@ -44,6 +44,12 @@ fun MessagesScreen(
         viewModel.loadMessages(otherUserId)
     }
 
+    LaunchedEffect(otherUserId) {
+        if (otherUserId.isNotBlank()) {
+            viewModel.listenForIncomingMessages(otherUserId)
+        }
+    }
+
     LaunchedEffect(state.messages.size) {
         if (state.messages.isNotEmpty()) {
             listState.animateScrollToItem(state.messages.size - 1)

@@ -217,6 +217,21 @@ class PatientRepository {
         }
     }
 
+    suspend fun getTherapistUserId(therapistProfileId: String): Result<String?> {
+        return try {
+            val row = supabase.from("therapist_profiles")
+                .select {
+                    filter { eq("id", therapistProfileId) }
+                    limit(1)
+                }
+                .decodeList<TherapistProfileUserIdRow>()
+                .firstOrNull()
+            Result.success(row?.userId)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     suspend fun getConversationPartner(patientId: String): Result<UserSummary?> {
         return try {
             val patient = supabase.from("patients")
@@ -364,6 +379,11 @@ private data class PatientRow(
         )
     }
 }
+
+@Serializable
+private data class TherapistProfileUserIdRow(
+    @SerialName("user_id") val userId: String? = null
+)
 
 @Serializable
 data class UserSummary(

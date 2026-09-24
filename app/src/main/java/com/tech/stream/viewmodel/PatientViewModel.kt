@@ -26,6 +26,7 @@ data class PatientHomeState(
     val completedExerciseIdsToday: Set<String> = emptySet(),
     val recentSessions: List<SessionHistoryItem> = emptyList(),
     val progressMetrics: List<ProgressMetric> = emptyList(),
+    val therapistUserId: String? = null,
     val error: String? = null,
     val lastRefreshedAtEpochMillis: Long? = null
 )
@@ -75,7 +76,7 @@ class PatientViewModel : ViewModel() {
                         return@launch
                     }
 
-                    val (assignmentResult, progressMetricsResult, recentSessionsResult, completedTodayResult) =
+                    val (assignmentResult, progressMetricsResult, recentSessionsResult, completedTodayResult, therapistUserIdResult) =
                         coroutineScope {
                             val assignmentDeferred = async { patientRepository.getPatientAssignment(profile.id) }
                             val progressDeferred = async { patientRepository.getProgressMetrics(profile.id) }
@@ -85,12 +86,17 @@ class PatientViewModel : ViewModel() {
                             val completedTodayDeferred = async {
                                 sessionRepository.getCompletedExerciseIdsToday(profile.id)
                             }
+                            val therapistUserIdDeferred = async {
+                                profile.therapistId?.let { patientRepository.getTherapistUserId(it) }
+                                    ?: Result.success(null)
+                            }
 
-                            Quadruple(
+                            Quintuple(
                                 assignmentDeferred.await(),
                                 progressDeferred.await(),
                                 recentSessionsDeferred.await(),
-                                completedTodayDeferred.await()
+                                completedTodayDeferred.await(),
+                                therapistUserIdDeferred.await()
                             )
                         }
 
@@ -99,6 +105,7 @@ class PatientViewModel : ViewModel() {
                         ?: progressMetricsResult.exceptionOrNull()?.message
                         ?: recentSessionsResult.exceptionOrNull()?.message
                         ?: completedTodayResult.exceptionOrNull()?.message
+                        ?: therapistUserIdResult.exceptionOrNull()?.message
 
                     _state.value = _state.value.copy(
                         isLoading = false,
@@ -108,6 +115,7 @@ class PatientViewModel : ViewModel() {
                         recentSessions = recentSessionsResult.getOrDefault(emptyList()),
                         progressMetrics = progressMetricsResult.getOrDefault(emptyList()),
                         completedExerciseIdsToday = completedTodayResult.getOrDefault(emptySet()),
+                        therapistUserId = therapistUserIdResult.getOrNull(),
                         error = firstError,
                         lastRefreshedAtEpochMillis = System.currentTimeMillis()
                     )
@@ -190,11 +198,12 @@ class PatientViewModel : ViewModel() {
             ageMillis >= maxAgeMillis
     }
 
-    private data class Quadruple<A, B, C, D>(
+    private data class Quintuple<A, B, C, D, E>(
         val first: A,
         val second: B,
         val third: C,
-        val fourth: D
+        val fourth: D,
+        val fifth: E
     )
 
     companion object {

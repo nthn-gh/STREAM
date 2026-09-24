@@ -186,6 +186,8 @@ fun AppNavigation(
                         popUpTo(0) { inclusive = true }
                     }
                 },
+                onNotificationsScreen = { navController.navigate(NavRoutes.NOTIFICATIONS) },
+                onCaregiverModeScreen = { navController.navigate(NavRoutes.CAREGIVER_MODE) },
                 patientViewModel = patientViewModel
             )
         }
@@ -291,13 +293,15 @@ fun AppNavigation(
                         popUpTo(0) { inclusive = true }
                     }
                 },
+                onSettingsScreen = { navController.navigate(NavRoutes.SETTINGS) },
+                onHelpScreen = { navController.navigate(NavRoutes.HELP) },
                 authViewModel = authViewModel
             )
         }
 
         composable(NavRoutes.CONVERSATION) {
             ConversationScreen(
-                therapistUserId = patientViewModel.state.collectAsStateWithLifecycle().value.profile?.therapistId.orEmpty(),
+                therapistUserId = patientViewModel.state.collectAsStateWithLifecycle().value.therapistUserId.orEmpty(),
                 onNavigateBack = { navController.popBackStack() }
             )
         }
@@ -318,7 +322,10 @@ fun AppNavigation(
         }
 
         composable(NavRoutes.HELP) {
-            HelpScreen(onNavigateBack = { navController.popBackStack() })
+            HelpScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onMessageTherapist = { navController.navigate(NavRoutes.CONVERSATION) }
+            )
         }
 
         composable(NavRoutes.THERAPIST_HOME) {

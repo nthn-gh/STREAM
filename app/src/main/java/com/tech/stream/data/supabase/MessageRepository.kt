@@ -4,9 +4,13 @@ import com.tech.stream.data.model.Message
 import com.tech.stream.data.model.MessageInsert
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
+import io.github.jan.supabase.postgrest.query.filter.FilterOperator
+import io.github.jan.supabase.realtime.PostgresAction
+import io.github.jan.supabase.realtime.RealtimeChannel
+import io.github.jan.supabase.realtime.channel
+import io.github.jan.supabase.realtime.decodeRecord
 import io.github.jan.supabase.realtime.postgresChangeFlow
 import io.github.jan.supabase.realtime.realtime
-import io.github.jan.supabase.realtime.PostgresAction
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -44,19 +48,46 @@ class MessageRepository {
         senderId: String,
         receiverId: String,
         content: String
-    ): Result<Unit> {
+    ): Result<Message> {
         return try {
-            supabase.from("messages").insert(
+            val inserted = supabase.from("messages").insert(
                 MessageInsert(
                     senderId = senderId,
                     receiverId = receiverId,
                     content = content
                 )
-            )
-            Result.success(Unit)
+            ) {
+                select()
+            }.decodeSingle<Message>()
+            Result.success(inserted)
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    /**
+     * Creates (but does not subscribe) a Realtime channel that emits every new
+     * message INSERTed where [currentUserId] is the receiver. The caller must
+     * filter to the current conversation's other participant (a single
+     * postgres_changes subscription only supports one equality filter, so
+     * sender+receiver can't both be expressed server-side) and is responsible
+     * for calling [subscribe] before collecting, and [unsubscribe] when done.
+     */
+    fun createIncomingMessageChannel(currentUserId: String): Pair<RealtimeChannel, Flow<Message>> {
+        val channel = supabase.realtime.channel("messages-inbox-$currentUserId")
+        val flow = channel.postgresChangeFlow<PostgresAction.Insert>(schema = "public") {
+            table = "messages"
+            filter("receiver_id", FilterOperator.EQ, currentUserId)
+        }.map { it.decodeRecord<Message>() }
+        return channel to flow
+    }
+
+    suspend fun subscribe(channel: RealtimeChannel) {
+        channel.subscribe()
+    }
+
+    suspend fun unsubscribe(channel: RealtimeChannel) {
+        supabase.realtime.removeChannel(channel)
     }
 
     suspend fun markAsRead(messageId: String): Result<Unit> {
