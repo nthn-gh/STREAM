@@ -377,15 +377,23 @@ private fun ExerciseSessionContent(
                         )
                     }
                     Text(uiState.feedbackText, color = White, textAlign = TextAlign.Center)
-                    Text(
-                        text = "ROM ${uiState.maxRangeOfMotion.toInt()}° • Accuracy ${uiState.averageAccuracy.toInt()}%",
-                        color = White
-                    )
-                    Text(
-                        text = buildTrackingStatus(uiState),
-                        color = White.copy(alpha = 0.78f),
-                        textAlign = TextAlign.Center
-                    )
+                    if (uiState.isTrackingSupported) {
+                        Text(
+                            text = "ROM ${uiState.maxRangeOfMotion.toInt()}° • Accuracy ${uiState.averageAccuracy.toInt()}%",
+                            color = White
+                        )
+                        Text(
+                            text = buildTrackingStatus(uiState),
+                            color = White.copy(alpha = 0.78f),
+                            textAlign = TextAlign.Center
+                        )
+                    } else {
+                        Text(
+                            text = "Not tracked automatically",
+                            color = White.copy(alpha = 0.55f),
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
             }
 
@@ -434,12 +442,29 @@ private fun ExerciseSessionContent(
                     }
                 }
 
-                Text(
-                    text = "${uiState.repsCompleted} / ${uiState.targetReps} reps",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = White,
-                    fontWeight = FontWeight.Bold
-                )
+                if (uiState.isTrackingSupported) {
+                    Text(
+                        text = "${uiState.repsCompleted} / ${uiState.targetReps} reps",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = White,
+                        fontWeight = FontWeight.Bold
+                    )
+                } else {
+                    Column {
+                        Text(
+                            text = "Target: ${uiState.targetSets} sets × ${uiState.targetReps} reps",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = White.copy(alpha = 0.45f),
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Automatic rep counting isn't available for this exercise yet. " +
+                                "Follow the instructions and pace yourself.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = White.copy(alpha = 0.6f)
+                        )
+                    }
+                }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(

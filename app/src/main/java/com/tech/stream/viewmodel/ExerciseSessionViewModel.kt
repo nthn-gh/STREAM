@@ -44,6 +44,7 @@ data class ExerciseSessionUiState(
     val currentAngle: Double = 0.0,
     val maxRangeOfMotion: Double = 0.0,
     val averageAccuracy: Double = 0.0,
+    val isTrackingSupported: Boolean = true,
     val feedbackText: String = "Position yourself in frame",
     val isCorrectForm: Boolean = true,
     val trackedArm: RepCounter.ArmSide? = null,
@@ -75,13 +76,14 @@ class ExerciseSessionViewModel : ViewModel() {
         if (currentState.isActive && currentState.planExerciseId == exercise.planExerciseId) return
 
         val assignedArm = exercise.assignedExerciseSide()?.toArmSide()
+        val exerciseType = resolveExerciseType(exercise)
+        val trackingSupported = exerciseType != null
 
         feedbackEngine?.shutdown()
         feedbackEngine = FeedbackEngine(context)
-        repCounter = RepCounter(
-            exerciseType = resolveExerciseType(exercise),
-            preferredArm = assignedArm
-        )
+        repCounter = exerciseType?.let { type ->
+            RepCounter(exerciseType = type, preferredArm = assignedArm)
+        }
         accuracySampleCount = 0
 
         viewModelScope.launch {
@@ -100,7 +102,13 @@ class ExerciseSessionViewModel : ViewModel() {
                     durationSecondsTarget = exercise.durationSeconds,
                     romMinDegrees = exercise.romMinDegrees,
                     romMaxDegrees = exercise.romMaxDegrees,
-                    feedbackText = initialFeedbackFor(assignedArm)
+                    isTrackingSupported = trackingSupported,
+                    feedbackText = if (trackingSupported) {
+                        initialFeedbackFor(assignedArm)
+                    } else {
+                        "This exercise isn't tracked automatically yet — follow the instructions " +
+                            "below and log your reps at your own pace."
+                    }
                 )
             }
 
@@ -116,7 +124,11 @@ class ExerciseSessionViewModel : ViewModel() {
                             isActive = true,
                             isPaused = false,
                             sessionId = session.id,
-                            feedbackText = initialFeedbackFor(it.assignedArm)
+                            feedbackText = if (it.isTrackingSupported) {
+                                initialFeedbackFor(it.assignedArm)
+                            } else {
+                                it.feedbackText
+                            }
                         )
                     }
                     startTimer()
@@ -280,32 +292,60 @@ class ExerciseSessionViewModel : ViewModel() {
         }
     }
 
-    private fun resolveExerciseType(exercise: AssignedExercise): RepCounter.ExerciseType {
-        val name = exercise.exerciseName.lowercase()
-        val joints = exercise.targetJoints.joinToString(" ").lowercase()
+    /**
+     * Resolves which angle-based tracking (if any) applies to [exercise]. Returns
+     * null -- not a default -- when nothing in RepCounter's pipeline can actually
+     * measure this exercise, so the UI can show an honest "not tracked" state
+     * instead of a plausible-looking but wrong score.
+     *
+     * target_joints (structured, therapist/catalog data) is the primary signal.
+     * Name-substring matching only runs as a fallback for legacy rows that
+     * somehow still have no target_joints -- it is not the primary path.
+     */
+    private fun resolveExerciseType(exercise: AssignedExercise): RepCounter.ExerciseType? {
+        if (exercise.category.equals("balance", ignoreCase = true)) {
+            // Balance/postural exercises aren't a joint-angle measurement at all --
+            // routed here explicitly rather than through the joint map below.
+            return null
+        }
+
+        if (exercise.targetJoints.isNotEmpty()) {
+            return exercise.targetJoints
+                .asSequence()
+                .map { it.lowercase() }
+                .firstNotNullOfOrNull { JOINT_TO_EXERCISE_TYPE[it] }
+        }
+
+        val type = resolveExerciseTypeByNameFallback(exercise.exerciseName)
+        if (type == null) {
+            android.util.Log.w(
+                TAG,
+                "resolveExerciseType: '${exercise.exerciseName}' has no target_joints and no " +
+                    "name-fallback match; marking as not tracked rather than defaulting"
+            )
+        }
+        return type
+    }
+
+    private fun resolveExerciseTypeByNameFallback(exerciseName: String): RepCounter.ExerciseType? {
+        val name = exerciseName.lowercase()
         return when {
-            "shoulder" in joints || "shoulder" in name -> RepCounter.ExerciseType.SHOULDER_FLEXION
-            "wrist" in joints || "wrist" in name -> RepCounter.ExerciseType.WRIST_ROTATION
-            "finger" in joints || "finger" in name ||
-            "hand" in joints || "hand" in name -> RepCounter.ExerciseType.WRIST_ROTATION
-            "elbow" in joints || "elbow" in name -> RepCounter.ExerciseType.ELBOW_FLEXION
-            "knee" in joints || "knee" in name ||
-            "leg" in joints || "leg" in name -> RepCounter.ExerciseType.ELBOW_FLEXION
-            "ankle" in joints || "ankle" in name ||
-            "foot" in joints || "foot" in name -> RepCounter.ExerciseType.ELBOW_FLEXION
-            else -> {
-                android.util.Log.w(
-                    TAG,
-                    "resolveExerciseType: no mapping for '${exercise.exerciseName}' " +
-                        "joints='${exercise.targetJoints}'; defaulting to ELBOW_FLEXION"
-                )
-                RepCounter.ExerciseType.ELBOW_FLEXION
-            }
+            "shoulder" in name -> RepCounter.ExerciseType.SHOULDER_FLEXION
+            "wrist" in name || "finger" in name || "hand" in name -> RepCounter.ExerciseType.WRIST_ROTATION
+            "elbow" in name -> RepCounter.ExerciseType.ELBOW_FLEXION
+            else -> null
         }
     }
 
     companion object {
         private const val TAG = "ExerciseSessionViewModel"
+        private val JOINT_TO_EXERCISE_TYPE = mapOf(
+            "elbow" to RepCounter.ExerciseType.ELBOW_FLEXION,
+            "shoulder" to RepCounter.ExerciseType.SHOULDER_FLEXION,
+            "wrist" to RepCounter.ExerciseType.WRIST_ROTATION,
+            "hand" to RepCounter.ExerciseType.WRIST_ROTATION,
+            "finger" to RepCounter.ExerciseType.WRIST_ROTATION
+        )
     }
 
     private fun initialFeedbackFor(assignedArm: RepCounter.ArmSide?): String {
