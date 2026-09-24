@@ -139,6 +139,46 @@ class PatientViewModel : ViewModel() {
         }
     }
 
+    fun setRemindersEnabled(enabled: Boolean) =
+        updateSetting("reminders_enabled", enabled) { it.copy(remindersEnabled = enabled) }
+
+    fun setSessionSummariesEnabled(enabled: Boolean) =
+        updateSetting("session_summaries_enabled", enabled) { it.copy(sessionSummariesEnabled = enabled) }
+
+    fun setTherapistMessagesEnabled(enabled: Boolean) =
+        updateSetting("therapist_messages_enabled", enabled) { it.copy(therapistMessagesEnabled = enabled) }
+
+    fun setWeeklyReportsEnabled(enabled: Boolean) =
+        updateSetting("weekly_reports_enabled", enabled) { it.copy(weeklyReportsEnabled = enabled) }
+
+    fun setHapticFeedbackEnabled(enabled: Boolean) =
+        updateSetting("haptic_feedback_enabled", enabled) { it.copy(hapticFeedbackEnabled = enabled) }
+
+    fun setVoiceGuidanceEnabled(enabled: Boolean) =
+        updateSetting("voice_guidance_enabled", enabled) { it.copy(voiceGuidanceEnabled = enabled) }
+
+    fun setHighContrastEnabled(enabled: Boolean) =
+        updateSetting("high_contrast_enabled", enabled) { it.copy(highContrastEnabled = enabled) }
+
+    fun setLargeTextEnabled(enabled: Boolean) =
+        updateSetting("large_text_enabled", enabled) { it.copy(largeTextEnabled = enabled) }
+
+    private fun updateSetting(
+        column: String,
+        enabled: Boolean,
+        applyLocally: (PatientProfile) -> PatientProfile
+    ) {
+        val previousProfile = _state.value.profile ?: return
+        val patientId = previousProfile.id
+        _state.value = _state.value.copy(profile = applyLocally(previousProfile), error = null)
+        viewModelScope.launch {
+            patientRepository.updatePatientSetting(patientId, column, enabled)
+                .onFailure { e ->
+                    _state.value = _state.value.copy(profile = previousProfile, error = e.message)
+                }
+        }
+    }
+
     private fun shouldRefreshAssignments(maxAgeMillis: Long = DEFAULT_ASSIGNMENT_STALE_MS): Boolean {
         val currentState = _state.value
         val lastRefreshedAt = currentState.lastRefreshedAtEpochMillis ?: return true

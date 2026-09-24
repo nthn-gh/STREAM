@@ -202,6 +202,21 @@ class PatientRepository {
         }
     }
 
+    suspend fun updatePatientSetting(
+        patientId: String,
+        column: String,
+        enabled: Boolean
+    ): Result<Unit> {
+        return try {
+            supabase.from("patients").update(mapOf(column to enabled)) {
+                filter { eq("id", patientId) }
+            }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     suspend fun getConversationPartner(patientId: String): Result<UserSummary?> {
         return try {
             val patient = supabase.from("patients")
@@ -306,6 +321,14 @@ private data class PatientRow(
     @SerialName("total_sessions") val totalSessions: Int = 0,
     @SerialName("avg_accuracy") val avgAccuracy: Double = 0.0,
     @SerialName("current_streak") val currentStreak: Int = 0,
+    @SerialName("reminders_enabled") val remindersEnabled: Boolean = true,
+    @SerialName("session_summaries_enabled") val sessionSummariesEnabled: Boolean = true,
+    @SerialName("therapist_messages_enabled") val therapistMessagesEnabled: Boolean = true,
+    @SerialName("weekly_reports_enabled") val weeklyReportsEnabled: Boolean = false,
+    @SerialName("haptic_feedback_enabled") val hapticFeedbackEnabled: Boolean = true,
+    @SerialName("voice_guidance_enabled") val voiceGuidanceEnabled: Boolean = false,
+    @SerialName("high_contrast_enabled") val highContrastEnabled: Boolean = false,
+    @SerialName("large_text_enabled") val largeTextEnabled: Boolean = false,
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("updated_at") val updatedAt: String? = null
 ) {
@@ -328,6 +351,14 @@ private data class PatientRow(
             totalSessions = totalSessions,
             avgAccuracy = avgAccuracy,
             currentStreak = currentStreak,
+            remindersEnabled = remindersEnabled,
+            sessionSummariesEnabled = sessionSummariesEnabled,
+            therapistMessagesEnabled = therapistMessagesEnabled,
+            weeklyReportsEnabled = weeklyReportsEnabled,
+            hapticFeedbackEnabled = hapticFeedbackEnabled,
+            voiceGuidanceEnabled = voiceGuidanceEnabled,
+            highContrastEnabled = highContrastEnabled,
+            largeTextEnabled = largeTextEnabled,
             createdAt = createdAt,
             updatedAt = updatedAt
         )

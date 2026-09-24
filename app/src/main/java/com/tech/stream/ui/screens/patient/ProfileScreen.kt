@@ -1,6 +1,7 @@
 package com.tech.stream.ui.screens.patient
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -8,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -27,12 +29,13 @@ import com.tech.stream.ui.theme.*
 import com.tech.stream.viewmodel.AuthViewModel
 import com.tech.stream.viewmodel.PatientViewModel
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
 
 @Composable
 fun ProfileScreen(
     onNavigateBack: () -> Unit,
     onSignOut: () -> Unit,
+    onSettingsScreen: () -> Unit = {},
+    onHelpScreen: () -> Unit = {},
     authViewModel: AuthViewModel = viewModel(),
     patientViewModel: PatientViewModel = viewModel()
 ) {
@@ -254,35 +257,6 @@ fun ProfileScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // ── App Settings ──────────────────────────────────────
-        ProfileSection(title = "App Settings") {
-            ProfileSettingRow(
-                icon = Icons.Default.Notifications,
-                iconColor = WarningOrange,
-                label = "Exercise Reminders",
-                hasToggle = true,
-                toggleState = true
-            )
-            HorizontalDivider(color = Slate100)
-            ProfileSettingRow(
-                icon = Icons.Default.Vibration,
-                iconColor = PrimaryBlue,
-                label = "Haptic Feedback",
-                hasToggle = true,
-                toggleState = true
-            )
-            HorizontalDivider(color = Slate100)
-            ProfileSettingRow(
-                icon = Icons.AutoMirrored.Filled.VolumeUp,
-                iconColor = Teal500,
-                label = "Voice Guidance",
-                hasToggle = true,
-                toggleState = false
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
         // ── About ─────────────────────────────────────────────
         ProfileSection(title = "About") {
             ProfileInfoRow(
@@ -297,6 +271,25 @@ fun ProfileScreen(
                 iconColor = Slate400,
                 label = "Platform",
                 value = "STREAM AI Telerehab"
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // ── Support ─────────────────────────────────────────────
+        ProfileSection(title = "Support") {
+            ProfileNavRow(
+                icon = Icons.Default.Settings,
+                iconColor = Slate700,
+                label = "Settings",
+                onClick = onSettingsScreen
+            )
+            HorizontalDivider(color = Slate100)
+            ProfileNavRow(
+                icon = Icons.AutoMirrored.Filled.Help,
+                iconColor = Slate700,
+                label = "Help & FAQ",
+                onClick = onHelpScreen
             )
         }
 
@@ -414,21 +407,19 @@ fun ProfileInfoRow(
     }
 }
 
-// ── Profile Setting Row ───────────────────────────────────────────────
+// ── Profile Nav Row ───────────────────────────────────────────────────
 @Composable
-fun ProfileSettingRow(
+fun ProfileNavRow(
     icon: ImageVector,
     iconColor: Color,
     label: String,
-    hasToggle: Boolean = false,
-    toggleState: Boolean = false
+    onClick: () -> Unit
 ) {
-    var isEnabled by remember { mutableStateOf(toggleState) }
-
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -452,18 +443,12 @@ fun ProfileSettingRow(
             color = Slate900,
             modifier = Modifier.weight(1f)
         )
-        if (hasToggle) {
-            Switch(
-                checked = isEnabled,
-                onCheckedChange = { isEnabled = it },
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = White,
-                    checkedTrackColor = PrimaryBlue,
-                    uncheckedThumbColor = White,
-                    uncheckedTrackColor = Slate300
-                )
-            )
-        }
+        Icon(
+            Icons.Default.ChevronRight,
+            contentDescription = null,
+            tint = Slate400,
+            modifier = Modifier.size(20.dp)
+        )
     }
 }
 

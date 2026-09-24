@@ -19,22 +19,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.ui.theme.*
+import com.tech.stream.viewmodel.PatientViewModel
 import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 
 @Composable
 fun SettingsScreen(
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    patientViewModel: PatientViewModel = viewModel()
 ) {
-    var exerciseReminders by remember { mutableStateOf(true) }
-    var sessionSummaryNotifs by remember { mutableStateOf(true) }
-    var therapistMessages by remember { mutableStateOf(true) }
-    var weeklyReports by remember { mutableStateOf(false) }
-    var hapticFeedback by remember { mutableStateOf(true) }
-    var voiceGuidance by remember { mutableStateOf(false) }
-    var highContrast by remember { mutableStateOf(false) }
-    var largeText by remember { mutableStateOf(false) }
+    val patientState by patientViewModel.state.collectAsStateWithLifecycle()
+    val profile = patientState.profile
 
     Column(
         modifier = Modifier
@@ -91,8 +89,8 @@ fun SettingsScreen(
                 iconColor = WarningOrange,
                 label = "Exercise Reminders",
                 subtitle = "Daily reminders to complete your exercises",
-                checked = exerciseReminders,
-                onToggle = { exerciseReminders = it }
+                checked = profile?.remindersEnabled ?: true,
+                onToggle = { patientViewModel.setRemindersEnabled(it) }
             )
             HorizontalDivider(color = Slate100)
             SettingsToggleRow(
@@ -100,8 +98,8 @@ fun SettingsScreen(
                 iconColor = SuccessGreen,
                 label = "Session Summaries",
                 subtitle = "Notification after each completed session",
-                checked = sessionSummaryNotifs,
-                onToggle = { sessionSummaryNotifs = it }
+                checked = profile?.sessionSummariesEnabled ?: true,
+                onToggle = { patientViewModel.setSessionSummariesEnabled(it) }
             )
             HorizontalDivider(color = Slate100)
             SettingsToggleRow(
@@ -109,8 +107,8 @@ fun SettingsScreen(
                 iconColor = PrimaryBlue,
                 label = "Therapist Messages",
                 subtitle = "Alert when your therapist sends a message",
-                checked = therapistMessages,
-                onToggle = { therapistMessages = it }
+                checked = profile?.therapistMessagesEnabled ?: true,
+                onToggle = { patientViewModel.setTherapistMessagesEnabled(it) }
             )
             HorizontalDivider(color = Slate100)
             SettingsToggleRow(
@@ -118,8 +116,8 @@ fun SettingsScreen(
                 iconColor = Teal500,
                 label = "Weekly Reports",
                 subtitle = "Weekly progress summary every Sunday",
-                checked = weeklyReports,
-                onToggle = { weeklyReports = it }
+                checked = profile?.weeklyReportsEnabled ?: false,
+                onToggle = { patientViewModel.setWeeklyReportsEnabled(it) }
             )
         }
 
@@ -132,8 +130,8 @@ fun SettingsScreen(
                 iconColor = PrimaryBlue,
                 label = "Haptic Feedback",
                 subtitle = "Vibrate on rep count and feedback events",
-                checked = hapticFeedback,
-                onToggle = { hapticFeedback = it }
+                checked = profile?.hapticFeedbackEnabled ?: true,
+                onToggle = { patientViewModel.setHapticFeedbackEnabled(it) }
             )
             HorizontalDivider(color = Slate100)
             SettingsToggleRow(
@@ -141,8 +139,8 @@ fun SettingsScreen(
                 iconColor = Teal500,
                 label = "Voice Guidance",
                 subtitle = "Audio cues during exercise sessions",
-                checked = voiceGuidance,
-                onToggle = { voiceGuidance = it }
+                checked = profile?.voiceGuidanceEnabled ?: false,
+                onToggle = { patientViewModel.setVoiceGuidanceEnabled(it) }
             )
         }
 
@@ -155,8 +153,8 @@ fun SettingsScreen(
                 iconColor = Slate700,
                 label = "High Contrast",
                 subtitle = "Increase colour contrast for visibility",
-                checked = highContrast,
-                onToggle = { highContrast = it }
+                checked = profile?.highContrastEnabled ?: false,
+                onToggle = { patientViewModel.setHighContrastEnabled(it) }
             )
             HorizontalDivider(color = Slate100)
             SettingsToggleRow(
@@ -164,8 +162,8 @@ fun SettingsScreen(
                 iconColor = Slate700,
                 label = "Large Text",
                 subtitle = "Increase font size throughout the app",
-                checked = largeText,
-                onToggle = { largeText = it }
+                checked = profile?.largeTextEnabled ?: false,
+                onToggle = { patientViewModel.setLargeTextEnabled(it) }
             )
         }
 
