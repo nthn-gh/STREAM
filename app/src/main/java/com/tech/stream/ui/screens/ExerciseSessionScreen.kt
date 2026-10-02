@@ -33,6 +33,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -75,6 +76,7 @@ import com.tech.stream.ui.theme.Slate700
 import com.tech.stream.ui.theme.Slate900
 import com.tech.stream.ui.theme.SuccessGreen
 import com.tech.stream.ui.theme.White
+import com.tech.stream.viewmodel.CalibrationPhase
 import com.tech.stream.viewmodel.ExerciseSessionUiState
 import com.tech.stream.viewmodel.ExerciseSessionViewModel
 import java.util.concurrent.Executors
@@ -397,6 +399,15 @@ private fun ExerciseSessionContent(
                 }
             }
 
+            if (uiState.isCalibrating) {
+                CalibrationOverlay(
+                    uiState = uiState,
+                    onRetry = sessionViewModel::retryCalibration,
+                    onUseStandardThresholds = sessionViewModel::continueWithStandardThresholds,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
+
             cameraError?.let { error ->
                 Card(
                     modifier = Modifier
@@ -472,7 +483,7 @@ private fun ExerciseSessionContent(
                             if (uiState.isPaused) sessionViewModel.resumeSession()
                             else sessionViewModel.pauseSession()
                         },
-                        enabled = !uiState.isStarting && !uiState.isPersisting,
+                        enabled = !uiState.isStarting && !uiState.isPersisting && !uiState.isCalibrating,
                         modifier = Modifier.weight(1f).height(52.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue),
                         shape = RoundedCornerShape(16.dp)
@@ -510,7 +521,88 @@ fun formatDuration(seconds: Int): String {
     return "%02d:%02d".format(minutes, remainingSeconds)
 }
 
+@Composable
+private fun CalibrationOverlay(
+    uiState: ExerciseSessionUiState,
+    onRetry: () -> Unit,
+    onUseStandardThresholds: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.padding(24.dp),
+        colors = CardDefaults.cardColors(containerColor = Black.copy(alpha = 0.75f))
+    ) {
+        Column(
+            modifier = Modifier.padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            when (uiState.calibrationPhase) {
+                CalibrationPhase.COUNTDOWN -> {
+                    Text(
+                        text = "Get into your starting position",
+                        color = White,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = uiState.calibrationCountdown.toString(),
+                        style = MaterialTheme.typography.displayMedium,
+                        color = White,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                CalibrationPhase.CAPTURING -> {
+                    Text(
+                        text = "Hold still...",
+                        color = White,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                    CircularProgressIndicator(
+                        progress = { uiState.calibrationProgress },
+                        color = PrimaryBlue,
+                        modifier = Modifier.size(64.dp)
+                    )
+                }
+                CalibrationPhase.FAILED -> {
+                    Text(
+                        text = uiState.calibrationFailure ?: "Hold still",
+                        color = White,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                    Button(
+                        onClick = onRetry,
+                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+                    ) {
+                        Text("Retry", color = White)
+                    }
+                    if (uiState.canUseStandardThresholds) {
+                        Text(
+                            text = "Still not working? You can continue without calibration, " +
+                                "but rep counting will be less accurate.",
+                            color = White.copy(alpha = 0.8f),
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center
+                        )
+                        OutlinedButton(onClick = onUseStandardThresholds) {
+                            Text("Continue with standard thresholds", color = White)
+                        }
+                    }
+                }
+                CalibrationPhase.NONE, CalibrationPhase.DONE -> Unit
+            }
+        }
+    }
+}
+
 private fun buildTrackingStatus(uiState: ExerciseSessionUiState): String {
+    val calibrationStatus = if (uiState.isUncalibrated) "Uncalibrated \u2022 " else ""
+    return calibrationStatus + buildArmAndHandStatus(uiState)
+}
+
+private fun buildArmAndHandStatus(uiState: ExerciseSessionUiState): String {
     val armStatus = when {
         uiState.assignedArm != null -> "Tracking ${uiState.assignedArm.displayLabel()}"
         uiState.trackedArm != null -> "Tracking ${uiState.trackedArm.displayLabel()}"

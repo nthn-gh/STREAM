@@ -1,6 +1,7 @@
 package com.tech.stream.viewmodel
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.mediapipe.tasks.components.containers.NormalizedLandmark
@@ -10,6 +11,7 @@ import com.tech.stream.data.model.AssignedExerciseSide
 import com.tech.stream.data.model.assignedExerciseSide
 import com.tech.stream.data.supabase.SessionRepository
 import com.tech.stream.ml.AccuracyScorer
+import com.tech.stream.ml.BaselineCalibrator
 import com.tech.stream.ml.FeedbackEngine
 import com.tech.stream.ml.RepCounter
 import kotlinx.coroutines.Job
@@ -19,6 +21,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+enum class CalibrationPhase { NONE, COUNTDOWN, CAPTURING, FAILED, DONE }
 
 data class ExerciseSessionUiState(
     val isStarting: Boolean = false,
@@ -51,8 +55,24 @@ data class ExerciseSessionUiState(
     val trackedHandIndex: Int? = null,
     val handDetected: Boolean = false,
     val extendedFingerCount: Int = 0,
+    val calibrationPhase: CalibrationPhase = CalibrationPhase.NONE,
+    val calibrationCountdown: Int = 0,
+    val calibrationProgress: Float = 0f,
+    val calibrationFailure: String? = null,
+    val calibrationFailedAttempts: Int = 0,
+    /** True when the patient explicitly chose the standard (fixed) thresholds after failed calibration. */
+    val isUncalibrated: Boolean = false,
     val error: String? = null
-)
+) {
+    val isCalibrating: Boolean
+        get() = calibrationPhase == CalibrationPhase.COUNTDOWN ||
+            calibrationPhase == CalibrationPhase.CAPTURING ||
+            calibrationPhase == CalibrationPhase.FAILED
+
+    val canUseStandardThresholds: Boolean
+        get() = calibrationPhase == CalibrationPhase.FAILED &&
+            calibrationFailedAttempts >= ExerciseSessionViewModel.MAX_CALIBRATION_ATTEMPTS
+}
 
 class ExerciseSessionViewModel : ViewModel() {
 
@@ -65,6 +85,9 @@ class ExerciseSessionViewModel : ViewModel() {
     private var repCounter: RepCounter? = null
     private var feedbackEngine: FeedbackEngine? = null
     private var timerJob: Job? = null
+    private var calibrationJob: Job? = null
+    private var calibrator: BaselineCalibrator? = null
+    private val calibrationLock = Any()
     private var accuracySampleCount = 0
 
     fun startSession(
@@ -82,8 +105,14 @@ class ExerciseSessionViewModel : ViewModel() {
         feedbackEngine?.shutdown()
         feedbackEngine = FeedbackEngine(context)
         repCounter = exerciseType?.let { type ->
-            RepCounter(exerciseType = type, preferredArm = assignedArm)
+            RepCounter(
+                exerciseType = type,
+                preferredArm = assignedArm,
+                romMinDegrees = exercise.romMinDegrees
+            )
         }
+        calibrationJob?.cancel()
+        calibrator = null
         accuracySampleCount = 0
 
         viewModelScope.launch {
@@ -131,7 +160,13 @@ class ExerciseSessionViewModel : ViewModel() {
                             }
                         )
                     }
-                    startTimer()
+                    if (_uiState.value.isTrackingSupported) {
+                        // Frames must flow for calibration, so the session is active, but the
+                        // timer and rep counting wait until the baseline is captured.
+                        startCalibration()
+                    } else {
+                        startTimer()
+                    }
                 },
                 onFailure = { error ->
                     _uiState.update {
@@ -152,28 +187,50 @@ class ExerciseSessionViewModel : ViewModel() {
         val state = _uiState.value
         if (!state.isActive || state.isPaused) return
 
-        val result = repCounter?.processLandmarks(poseLandmarks, handResult) ?: return
-        val accuracyResult = accuracyScorer.score(
-            observedDegrees = result.angle.toDouble(),
-            romMinDegrees = state.romMinDegrees,
-            romMaxDegrees = state.romMaxDegrees
-        )
-        val feedback = feedbackEngine?.buildCue(result.feedback, accuracyResult)
-            ?: result.feedback
+        when (state.calibrationPhase) {
+            CalibrationPhase.COUNTDOWN, CalibrationPhase.FAILED -> return
+            CalibrationPhase.CAPTURING -> {
+                observeCalibrationFrame(poseLandmarks, handResult)
+                return
+            }
+            CalibrationPhase.NONE, CalibrationPhase.DONE -> Unit
+        }
 
-        accuracySampleCount += 1
-        val nextAverageAccuracy = if (accuracySampleCount <= 1) {
-            accuracyResult.score
+        val result = repCounter?.processLandmarks(poseLandmarks, handResult) ?: return
+
+        // ROM is "degrees moved from the start position", scored once per completed rep at the
+        // peak excursion reached. Scoring every frame would grade the resting pose as a miss.
+        val accuracyResult = if (result.repCompleted) {
+            accuracyScorer.score(
+                excursionDegrees = result.completedRepPeakExcursion.toDouble(),
+                romMinDegrees = state.romMinDegrees,
+                romMaxDegrees = state.romMaxDegrees
+            )
         } else {
-            ((_uiState.value.averageAccuracy * (accuracySampleCount - 1)) + accuracyResult.score) /
-                accuracySampleCount.toDouble()
+            null
+        }
+        val feedback = if (accuracyResult != null) {
+            feedbackEngine?.buildCue(result.feedback, accuracyResult) ?: result.feedback
+        } else {
+            result.feedback
+        }
+
+        var nextAverageAccuracy = _uiState.value.averageAccuracy
+        if (accuracyResult != null) {
+            accuracySampleCount += 1
+            nextAverageAccuracy = if (accuracySampleCount <= 1) {
+                accuracyResult.score
+            } else {
+                ((nextAverageAccuracy * (accuracySampleCount - 1)) + accuracyResult.score) /
+                    accuracySampleCount.toDouble()
+            }
         }
 
         _uiState.update {
             it.copy(
                 repsCompleted = result.repCount,
                 currentAngle = result.angle.toDouble(),
-                maxRangeOfMotion = maxOf(it.maxRangeOfMotion, result.angle.toDouble()),
+                maxRangeOfMotion = maxOf(it.maxRangeOfMotion, result.excursion.toDouble()),
                 averageAccuracy = nextAverageAccuracy,
                 feedbackText = feedback,
                 isCorrectForm = result.isCorrectForm,
@@ -187,10 +244,153 @@ class ExerciseSessionViewModel : ViewModel() {
         feedbackEngine?.speak(feedback)
     }
 
+    // ---- Baseline calibration -------------------------------------------------------------
+
+    private fun startCalibration() {
+        calibrationJob?.cancel()
+        val newCalibrator = BaselineCalibrator()
+        calibrator = newCalibrator
+        _uiState.update {
+            it.copy(
+                calibrationPhase = CalibrationPhase.COUNTDOWN,
+                calibrationCountdown = COUNTDOWN_SECONDS,
+                calibrationProgress = 0f,
+                calibrationFailure = null,
+                feedbackText = "Get into your starting position"
+            )
+        }
+        calibrationJob = viewModelScope.launch {
+            for (second in COUNTDOWN_SECONDS downTo 1) {
+                _uiState.update { it.copy(calibrationCountdown = second) }
+                delay(1000L)
+            }
+            synchronized(calibrationLock) {
+                newCalibrator.begin(SystemClock.uptimeMillis())
+                _uiState.update {
+                    it.copy(
+                        calibrationPhase = CalibrationPhase.CAPTURING,
+                        calibrationProgress = 0f,
+                        feedbackText = "Hold still..."
+                    )
+                }
+            }
+            // Frame callbacks drive success; this tick makes the timeout fire even when no
+            // frames arrive (arm out of frame) and keeps the progress ring moving.
+            while (_uiState.value.calibrationPhase == CalibrationPhase.CAPTURING) {
+                delay(TICK_MS)
+                handleCalibrationStatus(newCalibrator, newCalibrator.onTick(SystemClock.uptimeMillis()))
+            }
+        }
+    }
+
+    private fun observeCalibrationFrame(
+        poseLandmarks: List<NormalizedLandmark>,
+        handResult: HandLandmarkerResult?
+    ) {
+        val activeCalibrator = calibrator ?: return
+        val counter = repCounter ?: return
+        val now = SystemClock.uptimeMillis()
+        val status = when (val observation = counter.observeForCalibration(poseLandmarks, handResult, now)) {
+            is RepCounter.CalibrationObservation.Valid -> activeCalibrator.onValid(observation.sample)
+            is RepCounter.CalibrationObservation.Invalid -> activeCalibrator.onInvalid(now, observation.reason)
+        }
+        handleCalibrationStatus(activeCalibrator, status)
+    }
+
+    private fun handleCalibrationStatus(source: BaselineCalibrator, status: BaselineCalibrator.Status) {
+        synchronized(calibrationLock) {
+            // Ignore results from a superseded attempt or one that already finished.
+            if (source !== calibrator || _uiState.value.calibrationPhase != CalibrationPhase.CAPTURING) return
+            when (status) {
+                is BaselineCalibrator.Status.Collecting ->
+                    _uiState.update { it.copy(calibrationProgress = source.progress()) }
+                is BaselineCalibrator.Status.TimedOut ->
+                    failCalibration(timeoutMessage(status.reason))
+                is BaselineCalibrator.Status.Done -> acceptMeasurement(status.measurement)
+            }
+        }
+    }
+
+    private fun acceptMeasurement(measurement: BaselineCalibrator.Measurement) {
+        val counter = repCounter ?: return
+        val side = counter.activeArm ?: _uiState.value.assignedArm ?: RepCounter.ArmSide.LEFT
+        val rejection = counter.setBaseline(
+            RepCounter.Baseline(
+                angle = measurement.angle,
+                elbowAngle = measurement.elbowAngle,
+                elbowHipOffset = measurement.elbowHipOffset,
+                torsoLength = measurement.torsoLength,
+                side = side
+            )
+        )
+        if (rejection != null) {
+            failCalibration(rejection.message)
+            return
+        }
+        android.util.Log.d(
+            TAG,
+            "Calibrated: baseline=${measurement.angle} stdev=${measurement.angleStdev} " +
+                "samples=${measurement.sampleCount} thresholds=${counter.currentThresholds()}"
+        )
+        _uiState.update {
+            it.copy(
+                calibrationPhase = CalibrationPhase.DONE,
+                calibrationProgress = 1f,
+                calibrationFailure = null,
+                feedbackText = initialFeedbackFor(it.assignedArm)
+            )
+        }
+        startTimer()
+    }
+
+    private fun failCalibration(message: String) {
+        _uiState.update {
+            it.copy(
+                calibrationPhase = CalibrationPhase.FAILED,
+                calibrationFailure = message,
+                calibrationFailedAttempts = it.calibrationFailedAttempts + 1,
+                feedbackText = message
+            )
+        }
+    }
+
+    private fun timeoutMessage(reason: BaselineCalibrator.FailureReason): String = when (reason) {
+        BaselineCalibrator.FailureReason.ARM_NOT_VISIBLE -> "Can't see your arm"
+        BaselineCalibrator.FailureReason.HAND_NOT_VISIBLE -> "Hand not visible"
+        BaselineCalibrator.FailureReason.NOT_STABLE -> "Hold still"
+    }
+
+    fun retryCalibration() {
+        if (_uiState.value.calibrationPhase != CalibrationPhase.FAILED) return
+        startCalibration()
+    }
+
+    /**
+     * Explicit, user-chosen fallback after repeated failed calibration: counts reps with the
+     * legacy fixed thresholds and marks the session uncalibrated in the UI.
+     */
+    fun continueWithStandardThresholds() {
+        if (!_uiState.value.canUseStandardThresholds) return
+        synchronized(calibrationLock) {
+            calibrationJob?.cancel()
+            calibrator = null
+            repCounter?.clearBaseline()
+            _uiState.update {
+                it.copy(
+                    calibrationPhase = CalibrationPhase.DONE,
+                    calibrationFailure = null,
+                    isUncalibrated = true,
+                    feedbackText = initialFeedbackFor(it.assignedArm)
+                )
+            }
+        }
+        startTimer()
+    }
+
     fun pauseSession() {
         val state = _uiState.value
         val sessionId = state.sessionId ?: return
-        if (!state.isActive || state.isPaused) return
+        if (!state.isActive || state.isPaused || state.isCalibrating) return
 
         timerJob?.cancel()
         _uiState.update { it.copy(isPaused = true) }
@@ -216,6 +416,7 @@ class ExerciseSessionViewModel : ViewModel() {
         val sessionId = state.sessionId ?: return
 
         timerJob?.cancel()
+        calibrationJob?.cancel()
         feedbackEngine?.stopSpeaking()
         _uiState.update {
             it.copy(
@@ -262,6 +463,8 @@ class ExerciseSessionViewModel : ViewModel() {
 
     fun clearSession() {
         timerJob?.cancel()
+        calibrationJob?.cancel()
+        calibrator = null
         repCounter?.reset()
         feedbackEngine?.shutdown()
         feedbackEngine = null
@@ -276,6 +479,7 @@ class ExerciseSessionViewModel : ViewModel() {
     override fun onCleared() {
         super.onCleared()
         timerJob?.cancel()
+        calibrationJob?.cancel()
         feedbackEngine?.shutdown()
     }
 
@@ -339,6 +543,9 @@ class ExerciseSessionViewModel : ViewModel() {
 
     companion object {
         private const val TAG = "ExerciseSessionViewModel"
+        const val MAX_CALIBRATION_ATTEMPTS = 2
+        private const val COUNTDOWN_SECONDS = 3
+        private const val TICK_MS = 200L
         private val JOINT_TO_EXERCISE_TYPE = mapOf(
             "elbow" to RepCounter.ExerciseType.ELBOW_FLEXION,
             "shoulder" to RepCounter.ExerciseType.SHOULDER_FLEXION,

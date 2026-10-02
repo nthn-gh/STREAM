@@ -1,5 +1,9 @@
 package com.tech.stream.ml
 
+/**
+ * Scores a range-of-motion result against the therapist's window. ROM values are degrees moved
+ * from the patient's start/baseline position, so callers pass the excursion, not a raw joint angle.
+ */
 class AccuracyScorer {
 
     data class ScoreResult(
@@ -9,11 +13,11 @@ class AccuracyScorer {
     )
 
     fun score(
-        observedDegrees: Double,
+        excursionDegrees: Double,
         romMinDegrees: Double?,
         romMaxDegrees: Double?
     ): ScoreResult {
-        if (observedDegrees <= 0.0) {
+        if (excursionDegrees <= 0.0) {
             return ScoreResult(
                 score = 0.0,
                 cue = "Move into position",
@@ -32,8 +36,8 @@ class AccuracyScorer {
             )
         }
 
-        if (observedDegrees < minTarget) {
-            val ratio = if (minTarget == 0.0) 0.0 else observedDegrees / minTarget
+        if (excursionDegrees < minTarget) {
+            val ratio = if (minTarget == 0.0) 0.0 else excursionDegrees / minTarget
             val score = (ratio * 100.0).coerceIn(0.0, 99.0)
             return ScoreResult(
                 score = score,
@@ -42,8 +46,8 @@ class AccuracyScorer {
             )
         }
 
-        if (maxTarget > 0.0 && observedDegrees > maxTarget) {
-            val overshoot = observedDegrees - maxTarget
+        if (maxTarget > 0.0 && excursionDegrees > maxTarget) {
+            val overshoot = excursionDegrees - maxTarget
             val tolerance = maxTarget.coerceAtLeast(10.0)
             val penalty = (overshoot / tolerance) * 20.0
             val score = (100.0 - penalty).coerceIn(60.0, 100.0)
@@ -56,7 +60,7 @@ class AccuracyScorer {
 
         val window = if (maxTarget > minTarget) maxTarget - minTarget else minTarget.coerceAtLeast(1.0)
         val centeredScore = if (maxTarget > minTarget) {
-            val progress = (observedDegrees - minTarget) / window
+            val progress = (excursionDegrees - minTarget) / window
             (90.0 + (progress.coerceIn(0.0, 1.0) * 10.0)).coerceIn(90.0, 100.0)
         } else {
             100.0

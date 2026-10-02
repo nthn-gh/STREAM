@@ -11,7 +11,7 @@ class AccuracyScorerTest {
     @Test
     fun `score is below target when observed rom misses minimum`() {
         val result = scorer.score(
-            observedDegrees = 40.0,
+            excursionDegrees = 40.0,
             romMinDegrees = 60.0,
             romMaxDegrees = 90.0
         )
@@ -23,7 +23,7 @@ class AccuracyScorerTest {
     @Test
     fun `score meets target inside rom window`() {
         val result = scorer.score(
-            observedDegrees = 75.0,
+            excursionDegrees = 75.0,
             romMinDegrees = 60.0,
             romMaxDegrees = 90.0
         )
@@ -35,7 +35,7 @@ class AccuracyScorerTest {
     @Test
     fun `score remains passing for slight overshoot`() {
         val result = scorer.score(
-            observedDegrees = 95.0,
+            excursionDegrees = 95.0,
             romMinDegrees = 60.0,
             romMaxDegrees = 90.0
         )

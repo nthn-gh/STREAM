@@ -7,7 +7,8 @@ import kotlin.math.sqrt
 
 class RepCounter(
     private val exerciseType: ExerciseType = ExerciseType.ELBOW_FLEXION,
-    private val preferredArm: ArmSide? = null
+    private val preferredArm: ArmSide? = null,
+    private val romMinDegrees: Double? = null
 ) {
 
     private var isInUpPosition = false
@@ -15,6 +16,12 @@ class RepCounter(
     private var feedback = "Get ready..."
     private var isCorrectForm = true
     private var trackedArm: ArmSide? = preferredArm
+
+    private var baseline: Baseline? = null
+    private var thresholds: Thresholds? = null
+    private var runningPeakExcursion = 0f
+    private var repJustCompleted = false
+    private var completedRepPeakExcursion = 0f
 
     enum class ExerciseType {
         ELBOW_FLEXION,
@@ -26,6 +33,32 @@ class RepCounter(
         LEFT, RIGHT
     }
 
+    /**
+     * The patient's own starting pose, captured by [BaselineCalibrator]. Reps are counted
+     * relative to [angle] instead of fixed absolute degrees.
+     */
+    data class Baseline(
+        val angle: Float,
+        val elbowAngle: Float,
+        val elbowHipOffset: Float,
+        val torsoLength: Float,
+        val side: ArmSide
+    )
+
+    data class BaselineRejection(val message: String)
+
+    data class Thresholds(val peakDelta: Float, val resetDelta: Float)
+
+    sealed interface ThresholdResult {
+        data class Ok(val thresholds: Thresholds) : ThresholdResult
+        data class Rejected(val message: String) : ThresholdResult
+    }
+
+    sealed interface CalibrationObservation {
+        data class Valid(val sample: BaselineCalibrator.Sample) : CalibrationObservation
+        data class Invalid(val reason: BaselineCalibrator.FailureReason) : CalibrationObservation
+    }
+
     data class RepResult(
         val repCount: Int,
         val angle: Float,
@@ -34,7 +67,13 @@ class RepCounter(
         val trackedArm: ArmSide? = null,
         val handDetected: Boolean = false,
         val trackedHandIndex: Int? = null,
-        val extendedFingerCount: Int = 0
+        val extendedFingerCount: Int = 0,
+        /** Degrees moved from the baseline (or the legacy reference when uncalibrated). */
+        val excursion: Float = 0f,
+        val repCompleted: Boolean = false,
+        /** Largest excursion reached during the rep that just completed; 0 otherwise. */
+        val completedRepPeakExcursion: Float = 0f,
+        val isCalibrated: Boolean = false
     )
 
     private data class ArmPose(
@@ -57,10 +96,95 @@ class RepCounter(
         val fingerExtendedCount: Int
     )
 
+    private enum class Zone { PEAK, RESET, MID }
+
+    val activeArm: ArmSide? get() = trackedArm
+    val isCalibrated: Boolean get() = baseline != null
+
+    /**
+     * Validates [newBaseline] against this exercise and, if usable, installs it. Returns null
+     * on success or the reason it was rejected (in which case the previous state is kept).
+     */
+    fun setBaseline(newBaseline: Baseline): BaselineRejection? {
+        if (exerciseType == ExerciseType.SHOULDER_FLEXION) {
+            if (newBaseline.angle > SHOULDER_MAX_START_ANGLE) {
+                return BaselineRejection("Lower your arm to your side first")
+            }
+            if (newBaseline.elbowAngle < SHOULDER_MIN_ELBOW_ANGLE) {
+                return BaselineRejection("Keep your arm straight")
+            }
+        }
+
+        return when (val result = computeThresholds(exerciseType, newBaseline.angle, romMinDegrees)) {
+            is ThresholdResult.Rejected -> BaselineRejection(result.message)
+            is ThresholdResult.Ok -> {
+                baseline = newBaseline
+                thresholds = result.thresholds
+                isInUpPosition = false
+                runningPeakExcursion = 0f
+                null
+            }
+        }
+    }
+
+    fun clearBaseline() {
+        baseline = null
+        thresholds = null
+    }
+
+    /** Peak/reset distances (degrees from baseline) currently in force, or null if uncalibrated. */
+    fun currentThresholds(): Thresholds? = thresholds
+
+    /**
+     * Reads one frame for calibration: either a sample of the starting pose or the reason the
+     * frame can't be used (arm landmarks not visible, hand missing where the exercise needs it).
+     */
+    fun observeForCalibration(
+        poseLandmarks: List<NormalizedLandmark>,
+        handLandmarkerResult: HandLandmarkerResult?,
+        timestampMs: Long
+    ): CalibrationObservation {
+        val arm = selectTrackedArm(
+            extractArmPose(poseLandmarks, ArmSide.LEFT),
+            extractArmPose(poseLandmarks, ArmSide.RIGHT)
+        ) ?: return CalibrationObservation.Invalid(BaselineCalibrator.FailureReason.ARM_NOT_VISIBLE)
+
+        val required = when (exerciseType) {
+            ExerciseType.WRIST_ROTATION -> listOf(arm.elbow, arm.wrist)
+            else -> listOf(arm.shoulder, arm.elbow, arm.wrist, arm.hip)
+        }
+        if (required.any { it.visibility().orElse(0f) < MIN_LANDMARK_VISIBILITY }) {
+            return CalibrationObservation.Invalid(BaselineCalibrator.FailureReason.ARM_NOT_VISIBLE)
+        }
+
+        val hand = selectTrackedHand(handLandmarkerResult, arm)
+        if (exerciseType == ExerciseType.WRIST_ROTATION && hand == null) {
+            return CalibrationObservation.Invalid(BaselineCalibrator.FailureReason.HAND_NOT_VISIBLE)
+        }
+
+        val angle = calculateExerciseAngle(arm, hand)
+        if (angle == null || angle <= 0f) {
+            return CalibrationObservation.Invalid(BaselineCalibrator.FailureReason.ARM_NOT_VISIBLE)
+        }
+
+        return CalibrationObservation.Valid(
+            BaselineCalibrator.Sample(
+                timestampMs = timestampMs,
+                angle = angle,
+                elbowAngle = calculateAngle(arm.shoulder, arm.elbow, arm.wrist),
+                elbowHipOffset = abs(arm.elbow.x() - arm.hip.x()),
+                torsoLength = distance(arm.shoulder, arm.hip)
+            )
+        )
+    }
+
     fun processLandmarks(
         poseLandmarks: List<NormalizedLandmark>,
         handLandmarkerResult: HandLandmarkerResult? = null
     ): RepResult {
+        repJustCompleted = false
+        completedRepPeakExcursion = 0f
+
         val leftArm = extractArmPose(poseLandmarks, ArmSide.LEFT)
         val rightArm = extractArmPose(poseLandmarks, ArmSide.RIGHT)
         val armPose = selectTrackedArm(leftArm, rightArm)
@@ -72,7 +196,8 @@ class RepCounter(
                 feedback = preferredArm?.let { "Move your ${it.label()} arm into frame" }
                     ?: "Move your full arm into frame",
                 isCorrectForm = false,
-                trackedArm = preferredArm
+                trackedArm = preferredArm,
+                isCalibrated = isCalibrated
             )
         }
 
@@ -88,11 +213,13 @@ class RepCounter(
                 trackedArm = armPose.side,
                 handDetected = trackedHand != null,
                 trackedHandIndex = trackedHand?.index,
-                extendedFingerCount = trackedHand?.fingerExtendedCount ?: 0
+                extendedFingerCount = trackedHand?.fingerExtendedCount ?: 0,
+                isCalibrated = isCalibrated
             )
         }
 
-        countRep(angle, armPose, trackedHand)
+        val excursion = abs(angle - referenceAngle())
+        countRep(angle, excursion, armPose, trackedHand)
 
         return RepResult(
             repCount = repCount,
@@ -102,23 +229,67 @@ class RepCounter(
             trackedArm = armPose.side,
             handDetected = trackedHand != null,
             trackedHandIndex = trackedHand?.index,
-            extendedFingerCount = trackedHand?.fingerExtendedCount ?: 0
+            extendedFingerCount = trackedHand?.fingerExtendedCount ?: 0,
+            excursion = excursion,
+            repCompleted = repJustCompleted,
+            completedRepPeakExcursion = completedRepPeakExcursion,
+            isCalibrated = isCalibrated
         )
     }
 
-    private fun countRep(angle: Float, armPose: ArmPose, handPose: HandPose?) {
-        when (exerciseType) {
-            ExerciseType.ELBOW_FLEXION -> countElbowFlexion(angle, armPose, handPose)
-            ExerciseType.SHOULDER_FLEXION -> countShoulderFlexion(angle, armPose, handPose)
-            ExerciseType.WRIST_ROTATION -> countWristRotation(angle, armPose, handPose)
+    private fun referenceAngle(): Float = baseline?.angle ?: LEGACY_REFERENCE_ANGLE.getValue(exerciseType)
+
+    private fun zoneOf(angle: Float, excursion: Float): Zone {
+        thresholds?.let { t ->
+            return when {
+                excursion >= t.peakDelta -> Zone.PEAK
+                excursion <= t.resetDelta -> Zone.RESET
+                else -> Zone.MID
+            }
+        }
+        // Uncalibrated fallback: the original fixed absolute thresholds.
+        return when (exerciseType) {
+            ExerciseType.ELBOW_FLEXION -> when {
+                angle > 160f -> Zone.RESET
+                angle < 55f -> Zone.PEAK
+                else -> Zone.MID
+            }
+            ExerciseType.SHOULDER_FLEXION -> when {
+                angle < 30f -> Zone.RESET
+                angle > 80f -> Zone.PEAK
+                else -> Zone.MID
+            }
+            ExerciseType.WRIST_ROTATION -> when {
+                angle > 150f -> Zone.RESET
+                angle < 60f -> Zone.PEAK
+                else -> Zone.MID
+            }
         }
     }
 
-    private fun countElbowFlexion(angle: Float, armPose: ArmPose, handPose: HandPose?) {
+    private fun completeRep() {
+        repCount++
+        repJustCompleted = true
+        completedRepPeakExcursion = runningPeakExcursion
+    }
+
+    private fun countRep(angle: Float, excursion: Float, armPose: ArmPose, handPose: HandPose?) {
+        when (exerciseType) {
+            ExerciseType.ELBOW_FLEXION -> countElbowFlexion(angle, excursion, armPose, handPose)
+            ExerciseType.SHOULDER_FLEXION -> countShoulderFlexion(angle, excursion, armPose, handPose)
+            ExerciseType.WRIST_ROTATION -> countWristRotation(angle, excursion, armPose, handPose)
+        }
+    }
+
+    private fun countElbowFlexion(angle: Float, excursion: Float, armPose: ArmPose, handPose: HandPose?) {
         val armLabel = armPose.side.label()
-        val elbowCloseToBody = abs(armPose.elbow.x() - armPose.hip.x()) < 0.18f
+        val elbowOffsetLimit = baseline?.let { it.elbowHipOffset + ELBOW_OFFSET_TORSO_FRACTION * it.torsoLength }
+            ?: LEGACY_ELBOW_OFFSET_LIMIT
+        val elbowCloseToBody = abs(armPose.elbow.x() - armPose.hip.x()) < elbowOffsetLimit
         val wristAboveElbow = armPose.wrist.y() < armPose.elbow.y()
         val openHand = handPose != null && handPose.fingerExtendedCount >= 3
+        // "Wrist above elbow" only describes the flexed (curled) side of the movement.
+        val flexedSide = baseline?.let { angle < it.angle } ?: true
 
         when {
             handPose == null -> {
@@ -133,40 +304,23 @@ class RepCounter(
                 isCorrectForm = false
                 feedback = "Keep your $armLabel elbow close to your side"
             }
-            angle > 160f -> {
-                if (isInUpPosition) {
-                    repCount++
-                    feedback = "Rep $repCount! Great $armLabel arm control"
-                } else {
-                    feedback = "Curl your $armLabel arm upward"
-                }
-                isInUpPosition = false
-                isCorrectForm = true
-            }
-            angle < 55f -> {
-                isInUpPosition = true
-                isCorrectForm = wristAboveElbow
-                feedback = if (wristAboveElbow) {
-                    "Nice curl. Lower your $armLabel arm slowly"
-                } else {
-                    "Lift your $armLabel hand a little higher"
-                }
-            }
-            else -> {
-                isCorrectForm = true
-                feedback = if (angle < 100f) {
-                    "Keep curling your $armLabel arm"
-                } else {
-                    "Lower your $armLabel arm slowly"
-                }
-            }
+            else -> applyZone(
+                zone = zoneOf(angle, excursion),
+                excursion = excursion,
+                repFeedback = "Rep ${repCount + 1}! Great $armLabel arm control",
+                startFeedback = "Start moving your $armLabel arm",
+                peakFeedback = "Nice. Return your $armLabel arm slowly",
+                peakForm = if (flexedSide) wristAboveElbow else true,
+                weakPeakFeedback = "Lift your $armLabel hand a little higher"
+            )
         }
     }
 
-    private fun countShoulderFlexion(angle: Float, armPose: ArmPose, handPose: HandPose?) {
+    private fun countShoulderFlexion(angle: Float, excursion: Float, armPose: ArmPose, handPose: HandPose?) {
         val armLabel = armPose.side.label()
         val elbowAngle = calculateAngle(armPose.shoulder, armPose.elbow, armPose.wrist)
-        val elbowStraight = elbowAngle > 145f
+        val elbowFloor = baseline?.let { it.elbowAngle - ELBOW_STRAIGHT_TOLERANCE } ?: LEGACY_ELBOW_STRAIGHT_ANGLE
+        val elbowStraight = elbowAngle > elbowFloor
         val openHand = handPose != null && handPose.fingerExtendedCount >= 4
 
         when {
@@ -182,33 +336,19 @@ class RepCounter(
                 isCorrectForm = false
                 feedback = "Keep your $armLabel arm straighter"
             }
-            angle < 30f -> {
-                if (isInUpPosition) {
-                    repCount++
-                    feedback = "Rep $repCount! Nice $armLabel shoulder raise"
-                } else {
-                    feedback = "Start raising your $armLabel arm"
-                }
-                isInUpPosition = false
-                isCorrectForm = true
-            }
-            angle > 80f -> {
-                isInUpPosition = true
-                isCorrectForm = true
-                feedback = "Good height. Lower your $armLabel arm with control"
-            }
-            else -> {
-                isCorrectForm = true
-                feedback = if (angle < 50f) {
-                    "Raise your $armLabel arm higher"
-                } else {
-                    "Control the lowering phase"
-                }
-            }
+            else -> applyZone(
+                zone = zoneOf(angle, excursion),
+                excursion = excursion,
+                repFeedback = "Rep ${repCount + 1}! Nice $armLabel shoulder raise",
+                startFeedback = "Start raising your $armLabel arm",
+                peakFeedback = "Good height. Lower your $armLabel arm with control",
+                peakForm = true,
+                weakPeakFeedback = null
+            )
         }
     }
 
-    private fun countWristRotation(angle: Float, armPose: ArmPose, handPose: HandPose?) {
+    private fun countWristRotation(angle: Float, excursion: Float, armPose: ArmPose, handPose: HandPose?) {
         val armLabel = armPose.side.label()
         val openHand = handPose != null && handPose.fingerExtendedCount >= 4
 
@@ -221,24 +361,50 @@ class RepCounter(
                 isCorrectForm = false
                 feedback = "Spread your $armLabel fingers during the wrist rotation"
             }
-            angle > 150f -> {
+            else -> applyZone(
+                zone = zoneOf(angle, excursion),
+                excursion = excursion,
+                repFeedback = "Rep ${repCount + 1}! Good $armLabel wrist control",
+                startFeedback = "Rotate your $armLabel wrist through the full range",
+                peakFeedback = "Nice turn. Rotate your $armLabel wrist back slowly",
+                peakForm = true,
+                weakPeakFeedback = null
+            )
+        }
+    }
+
+    /** Shared hysteresis state machine: count on returning to the reset zone after a peak. */
+    private fun applyZone(
+        zone: Zone,
+        excursion: Float,
+        repFeedback: String,
+        startFeedback: String,
+        peakFeedback: String,
+        peakForm: Boolean,
+        weakPeakFeedback: String?
+    ) {
+        when (zone) {
+            Zone.RESET -> {
                 if (isInUpPosition) {
-                    repCount++
-                    feedback = "Rep $repCount! Good $armLabel wrist control"
+                    completeRep()
+                    feedback = repFeedback
                 } else {
-                    feedback = "Rotate your $armLabel wrist through the full range"
+                    feedback = startFeedback
                 }
                 isInUpPosition = false
                 isCorrectForm = true
+                runningPeakExcursion = 0f
             }
-            angle < 60f -> {
+            Zone.PEAK -> {
+                runningPeakExcursion = maxOf(runningPeakExcursion, excursion)
                 isInUpPosition = true
-                isCorrectForm = true
-                feedback = "Nice turn. Rotate your $armLabel wrist back slowly"
+                isCorrectForm = peakForm
+                feedback = if (peakForm || weakPeakFeedback == null) peakFeedback else weakPeakFeedback
             }
-            else -> {
+            Zone.MID -> {
+                runningPeakExcursion = maxOf(runningPeakExcursion, excursion)
                 isCorrectForm = true
-                feedback = "Keep rotating your $armLabel wrist smoothly"
+                feedback = if (isInUpPosition) "Control the return" else "Keep going"
             }
         }
     }
@@ -261,7 +427,7 @@ class RepCounter(
             return null
         }
 
-        preferredArm?.let { forcedSide ->
+        (preferredArm ?: baseline?.side)?.let { forcedSide ->
             trackedArm = forcedSide
             return candidates.firstOrNull { it.side == forcedSide }
         }
@@ -368,8 +534,74 @@ class RepCounter(
     fun reset() {
         repCount = 0
         isInUpPosition = false
+        runningPeakExcursion = 0f
+        repJustCompleted = false
+        completedRepPeakExcursion = 0f
         feedback = "Get ready..."
         isCorrectForm = true
         trackedArm = preferredArm
+    }
+
+    companion object {
+        private const val MIN_LANDMARK_VISIBILITY = 0.5f
+        private const val LEGACY_ELBOW_OFFSET_LIMIT = 0.18f
+        private const val LEGACY_ELBOW_STRAIGHT_ANGLE = 145f
+        private const val ELBOW_OFFSET_TORSO_FRACTION = 0.4f
+        private const val ELBOW_STRAIGHT_TOLERANCE = 20f
+        private const val SHOULDER_MAX_START_ANGLE = 50f
+        private const val SHOULDER_MIN_ELBOW_ANGLE = 130f
+
+        private const val PEAK_FRACTION = 0.85f
+        private const val MIN_PEAK_DELTA = 25f
+        private const val RESET_FRACTION = 0.15f
+        private const val MIN_RESET_DELTA = 10f
+        private const val MIN_HYSTERESIS_GAP = 10f
+
+        /** Default target excursion (degrees) when the therapist set no rom_min_degrees. */
+        val DEFAULT_TARGET_EXCURSION = mapOf(
+            ExerciseType.ELBOW_FLEXION to 110f,
+            ExerciseType.SHOULDER_FLEXION to 70f,
+            ExerciseType.WRIST_ROTATION to 90f
+        )
+
+        /** Typical start angles the old fixed thresholds assumed; used only in the uncalibrated fallback. */
+        private val LEGACY_REFERENCE_ANGLE = mapOf(
+            ExerciseType.ELBOW_FLEXION to 170f,
+            ExerciseType.SHOULDER_FLEXION to 10f,
+            ExerciseType.WRIST_ROTATION to 165f
+        )
+
+        /**
+         * Baseline-relative peak/reset distances. D is the therapist's rom_min_degrees if set,
+         * else the per-type default. Peak = max(0.85 D, 25 deg); reset = max(10 deg, 0.15 D).
+         *
+         * The peak must be physically reachable from the baseline: a joint angle can only move
+         * max(B - 15, 180 - B) - 10 degrees. If the therapist's own ROM target can't fit, the
+         * baseline is rejected; if only the generic default can't fit, the peak is clamped to what
+         * is reachable instead of rejecting a patient over a number nobody set for them.
+         */
+        fun computeThresholds(
+            type: ExerciseType,
+            baselineAngle: Float,
+            romMinDegrees: Double?
+        ): ThresholdResult {
+            val therapistTarget = romMinDegrees?.takeIf { it > 0.0 }?.toFloat()
+            val target = therapistTarget ?: DEFAULT_TARGET_EXCURSION.getValue(type)
+            val reset = maxOf(MIN_RESET_DELTA, RESET_FRACTION * target)
+            var peak = maxOf(PEAK_FRACTION * target, MIN_PEAK_DELTA)
+
+            val rejection = ThresholdResult.Rejected(
+                if (type == ExerciseType.SHOULDER_FLEXION) "Lower your arm first"
+                else "Straighten your arm first"
+            )
+
+            val reachable = maxOf(baselineAngle - 15f, 180f - baselineAngle) - 10f
+            if (peak > reachable) {
+                if (therapistTarget != null) return rejection
+                peak = reachable
+            }
+            if (peak - reset < MIN_HYSTERESIS_GAP) return rejection
+            return ThresholdResult.Ok(Thresholds(peakDelta = peak, resetDelta = reset))
+        }
     }
 }
