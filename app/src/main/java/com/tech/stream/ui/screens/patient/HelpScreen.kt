@@ -18,12 +18,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.tech.stream.ui.theme.*
 import androidx.compose.material.icons.automirrored.filled.Message
 
@@ -34,7 +36,8 @@ data class FaqItem(
 
 @Composable
 fun HelpScreen(
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onMessageTherapist: () -> Unit = {}
 ) {
     val faqs = listOf(
         FaqItem(
@@ -131,21 +134,26 @@ fun HelpScreen(
                 icon = Icons.AutoMirrored.Filled.Message,
                 label = "Message\nTherapist",
                 color = PrimaryBlue,
-                bg = Blue50
+                bg = Blue50,
+                onClick = onMessageTherapist
             )
             QuickHelpCard(
                 modifier = Modifier.weight(1f),
                 icon = Icons.Default.Email,
                 label = "Email\nSupport",
                 color = SuccessGreen,
-                bg = SuccessGreenLight
+                bg = SuccessGreenLight,
+                enabled = false,
+                subtitle = "Coming soon"
             )
             QuickHelpCard(
                 modifier = Modifier.weight(1f),
                 icon = Icons.Default.VideoLibrary,
                 label = "Tutorial\nVideos",
                 color = WarningOrange,
-                bg = WarningOrangeLight
+                bg = WarningOrangeLight,
+                enabled = false,
+                subtitle = "Coming soon"
             )
         }
 
@@ -180,6 +188,52 @@ fun HelpScreen(
                             )
                         }
                     }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        // ── Emergency Notice ───────────────────────────────────
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = ErrorRedLight),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                Icon(
+                    Icons.Default.LocalHospital,
+                    contentDescription = null,
+                    tint = ErrorRedText,
+                    modifier = Modifier.size(20.dp)
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "STREAM is a rehabilitation support tool and is not a substitute for " +
+                            "in-person medical care. If you are experiencing a medical emergency, call " +
+                            "your local emergency number immediately. For urgent concerns about pain or " +
+                            "your condition, contact your therapist or doctor directly.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ErrorRedText,
+                        lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified
+                    )
+                    Text(
+                        text = "Ang STREAM ay isang tool na sumusuporta sa rehabilitasyon at hindi " +
+                            "kapalit ng personal na pangangalagang medikal. Kung ikaw ay nakakaranas ng " +
+                            "medical emergency, tawagan agad ang iyong lokal na emergency number. Para sa " +
+                            "mga agarang alalahanin tungkol sa sakit o kondisyon mo, direktang makipag-ugnayan " +
+                            "sa iyong therapist o doktor.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ErrorRedText,
+                        lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified
+                    )
                 }
             }
         }
@@ -241,10 +295,14 @@ fun QuickHelpCard(
     icon: ImageVector,
     label: String,
     color: Color,
-    bg: Color
+    bg: Color,
+    enabled: Boolean = true,
+    subtitle: String? = null,
+    onClick: () -> Unit = {}
 ) {
+    val contentAlpha = if (enabled) 1f else 0.45f
     Card(
-        modifier = modifier,
+        modifier = modifier.clickable(enabled = enabled, onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
@@ -252,7 +310,8 @@ fun QuickHelpCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(12.dp)
+                .alpha(contentAlpha),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -273,6 +332,15 @@ fun QuickHelpCard(
                 fontWeight = FontWeight.Medium,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Slate400,
+                    fontSize = 10.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+            }
         }
     }
 }

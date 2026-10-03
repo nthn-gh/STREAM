@@ -48,6 +48,8 @@ fun PatientHomeScreen(
     onProgressScreen: () -> Unit,
     onProfileScreen: () -> Unit,
     onSignOut: () -> Unit,
+    onNotificationsScreen: () -> Unit = {},
+    onCaregiverModeScreen: () -> Unit = {},
     patientViewModel: PatientViewModel = viewModel()
 ) {
     val scrollState = rememberScrollState()
@@ -114,6 +116,7 @@ fun PatientHomeScreen(
         ) {
             HeaderSection(
                 onSignOut = onSignOut,
+                onNotifications = onNotificationsScreen,
                 displayName = patientViewModel.getDisplayName(),
                 streakDisplay = patientViewModel.getStreakDisplay(),
                 completedExercises = completedExercisesToday,
@@ -156,6 +159,7 @@ fun PatientHomeScreen(
                 onStartExercise = onStartExercise
             )
             RecentActivityCard(recentSessions = patientState.recentSessions)
+            CaregiverModeEntryCard(onClick = onCaregiverModeScreen)
             Spacer(modifier = Modifier.height(24.dp))
         }
         }
@@ -172,6 +176,7 @@ private fun startAssignedExercise(
 @Composable
 fun HeaderSection(
     onSignOut: () -> Unit,
+    onNotifications: () -> Unit = {},
     displayName: String = "Patient",
     streakDisplay: String = "0",
     completedExercises: Int = 0,
@@ -240,6 +245,13 @@ fun HeaderSection(
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
+                    }
+                    IconButton(onClick = onNotifications) {
+                        Icon(
+                            Icons.Default.Notifications,
+                            contentDescription = "Notifications",
+                            tint = White.copy(alpha = 0.8f)
+                        )
                     }
                     IconButton(onClick = onSignOut) {
                         Icon(
@@ -677,6 +689,59 @@ fun RecentActivityCard(recentSessions: List<SessionHistoryItem>) {
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun CaregiverModeEntryCard(onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Purple100),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Default.SupervisedUserCircle,
+                    contentDescription = null,
+                    tint = Purple500,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Caregiver mode",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Slate900,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = "Supervise today's session together",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Slate400
+                )
+            }
+            Icon(
+                Icons.Default.ChevronRight,
+                contentDescription = null,
+                tint = Slate400,
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
 }
