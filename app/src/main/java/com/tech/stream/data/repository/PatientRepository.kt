@@ -8,9 +8,12 @@ import com.tech.stream.data.model.PatientProfile
 import com.tech.stream.data.model.PatientAggregateUpdate
 import com.tech.stream.data.model.PlanExercise
 import com.tech.stream.data.model.ProgressMetric
+import com.tech.stream.data.model.TherapistContact
 import com.tech.stream.data.serialization.StringOrEmptySerializer
 import com.tech.stream.data.supabase.supabase
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.rpc
 import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -217,34 +220,18 @@ class PatientRepository {
         }
     }
 
-    suspend fun getTherapistUserId(therapistProfileId: String): Result<String?> {
+    /**
+     * Resolves the signed-in patient's assigned therapist through the
+     * `get_my_therapist()` RPC. RLS hides therapist_profiles and other users'
+     * rows from patients, so this cannot be a direct table read. Success with
+     * null means the server returned no therapist for this patient.
+     */
+    suspend fun getMyTherapist(): Result<TherapistContact?> {
         return try {
-            val row = supabase.from("therapist_profiles")
-                .select {
-                    filter { eq("id", therapistProfileId) }
-                    limit(1)
-                }
-                .decodeList<TherapistProfileUserIdRow>()
+            val row = supabase.postgrest.rpc("get_my_therapist")
+                .decodeList<MyTherapistRow>()
                 .firstOrNull()
-            Result.success(row?.userId)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-
-    suspend fun getConversationPartner(patientId: String): Result<UserSummary?> {
-        return try {
-            val patient = supabase.from("patients")
-                .select {
-                    filter { eq("id", patientId) }
-                    limit(1)
-                }
-                .decodeList<PatientRow>()
-                .firstOrNull()
-                ?: return Result.success(null)
-
-            val therapistId = patient.therapistId ?: return Result.success(null)
-            Result.success(getUserById(therapistId))
+            Result.success(row?.let { TherapistContact(userId = it.userId, fullName = it.fullName) })
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -381,8 +368,10 @@ private data class PatientRow(
 }
 
 @Serializable
-private data class TherapistProfileUserIdRow(
-    @SerialName("user_id") val userId: String? = null
+private data class MyTherapistRow(
+    @SerialName("user_id") val userId: String,
+    @Serializable(with = StringOrEmptySerializer::class)
+    @SerialName("full_name") val fullName: String = ""
 )
 
 @Serializable

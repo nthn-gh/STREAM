@@ -1,5 +1,6 @@
 package com.tech.stream.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tech.stream.data.model.AssignedExercise
@@ -26,7 +27,7 @@ data class PatientHomeState(
     val completedExerciseIdsToday: Set<String> = emptySet(),
     val recentSessions: List<SessionHistoryItem> = emptyList(),
     val progressMetrics: List<ProgressMetric> = emptyList(),
-    val therapistUserId: String? = null,
+    val therapist: PatientTherapistState = PatientTherapistState.Loading,
     val error: String? = null,
     val lastRefreshedAtEpochMillis: Long? = null
 )
@@ -57,7 +58,11 @@ class PatientViewModel : ViewModel() {
         if (!forceRefresh && !shouldRefreshAssignments()) return
 
         loadJob = viewModelScope.launch {
-            _state.value = _state.value.copy(isLoading = true, error = null)
+            _state.value = _state.value.copy(
+                isLoading = true,
+                error = null,
+                therapist = _state.value.therapist.unlessReady(PatientTherapistState.Loading)
+            )
 
             val profileResult = patientRepository.getPatientProfile(userId)
             profileResult.fold(
@@ -70,13 +75,14 @@ class PatientViewModel : ViewModel() {
                             assignedExercises = emptyList(),
                             recentSessions = emptyList(),
                             completedExerciseIdsToday = emptySet(),
+                            therapist = PatientTherapistState.Unavailable,
                             error = "No patient profile found",
                             lastRefreshedAtEpochMillis = System.currentTimeMillis()
                         )
                         return@launch
                     }
 
-                    val (assignmentResult, progressMetricsResult, recentSessionsResult, completedTodayResult, therapistUserIdResult) =
+                    val (assignmentResult, progressMetricsResult, recentSessionsResult, completedTodayResult, therapistResult) =
                         coroutineScope {
                             val assignmentDeferred = async { patientRepository.getPatientAssignment(profile.id) }
                             val progressDeferred = async { patientRepository.getProgressMetrics(profile.id) }
@@ -86,9 +92,10 @@ class PatientViewModel : ViewModel() {
                             val completedTodayDeferred = async {
                                 sessionRepository.getCompletedExerciseIdsToday(profile.id)
                             }
-                            val therapistUserIdDeferred = async {
-                                profile.therapistId?.let { patientRepository.getTherapistUserId(it) }
-                                    ?: Result.success(null)
+                            val hasTherapist = !profile.therapistId.isNullOrBlank()
+                            val therapistDeferred = async {
+                                if (hasTherapist) patientRepository.getMyTherapist()
+                                else Result.success(null)
                             }
 
                             Quintuple(
@@ -96,16 +103,26 @@ class PatientViewModel : ViewModel() {
                                 progressDeferred.await(),
                                 recentSessionsDeferred.await(),
                                 completedTodayDeferred.await(),
-                                therapistUserIdDeferred.await()
+                                therapistDeferred.await()
                             )
                         }
+
+                    val therapistState = resolveTherapistState(
+                        hasTherapistAssigned = !profile.therapistId.isNullOrBlank(),
+                        lookup = therapistResult
+                    )
+                    therapistResult.exceptionOrNull()?.let {
+                        Log.w(TAG, "get_my_therapist failed: ${it.message}", it)
+                    }
+                    if (therapistState is PatientTherapistState.Unavailable) {
+                        Log.w(TAG, "Patient has a linked therapist but it could not be resolved")
+                    }
 
                     val assignment = assignmentResult.getOrDefault(PatientAssignment())
                     val firstError = assignmentResult.exceptionOrNull()?.toAssignmentSyncMessage()
                         ?: progressMetricsResult.exceptionOrNull()?.message
                         ?: recentSessionsResult.exceptionOrNull()?.message
                         ?: completedTodayResult.exceptionOrNull()?.message
-                        ?: therapistUserIdResult.exceptionOrNull()?.message
 
                     _state.value = _state.value.copy(
                         isLoading = false,
@@ -115,7 +132,11 @@ class PatientViewModel : ViewModel() {
                         recentSessions = recentSessionsResult.getOrDefault(emptyList()),
                         progressMetrics = progressMetricsResult.getOrDefault(emptyList()),
                         completedExerciseIdsToday = completedTodayResult.getOrDefault(emptySet()),
-                        therapistUserId = therapistUserIdResult.getOrNull(),
+                        therapist = if (therapistResult.isFailure) {
+                            _state.value.therapist.unlessReady(therapistState)
+                        } else {
+                            therapistState
+                        },
                         error = firstError,
                         lastRefreshedAtEpochMillis = System.currentTimeMillis()
                     )
@@ -123,6 +144,7 @@ class PatientViewModel : ViewModel() {
                 onFailure = { e ->
                     _state.value = _state.value.copy(
                         isLoading = false,
+                        therapist = _state.value.therapist.unlessReady(PatientTherapistState.Unavailable),
                         error = e.message,
                         lastRefreshedAtEpochMillis = System.currentTimeMillis()
                     )
@@ -208,6 +230,7 @@ class PatientViewModel : ViewModel() {
 
     companion object {
         private const val DEFAULT_ASSIGNMENT_STALE_MS = 30_000L
+        private const val TAG = "PatientViewModel"
     }
 }
 

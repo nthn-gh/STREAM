@@ -28,11 +28,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.data.model.Message
 import com.tech.stream.ui.theme.*
+import com.tech.stream.viewmodel.DEFAULT_THERAPIST_LABEL
+import com.tech.stream.viewmodel.MESSAGES_LOAD_ERROR
 import com.tech.stream.viewmodel.MessagesViewModel
+import com.tech.stream.viewmodel.canSendMessage
 
 @Composable
 fun MessagesScreen(
-    otherUserId: String = "",
+    otherUserId: String,
+    therapistName: String,
     onNavigateBack: () -> Unit,
     viewModel: MessagesViewModel = viewModel()
 ) {
@@ -40,8 +44,17 @@ fun MessagesScreen(
     var messageText by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
 
+    val sendCurrentMessage = {
+        if (canSendMessage(otherUserId, messageText)) {
+            viewModel.sendMessage(otherUserId, messageText.trim())
+            messageText = ""
+        }
+    }
+
     LaunchedEffect(otherUserId) {
-        viewModel.loadMessages(otherUserId)
+        if (otherUserId.isNotBlank()) {
+            viewModel.loadMessages(otherUserId)
+        }
     }
 
     LaunchedEffect(otherUserId) {
@@ -62,74 +75,10 @@ fun MessagesScreen(
             .background(Slate50)
     ) {
         // ── Header ─────────────────────────────────────────────
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(PrimaryBlue, PrimaryBlueDark)
-                    )
-                )
-                .padding(24.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                IconButton(
-                    onClick = onNavigateBack,        // ✅ fixed — was calling sendMessage
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(White.copy(alpha = 0.2f))
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = White
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(White.copy(alpha = 0.2f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Default.Person,
-                        contentDescription = null,
-                        tint = White,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Dr. Santos",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = White,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(SuccessGreen)
-                        )
-                        Text(
-                            text = "Online",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = White.copy(alpha = 0.8f)
-                        )
-                    }
-                }
-            }
-        }
+        MessagesHeader(
+            title = therapistName.ifBlank { DEFAULT_THERAPIST_LABEL },
+            onNavigateBack = onNavigateBack
+        )
 
         // ── Messages ───────────────────────────────────────────
         LazyColumn(                                  // ✅ fixed — properly closed below
@@ -154,18 +103,23 @@ fun MessagesScreen(
                         }
                     }
 
-                    state.error != null -> {
-                        Text(
-                            text = state.error ?: "Unable to load messages",
-                            color = ErrorRedText
-                        )
-                    }
-
                     otherUserId.isBlank() -> {
                         Text(
                             text = "Your therapist conversation will appear here once a therapist is linked to your profile.",
                             color = Slate400
                         )
+                    }
+
+                    state.error != null -> {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = state.error ?: MESSAGES_LOAD_ERROR,
+                                color = ErrorRedText
+                            )
+                            TextButton(onClick = { viewModel.loadMessages(otherUserId) }) {
+                                Text("Retry")
+                            }
+                        }
                     }
 
                     state.messages.isEmpty() -> {
@@ -187,6 +141,15 @@ fun MessagesScreen(
             }
         }                                            // ✅ LazyColumn closes here
 
+        state.sendError?.let { sendError ->
+            Text(
+                text = sendError,
+                color = ErrorRedText,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            )
+        }
+
         // ── Input Bar ──────────────────────────────────────────
         Card(                                        // ✅ fixed — now outside LazyColumn
             modifier = Modifier.fillMaxWidth(),
@@ -206,16 +169,12 @@ fun MessagesScreen(
                     onValueChange = { messageText = it },
                     placeholder = { Text("Type a message...", color = Slate400) },
                     modifier = Modifier.weight(1f),
+                    enabled = otherUserId.isNotBlank(),
                     shape = RoundedCornerShape(24.dp),
                     maxLines = 3,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(
-                        onSend = {                   // ✅ fixed — uses viewModel
-                            if (messageText.isNotBlank()) {
-                                viewModel.sendMessage(otherUserId, messageText.trim())
-                                messageText = ""
-                            }
-                        }
+                        onSend = { sendCurrentMessage() }
                     ),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = PrimaryBlue,
@@ -224,12 +183,7 @@ fun MessagesScreen(
                 )
 
                 IconButton(
-                    onClick = {                      // ✅ fixed — uses viewModel
-                        if (messageText.isNotBlank()) {
-                            viewModel.sendMessage(otherUserId, messageText.trim())
-                            messageText = ""
-                        }
-                    },
+                    onClick = { sendCurrentMessage() },
                     modifier = Modifier
                         .size(48.dp)
                         .clip(CircleShape)
@@ -244,6 +198,66 @@ fun MessagesScreen(
                         modifier = Modifier.size(20.dp)
                     )
                 }
+            }
+        }
+    }
+}
+
+// ── Header ─────────────────────────────────────────────────────────────
+@Composable
+internal fun MessagesHeader(
+    title: String,
+    onNavigateBack: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(PrimaryBlue, PrimaryBlueDark)
+                )
+            )
+            .padding(24.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            IconButton(
+                onClick = onNavigateBack,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(White.copy(alpha = 0.2f))
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back",
+                    tint = White
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(White.copy(alpha = 0.2f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Default.Person,
+                    contentDescription = null,
+                    tint = White,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = White,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }

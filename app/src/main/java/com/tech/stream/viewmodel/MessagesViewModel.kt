@@ -1,5 +1,6 @@
 package com.tech.stream.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tech.stream.data.model.Message
@@ -15,6 +16,7 @@ data class MessagesState(
     val isLoading: Boolean = false,
     val messages: List<Message> = emptyList(),
     val error: String? = null,
+    val sendError: String? = null,
     val isSending: Boolean = false
 )
 
@@ -27,9 +29,10 @@ class MessagesViewModel : ViewModel() {
     val state: StateFlow<MessagesState> = _state
 
     fun loadMessages(otherUserId: String) {
+        if (otherUserId.isBlank()) return
         val currentUserId = authRepository.getCurrentUser()?.id ?: return
         viewModelScope.launch {
-            _state.value = _state.value.copy(isLoading = true)
+            _state.value = _state.value.copy(isLoading = true, error = null)
             repository.getMessages(currentUserId, otherUserId).fold(
                 onSuccess = { messages ->
                     _state.value = _state.value.copy(
@@ -38,20 +41,25 @@ class MessagesViewModel : ViewModel() {
                     )
                 },
                 onFailure = { e ->
+                    Log.w(TAG, "loadMessages failed: ${e.message}", e)
                     _state.value = _state.value.copy(
                         isLoading = false,
-                        error = e.message
+                        error = MESSAGES_LOAD_ERROR
                     )
                 }
             )
         }
     }
 
+    /**
+     * [receiverId] must be the id resolved from `PatientTherapistState.Ready`; a blank
+     * id (no therapist / unresolved) is refused here so it can never reach the DB.
+     */
     fun sendMessage(receiverId: String, content: String) {
+        if (!canSendMessage(receiverId, content)) return
         val senderId = authRepository.getCurrentUser()?.id ?: return
-        if (content.isBlank()) return
         viewModelScope.launch {
-            _state.value = _state.value.copy(isSending = true)
+            _state.value = _state.value.copy(isSending = true, sendError = null)
             repository.sendMessage(senderId, receiverId, content).fold(
                 onSuccess = { sent ->
                     _state.value = _state.value.copy(
@@ -60,9 +68,10 @@ class MessagesViewModel : ViewModel() {
                     )
                 },
                 onFailure = { e ->
+                    Log.w(TAG, "sendMessage failed: ${e.message}", e)
                     _state.value = _state.value.copy(
                         isSending = false,
-                        error = e.message
+                        sendError = MESSAGES_SEND_ERROR
                     )
                 }
             )
@@ -79,6 +88,7 @@ class MessagesViewModel : ViewModel() {
      * listening after the user navigates away.
      */
     suspend fun listenForIncomingMessages(otherUserId: String) {
+        if (otherUserId.isBlank()) return
         val currentUserId = authRepository.getCurrentUser()?.id ?: return
         val (channel, flow) = repository.createIncomingMessageChannel(currentUserId)
         try {
@@ -98,4 +108,8 @@ class MessagesViewModel : ViewModel() {
     }
 
     fun getCurrentUserId() = authRepository.getCurrentUser()?.id ?: ""
+
+    private companion object {
+        const val TAG = "MessagesViewModel"
+    }
 }

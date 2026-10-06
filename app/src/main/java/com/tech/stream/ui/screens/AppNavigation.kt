@@ -301,8 +301,10 @@ fun AppNavigation(
 
         composable(NavRoutes.CONVERSATION) {
             ConversationScreen(
-                therapistUserId = patientViewModel.state.collectAsStateWithLifecycle().value.therapistUserId.orEmpty(),
-                onNavigateBack = { navController.popBackStack() }
+                therapist = patientViewModel.state.collectAsStateWithLifecycle().value.therapist,
+                onNavigateBack = { navController.popBackStack() },
+                onOpenHelp = { navController.navigate(NavRoutes.HELP) },
+                onRetry = { patientViewModel.loadPatientData(forceRefresh = true) }
             )
         }
 
