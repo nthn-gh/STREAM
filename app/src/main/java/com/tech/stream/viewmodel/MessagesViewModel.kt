@@ -6,17 +6,16 @@ import androidx.lifecycle.viewModelScope
 import com.tech.stream.data.model.Message
 import com.tech.stream.data.supabase.AuthRepository
 import com.tech.stream.data.supabase.MessageRepository
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 data class MessagesState(
     val isLoading: Boolean = false,
     val messages: List<Message> = emptyList(),
     val error: String? = null,
     val sendError: String? = null,
+    val liveUpdatesPaused: Boolean = false,
     val isSending: Boolean = false
 )
 
@@ -83,28 +82,46 @@ class MessagesViewModel : ViewModel() {
      * appending each one from [otherUserId] to the message list as it arrives.
      * Intended to be launched from a LaunchedEffect keyed on the conversation
      * (otherUserId) so Compose cancels it automatically when the screen leaves
-     * composition or the conversation changes; the unsubscribe in `finally`
-     * runs even on cancellation (NonCancellable), so no channel is left open
-     * listening after the user navigates away.
+     * composition or the conversation changes; the unsubscribe runs even on
+     * cancellation (NonCancellable), so no channel is left open listening after
+     * the user navigates away.
+     *
+     * A failed or dropped subscription must never crash the app: failures are
+     * logged (raw text stays in the log), the already-loaded messages are left
+     * untouched, and [MessagesState.liveUpdatesPaused] is set so the screen can
+     * say so without exposing the exception.
      */
     suspend fun listenForIncomingMessages(otherUserId: String) {
         if (otherUserId.isBlank()) return
         val currentUserId = authRepository.getCurrentUser()?.id ?: return
-        val (channel, flow) = repository.createIncomingMessageChannel(currentUserId)
-        try {
-            repository.subscribe(channel)
-            flow.collect { message ->
-                if (message.senderId == otherUserId) {
-                    _state.value = _state.value.copy(
-                        messages = _state.value.messages + message
-                    )
-                }
-            }
-        } finally {
-            withContext(NonCancellable) {
-                repository.unsubscribe(channel)
-            }
+        val (channel, flow) = try {
+            repository.createIncomingMessageChannel(currentUserId)
+        } catch (e: Exception) {
+            markLiveUpdatesPaused(e)
+            return
         }
+        runLiveUpdates(
+            subscribe = {
+                repository.subscribe(channel)
+                _state.value = _state.value.copy(liveUpdatesPaused = false)
+            },
+            collect = {
+                flow.collect { message ->
+                    if (message.senderId == otherUserId) {
+                        _state.value = _state.value.copy(
+                            messages = _state.value.messages + message
+                        )
+                    }
+                }
+            },
+            unsubscribe = { repository.unsubscribe(channel) },
+            onFailure = ::markLiveUpdatesPaused
+        )
+    }
+
+    private fun markLiveUpdatesPaused(e: Throwable) {
+        Log.w(TAG, "Live message updates paused: ${e.message}", e)
+        _state.value = _state.value.copy(liveUpdatesPaused = true)
     }
 
     fun getCurrentUserId() = authRepository.getCurrentUser()?.id ?: ""

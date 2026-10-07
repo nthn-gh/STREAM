@@ -57,7 +57,8 @@ fun MessagesScreen(
         }
     }
 
-    LaunchedEffect(otherUserId) {
+    var liveRetryCount by remember { mutableIntStateOf(0) }
+    LaunchedEffect(otherUserId, liveRetryCount) {
         if (otherUserId.isNotBlank()) {
             viewModel.listenForIncomingMessages(otherUserId)
         }
@@ -140,6 +141,27 @@ fun MessagesScreen(
                 }
             }
         }                                            // ✅ LazyColumn closes here
+
+        if (state.liveUpdatesPaused) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Live updates paused",
+                    color = Slate400,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                TextButton(
+                    onClick = {
+                        viewModel.loadMessages(otherUserId)
+                        liveRetryCount++
+                    }
+                ) {
+                    Text("Retry", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
 
         state.sendError?.let { sendError ->
             Text(
