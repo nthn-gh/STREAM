@@ -10,6 +10,7 @@ import com.tech.stream.data.model.AssignedExercise
 import com.tech.stream.data.model.AssignedExerciseSide
 import com.tech.stream.data.model.assignedExerciseSide
 import com.tech.stream.data.supabase.SessionRepository
+import com.tech.stream.debug.StreamCal
 import com.tech.stream.ml.AccuracyScorer
 import com.tech.stream.ml.BaselineCalibrator
 import com.tech.stream.ml.FeedbackEngine
@@ -114,6 +115,7 @@ class ExerciseSessionViewModel : ViewModel() {
         calibrationJob?.cancel()
         calibrator = null
         accuracySampleCount = 0
+        StreamCal.onSessionStart(context, exerciseType, assignedArm, exercise.romMinDegrees)
 
         viewModelScope.launch {
             _uiState.update {
@@ -250,6 +252,7 @@ class ExerciseSessionViewModel : ViewModel() {
         calibrationJob?.cancel()
         val newCalibrator = BaselineCalibrator()
         calibrator = newCalibrator
+        StreamCal.onAttemptStart()
         _uiState.update {
             it.copy(
                 calibrationPhase = CalibrationPhase.COUNTDOWN,
@@ -266,6 +269,7 @@ class ExerciseSessionViewModel : ViewModel() {
             }
             synchronized(calibrationLock) {
                 newCalibrator.begin(SystemClock.uptimeMillis())
+                StreamCal.onCaptureBegin(newCalibrator, SystemClock.uptimeMillis())
                 _uiState.update {
                     it.copy(
                         calibrationPhase = CalibrationPhase.CAPTURING,
@@ -290,7 +294,9 @@ class ExerciseSessionViewModel : ViewModel() {
         val activeCalibrator = calibrator ?: return
         val counter = repCounter ?: return
         val now = SystemClock.uptimeMillis()
-        val status = when (val observation = counter.observeForCalibration(poseLandmarks, handResult, now)) {
+        val observation = counter.observeForCalibration(poseLandmarks, handResult, now)
+        StreamCal.onCalibrationFrame(poseLandmarks, handResult, observation, counter)
+        val status = when (observation) {
             is RepCounter.CalibrationObservation.Valid -> activeCalibrator.onValid(observation.sample)
             is RepCounter.CalibrationObservation.Invalid -> activeCalibrator.onInvalid(now, observation.reason)
         }
@@ -304,8 +310,10 @@ class ExerciseSessionViewModel : ViewModel() {
             when (status) {
                 is BaselineCalibrator.Status.Collecting ->
                     _uiState.update { it.copy(calibrationProgress = source.progress()) }
-                is BaselineCalibrator.Status.TimedOut ->
+                is BaselineCalibrator.Status.TimedOut -> {
+                    StreamCal.onAttemptTimedOut(status.reason)
                     failCalibration(timeoutMessage(status.reason))
+                }
                 is BaselineCalibrator.Status.Done -> acceptMeasurement(status.measurement)
             }
         }
@@ -324,9 +332,11 @@ class ExerciseSessionViewModel : ViewModel() {
             )
         )
         if (rejection != null) {
+            StreamCal.onAttemptRejected(rejection.message, measurement)
             failCalibration(rejection.message)
             return
         }
+        StreamCal.onAttemptDone(measurement, counter.currentThresholds())
         android.util.Log.d(
             TAG,
             "Calibrated: baseline=${measurement.angle} stdev=${measurement.angleStdev} " +
@@ -375,6 +385,7 @@ class ExerciseSessionViewModel : ViewModel() {
             calibrationJob?.cancel()
             calibrator = null
             repCounter?.clearBaseline()
+            StreamCal.onFallbackChosen(_uiState.value.calibrationFailedAttempts)
             _uiState.update {
                 it.copy(
                     calibrationPhase = CalibrationPhase.DONE,
@@ -417,6 +428,7 @@ class ExerciseSessionViewModel : ViewModel() {
 
         timerJob?.cancel()
         calibrationJob?.cancel()
+        StreamCal.onSessionEnd()
         feedbackEngine?.stopSpeaking()
         _uiState.update {
             it.copy(
@@ -463,6 +475,7 @@ class ExerciseSessionViewModel : ViewModel() {
 
     fun clearSession() {
         timerJob?.cancel()
+        StreamCal.onSessionEnd()
         calibrationJob?.cancel()
         calibrator = null
         repCounter?.reset()
@@ -478,6 +491,7 @@ class ExerciseSessionViewModel : ViewModel() {
 
     override fun onCleared() {
         super.onCleared()
+        StreamCal.onSessionEnd()
         timerJob?.cancel()
         calibrationJob?.cancel()
         feedbackEngine?.shutdown()

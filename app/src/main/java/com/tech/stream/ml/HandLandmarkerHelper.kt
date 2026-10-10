@@ -1,6 +1,7 @@
 package com.tech.stream.ml
 
 import android.content.Context
+import com.tech.stream.debug.StreamCal
 import com.google.mediapipe.framework.image.MPImage
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.core.RunningMode
@@ -13,15 +14,17 @@ class HandLandmarkerHelper(
 ) {
 
     private var handLandmarker: HandLandmarker? = null
+    private val modelAsset = "hand_landmarker.task"
 
     init {
         setupHandLandmarker()
+        StreamCal.onModelInit("hand", modelAsset)
     }
 
     private fun setupHandLandmarker() {
         try {
             val baseOptions = BaseOptions.builder()
-                .setModelAssetPath("hand_landmarker.task")
+                .setModelAssetPath(modelAsset)
                 .build()
 
             val options = HandLandmarker.HandLandmarkerOptions.builder()

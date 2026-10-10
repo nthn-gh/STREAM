@@ -63,6 +63,9 @@ import com.google.accompanist.permissions.rememberPermissionState
 import com.google.accompanist.permissions.shouldShowRationale
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarkerResult
 import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarkerResult
+import com.tech.stream.debug.CalDebugOverlay
+import com.tech.stream.debug.StreamCal
+import com.tech.stream.debug.calDebugToggle
 import com.tech.stream.ml.HandLandmarkerHelper
 import com.tech.stream.ml.PoseLandmarkerHelper
 import com.tech.stream.ml.RepCounter
@@ -183,6 +186,7 @@ private fun ExerciseSessionContent(
                     frameHeight: Int,
                     frameWidth: Int
                 ) {
+                    StreamCal.onPoseResult(result)
                     poseResult = result
                     imageHeight = frameHeight
                     imageWidth = frameWidth
@@ -210,6 +214,7 @@ private fun ExerciseSessionContent(
                     imageHeight: Int,
                     imageWidth: Int
                 ) {
+                    StreamCal.onHandResult(result)
                     handResult = result
                     cameraError = null
                 }
@@ -269,6 +274,11 @@ private fun ExerciseSessionContent(
                     cameraProviderFuture.addListener({
                         val resolvedCameraProvider = cameraProviderFuture.get()
                         cameraProvider = resolvedCameraProvider
+                        // Lens of the selector bound below (CameraSelector.DEFAULT_FRONT_CAMERA).
+                        StreamCal.onCameraSelector(
+                            CameraSelector.DEFAULT_FRONT_CAMERA,
+                            resolvedCameraProvider.availableCameraInfos
+                        )
 
                         val preview = Preview.Builder().build().also {
                             it.surfaceProvider = previewView.surfaceProvider
@@ -356,7 +366,8 @@ private fun ExerciseSessionContent(
             Card(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(16.dp),
+                    .padding(16.dp)
+                    .calDebugToggle(),
                 colors = CardDefaults.cardColors(containerColor = Black.copy(alpha = 0.55f))
             ) {
                 Column(
@@ -407,6 +418,12 @@ private fun ExerciseSessionContent(
                     modifier = Modifier.align(Alignment.Center)
                 )
             }
+
+            CalDebugOverlay(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 72.dp)
+            )
 
             cameraError?.let { error ->
                 Card(

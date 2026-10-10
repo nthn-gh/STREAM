@@ -48,6 +48,28 @@ class BaselineCalibrator(private val config: Config = Config()) {
         data class TimedOut(val reason: FailureReason) : Status
     }
 
+    /** Read-only view of the sliding window, for the debug instrumentation. */
+    data class DebugSnapshot(
+        val validCount: Int,
+        val windowSize: Int,
+        val spanMs: Long,
+        val validRatio: Float,
+        val stdev: Float,
+        val framesSeen: Int,
+        val invalidCounts: Map<FailureReason, Int>,
+        val outlierResets: Int,
+        val minValidSamples: Int,
+        val minSpanMs: Long,
+        val minValidRatio: Float,
+        val maxStdevDegrees: Float
+    )
+
+    /** Debug-only observer. Null (and therefore inert) unless a debug build attaches one. */
+    interface DebugListener {
+        fun onOutlierReset(angle: Float, median: Float, droppedEntries: Int)
+        fun onTimeout(snapshot: DebugSnapshot, reason: FailureReason)
+    }
+
     private class Entry(val timestampMs: Long, val sample: Sample?)
 
     private val window = ArrayList<Entry>()
@@ -56,12 +78,17 @@ class BaselineCalibrator(private val config: Config = Config()) {
     private var framesSeen = 0
     private val invalidCounts = HashMap<FailureReason, Int>()
     private var finished: Status? = null
+    private var outlierResets = 0
+
+    @Volatile
+    var debugListener: DebugListener? = null
 
     @Synchronized
     fun begin(nowMs: Long) {
         window.clear()
         invalidCounts.clear()
         framesSeen = 0
+        outlierResets = 0
         startedAtMs = nowMs
         lastTimestampMs = nowMs
         finished = null
@@ -78,6 +105,8 @@ class BaselineCalibrator(private val config: Config = Config()) {
         if (validAngles.size >= MIN_SAMPLES_FOR_OUTLIER_CHECK &&
             abs(sample.angle - median(validAngles)) > config.outlierDegrees
         ) {
+            debugListener?.onOutlierReset(sample.angle, median(validAngles), window.size)
+            outlierResets++
             window.clear()
         }
         window.add(Entry(sample.timestampMs, sample))
@@ -117,6 +146,26 @@ class BaselineCalibrator(private val config: Config = Config()) {
         return (span.toFloat() / config.minSpanMs).coerceIn(0f, 1f)
     }
 
+    /** Window internals as the success check sees them; read-only, for the debug instrumentation. */
+    @Synchronized
+    fun debugSnapshot(): DebugSnapshot {
+        val valid = window.mapNotNull { it.sample }
+        return DebugSnapshot(
+            validCount = valid.size,
+            windowSize = window.size,
+            spanMs = if (window.isEmpty()) 0L else window.last().timestampMs - window.first().timestampMs,
+            validRatio = if (window.isEmpty()) 0f else valid.size.toFloat() / window.size,
+            stdev = stdev(valid.map { it.angle }),
+            framesSeen = framesSeen,
+            invalidCounts = HashMap(invalidCounts),
+            outlierResets = outlierResets,
+            minValidSamples = config.minValidSamples,
+            minSpanMs = config.minSpanMs,
+            minValidRatio = config.minValidRatio,
+            maxStdevDegrees = config.maxStdevDegrees
+        )
+    }
+
     private fun evict(nowMs: Long) {
         window.removeAll { nowMs - it.timestampMs > config.windowMs }
     }
@@ -128,7 +177,9 @@ class BaselineCalibrator(private val config: Config = Config()) {
 
     private fun checkTimeout(startMs: Long, nowMs: Long): Status {
         if (nowMs - startMs < config.timeoutMs) return Status.Collecting
-        return finish(Status.TimedOut(diagnose()))
+        val reason = diagnose()
+        debugListener?.onTimeout(debugSnapshot(), reason)
+        return finish(Status.TimedOut(reason))
     }
 
     private fun diagnose(): FailureReason {

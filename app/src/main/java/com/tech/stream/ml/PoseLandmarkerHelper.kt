@@ -1,6 +1,7 @@
 package com.tech.stream.ml
 
 import android.content.Context
+import com.tech.stream.debug.StreamCal
 import com.google.mediapipe.framework.image.MPImage
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.core.RunningMode
@@ -13,15 +14,17 @@ class PoseLandmarkerHelper(
 ) {
 
     private var poseLandmarker: PoseLandmarker? = null
+    private val modelAsset = "pose_landmarker_lite.task"
 
     init {
         setupPoseLandmarker()
+        StreamCal.onModelInit("pose", modelAsset)
     }
 
     private fun setupPoseLandmarker() {
         try {
             val baseOptions = BaseOptions.builder()
-                .setModelAssetPath("pose_landmarker_lite.task")
+                .setModelAssetPath(modelAsset)
                 .build()
 
             val options = PoseLandmarker.PoseLandmarkerOptions.builder()

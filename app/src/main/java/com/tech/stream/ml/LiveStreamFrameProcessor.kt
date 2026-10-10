@@ -6,6 +6,7 @@ import android.os.SystemClock
 import androidx.camera.core.ImageProxy
 import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.framework.image.MPImage
+import com.tech.stream.debug.StreamCal
 
 data class ProcessedLiveFrame(
     val mpImage: MPImage,
@@ -13,8 +14,13 @@ data class ProcessedLiveFrame(
 )
 
 fun ImageProxy.toProcessedLiveFrame(): ProcessedLiveFrame {
+    // One call per frame, immediately before the frame goes to both models.
+    StreamCal.onFrameInfo(width, height, imageInfo.rotationDegrees)
+    StreamCal.onSubmit()
     val rotationDegrees = imageInfo.rotationDegrees.toFloat()
+    val convertStart = StreamCal.nanoTime()
     val bitmap = toBitmap()
+    val convertEnd = StreamCal.nanoTime()
     val matrix = Matrix().apply {
         postRotate(rotationDegrees)
     }
@@ -28,6 +34,7 @@ fun ImageProxy.toProcessedLiveFrame(): ProcessedLiveFrame {
         matrix,
         true
     )
+    StreamCal.onPrep(convertEnd - convertStart, StreamCal.nanoTime() - convertEnd)
 
     return ProcessedLiveFrame(
         mpImage = BitmapImageBuilder(rotatedBitmap).build(),

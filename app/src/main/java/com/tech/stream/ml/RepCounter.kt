@@ -477,7 +477,7 @@ class RepCounter(
         )
     }
 
-    private fun countExtendedFingers(landmarks: List<NormalizedLandmark>): Int {
+    internal fun countExtendedFingers(landmarks: List<NormalizedLandmark>): Int {
         var extended = 0
 
         if (calculateAngle(landmarks[1], landmarks[2], landmarks[4]) > 145f) extended++
@@ -543,7 +543,7 @@ class RepCounter(
     }
 
     companion object {
-        private const val MIN_LANDMARK_VISIBILITY = 0.5f
+        internal const val MIN_LANDMARK_VISIBILITY = 0.5f
         private const val LEGACY_ELBOW_OFFSET_LIMIT = 0.18f
         private const val LEGACY_ELBOW_STRAIGHT_ANGLE = 145f
         private const val ELBOW_OFFSET_TORSO_FRACTION = 0.4f
