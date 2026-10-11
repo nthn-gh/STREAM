@@ -12,7 +12,7 @@ Paths below are relative to `app/src/main/java/com/tech/stream/ui/` unless they 
 | Git | Earlier work committed separately first (4 commits). Batch commits contain only that batch's files. The two local `.idea` modifications stay uncommitted. |
 | DM Sans | Approved. Bundle the OFL files in `res/font`; no runtime font provider. |
 | Grid | Keep the locked spec scale (4/8/12/16/20/24). Remove only the 59 off-scale values. `Spacing` and `Shapes` tokens arrive in B5. |
-| Previews | `@Preview` at fontScale 1.0 / 1.3 / 2.0 approved. **Paparazzi: attempted, incompatible with this toolchain (see section 5); `@Preview` only.** |
+| Previews | `@Preview` at fontScale 1.0 / 1.3 / 2.0 approved. Paparazzi was attempted and is incompatible with this toolchain; **Roborazzi 1.60.0 works** and renders the same previews to PNG (see section 5). |
 | F-26 | A minimal Messages/Help entry on Home. No tab-bar redesign yet. |
 | F-23 / F-24 | Confirm dialogs on Session Back, Session Finish and Home Sign Out, reusing the Profile dialog pattern. |
 | F-04 | An "Open Settings" button for denied camera permission. |
@@ -150,15 +150,35 @@ Correction made during the audit: Material 3 enforces a 48dp minimum touch targe
 | 2.0.0-alpha02 | Fails at AGP/sdklib: `AndroidVersion.compareTo(int, String)` missing (needs about AGP 8.10). |
 | 2.0.0-alpha04, alpha05 | Break application of the Android Gradle plugin itself: `GradleVersion.parse` missing (needs AGP 8.13+/9). |
 
-Fallback taken, as agreed: `@Preview` only. All Paparazzi wiring, tests and recorded images were removed again.
+Paparazzi was removed again (all wiring, tests and recorded images).
 
-**Consequence for verification:** there is no device and no emulator system image on this machine (`adb devices` is empty, SDK has no `system-images`), and no headless renderer. Per-batch visual checks at fontScale 1.0/1.3/2.0 therefore happen in Android Studio's preview pane (or on a phone), not in CI. Each batch report lists exactly what to look at.
+**Roborazzi: works, with no AGP/Gradle/Kotlin/compileSdk change.** Roborazzi 1.60.0 + Robolectric 4.14.1 + Compose UI test (`ui-test-junit4`), plus `testOptions.unitTests.isIncludeAndroidResources = true`.
+- Roborazzi 1.76.0 (latest) did **not** compile: its metadata needs a newer Kotlin than 2.1.0. 1.60.0 is compatible.
+- Test: `app/src/testDebug/java/com/tech/stream/ui/preview/BaselineRoborazziTest.kt`, parameterized over the 14 `BaselineSamples` x 3 font scales (1.0 / 1.3 / 2.0) = 42 renders. Font scale is injected via `LocalDensity`, so it does not depend on Robolectric config. Render width is 360dp at xxhdpi; height wraps the content.
+- `./gradlew recordRoborazziDebug` writes PNGs to `app/src/test/snapshots/roborazzi/` (42 files, about 2.9 MB, committed as the visual baseline). `./gradlew verifyRoborazziDebug` fails if a screen no longer matches them. A plain `testDebugUnitTest` does not write or compare images: it still passes, now 166 tests (124 existing + 42 render tests).
+- Each UI batch re-records the PNGs, so the PNG diff is the visual before/after.
+- Caveats: Robolectric downloads the Android 34 jars (about 335 MB) into `~/.m2` on first run; the PNGs were recorded on Windows and native rendering may differ slightly on other OSes, so re-record there before relying on `verify` in CI.
+- It renders **composables in isolation** (the fixtures). Full screens that need a ViewModel or the camera (Session, Home with live data) are not covered; those still need a device.
 
-Options if automated screenshots are wanted later (not done, needs approval): Roborazzi (Robolectric-based, no Gradle internals), or a Gradle/AGP upgrade (out of scope).
+**What the baseline renders already show** (`app/src/test/snapshots/roborazzi/`):
+
+| Render | Observation |
+|---|---|
+| `home_header@2.0x` | "3 day streak" chip breaks mid-word ("strea / k") and its flame icon floats; "Today's Progress" collides with "1/3 exercises", which wraps. |
+| `home_stats_row@2.0x` | Labels break mid-word: "Adhere / nce", "Sessio / ns". |
+| `bottom_nav@2.0x` | "Exerci / ses" and "Progre / ss" break mid-word and the Exercises icon overlaps its label; the bar has a bluish tint from Material tonal elevation. |
+| `session_history_score_chips@2.0x` | Wraps without clipping, but the chip text colours are visibly low contrast. |
+| `settings_toggle_rows@2.0x` | Wraps fine; the off-switch shows Material's default grey-purple outline (unmapped colour role, F-32). |
+| `help_quick_cards@2.0x` | Fits, but the two cards have unequal heights and the disabled card is very faint. |
+| `emergency_notice@1.0x` | Legible, but dense: two long paragraphs and no call-to-action. |
+
+These confirm F-27 (font scale) and F-32 from the renders themselves, no longer only from the code.
+
+**Still needs a device** (no emulator image here): the live camera/pose Session screen, keyboard/IME behaviour in Messages, status-bar and gesture-bar insets, and TalkBack.
 
 ## 6. Batch plan (revised with approvals)
 
-Each batch ends with `assembleDebug`, unit tests, a list of previews to check at fontScale 1.0/1.3/2.0, one path-limited commit, then a stop for approval.
+Each batch ends with `assembleDebug`, unit tests (incl. the render tests), re-recorded PNGs at fontScale 1.0/1.3/2.0 with a list of what to look at, one path-limited commit, then a stop for approval.
 
 | Batch | Scope | Findings |
 |---|---|---|
