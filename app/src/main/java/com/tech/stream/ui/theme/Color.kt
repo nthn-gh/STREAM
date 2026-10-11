@@ -7,6 +7,11 @@ val PrimaryBlue = Color(0xFF0EA5E9)
 val PrimaryBlueDark = Color(0xFF0284C7)
 val PrimaryBlueLight = Color(0xFF38BDF8)
 
+// Fill for buttons that carry white text. #0EA5E9 gives only 2.77:1 with white (fails WCAG AA);
+// this is the web portal's --color-primary-solid (white on it = 4.83:1). Introduced in B2 for the
+// new dead-end screens; TODO(B3): finish the token set and move EmergencyNoticeCard's literal here.
+val PrimaryBlueSolid = Color(0xFF0A79AD)
+
 // ── Blue Scale ────────────────────────────────────────────────────────
 val Blue50 = Color(0xFFEFF6FF)
 val Blue100 = Color(0xFFDBEAFE)

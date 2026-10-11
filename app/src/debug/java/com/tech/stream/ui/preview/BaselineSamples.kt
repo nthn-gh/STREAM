@@ -17,11 +17,14 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.tech.stream.R
 import com.tech.stream.data.model.Message
 import com.tech.stream.data.model.Notification
 import com.tech.stream.data.model.SessionHistoryItem
+import com.tech.stream.ui.components.DeadEndScreen
 import com.tech.stream.ui.screens.patient.BottomNavBar
 import com.tech.stream.ui.screens.patient.CaregiverModeScreen
 import com.tech.stream.ui.screens.patient.EmergencyCompactMessage
@@ -42,6 +45,7 @@ import com.tech.stream.ui.screens.patient.SafetyCheckRow
 import com.tech.stream.ui.screens.patient.SessionHistoryRow
 import com.tech.stream.ui.screens.patient.SettingsToggleRow
 import com.tech.stream.ui.screens.patient.StatsRow
+import com.tech.stream.ui.screens.session.CameraPermissionContent
 import com.tech.stream.ui.theme.Blue50
 import com.tech.stream.ui.theme.ErrorRed
 import com.tech.stream.ui.theme.ErrorRedLight
@@ -228,6 +232,56 @@ object BaselineSamples {
         Sample("caregiver_screen_top") {
             Box(Modifier.height(1400.dp)) { CaregiverModeScreen(onNavigateBack = {}, onStartSupervised = {}) }
         },
+        // ── B2 additions: dead-end states (whole-screen state: the buttons are the point) ──
+        Sample("dead_end_session_no_active") {
+            Box(Modifier.height(560.dp)) {
+                DeadEndScreen(
+                    title = stringResource(R.string.session_no_active_title),
+                    message = stringResource(R.string.session_no_active_message),
+                    onBack = {}
+                )
+            }
+        },
+        Sample("dead_end_detail_loading") {
+            Box(Modifier.height(480.dp)) {
+                DeadEndScreen(
+                    title = stringResource(R.string.detail_loading_title),
+                    loading = true,
+                    onBack = {}
+                )
+            }
+        },
+        Sample("dead_end_detail_unavailable") {
+            Box(Modifier.height(680.dp)) {
+                DeadEndScreen(
+                    title = stringResource(R.string.detail_unavailable_title),
+                    message = stringResource(R.string.detail_unavailable_message),
+                    primaryLabel = stringResource(R.string.action_try_again),
+                    onPrimary = {},
+                    onBack = {},
+                    extra = {
+                        InlineMessageCard(
+                            message = "Can't reach the server. Check your connection.",
+                            icon = Icons.Default.Warning,
+                            containerColor = ErrorRedLight,
+                            contentColor = ErrorRedText
+                        )
+                    }
+                )
+            }
+        },
+        Sample("camera_permission_ask") {
+            Box(Modifier.height(680.dp)) {
+                CameraPermissionContent(blocked = false, onAllow = {}, onOpenSettings = {}, onNavigateBack = {})
+            }
+        },
+        Sample("camera_permission_blocked") {
+            Box(Modifier.height(900.dp)) {
+                CameraPermissionContent(blocked = true, onAllow = {}, onOpenSettings = {}, onNavigateBack = {})
+            }
+        },
+        // The control panel under a fixed 360x800dp viewport; the grey box reports the camera area left.
+        Sample("session_panel_in_360x800_viewport") { SessionPanelViewport() },
         Sample("notification_cards") {
             Column(
                 modifier = Modifier.padding(16.dp),

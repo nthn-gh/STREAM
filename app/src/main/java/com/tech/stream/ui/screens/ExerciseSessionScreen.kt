@@ -1,6 +1,13 @@
 package com.tech.stream.ui.screens.session
 
 import android.Manifest
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import android.widget.Toast
 import android.util.Log
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
@@ -43,12 +50,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -63,6 +72,8 @@ import com.google.accompanist.permissions.rememberPermissionState
 import com.google.accompanist.permissions.shouldShowRationale
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarkerResult
 import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarkerResult
+import com.tech.stream.R
+import com.tech.stream.ui.components.DeadEndScreen
 import com.tech.stream.debug.CalDebugOverlay
 import com.tech.stream.debug.StreamCal
 import com.tech.stream.debug.calDebugToggle
@@ -95,7 +106,11 @@ fun ExerciseSessionScreen(
     onSessionEnd: () -> Unit,
     sessionViewModel: ExerciseSessionViewModel = viewModel()
 ) {
-    val cameraPermissionState = rememberPermissionState(Manifest.permission.CAMERA)
+    // Presentation-only: remembers that the system dialog has already been shown, so a refusal that
+    // can no longer show it again ("Don't ask again") is told apart from a first visit.
+    var askedOnce by rememberSaveable { mutableStateOf(false) }
+    val cameraPermissionState = rememberPermissionState(Manifest.permission.CAMERA) { askedOnce = true }
+    val context = LocalContext.current
 
     when {
         cameraPermissionState.status.isGranted -> {
@@ -106,59 +121,79 @@ fun ExerciseSessionScreen(
             )
         }
 
-        cameraPermissionState.status.shouldShowRationale -> {
-            PermissionScreen(
-                title = "Camera access required",
-                description = "STREAM needs camera access to track movement and score range of motion.",
-                buttonLabel = "Grant Camera Access",
-                onPrimaryAction = { cameraPermissionState.launchPermissionRequest() },
-                onNavigateBack = onNavigateBack
-            )
-        }
-
         else -> {
-            PermissionScreen(
-                title = "Camera access needed",
-                description = "Allow the camera so we can guide and score your exercise session in real time.",
-                buttonLabel = "Allow Camera",
-                onPrimaryAction = { cameraPermissionState.launchPermissionRequest() },
+            val blocked = askedOnce && !cameraPermissionState.status.shouldShowRationale
+            CameraPermissionContent(
+                blocked = blocked,
+                onAllow = { cameraPermissionState.launchPermissionRequest() },
+                onOpenSettings = { openAppSettings(context) },
                 onNavigateBack = onNavigateBack
             )
         }
     }
 }
 
+/**
+ * The camera is needed to exercise. [blocked] = the phone will no longer show the permission
+ * dialog, so the only way forward is the app's settings page (with plain steps to follow).
+ */
 @Composable
-private fun PermissionScreen(
-    title: String,
-    description: String,
-    buttonLabel: String,
-    onPrimaryAction: () -> Unit,
+internal fun CameraPermissionContent(
+    blocked: Boolean,
+    onAllow: () -> Unit,
+    onOpenSettings: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Slate50),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            modifier = Modifier.padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text(description, textAlign = TextAlign.Center)
-            Button(onClick = onPrimaryAction) {
-                Text(buttonLabel)
+    if (blocked) {
+        DeadEndScreen(
+            title = stringResource(R.string.camera_blocked_title),
+            message = stringResource(R.string.camera_blocked_message),
+            primaryLabel = stringResource(R.string.camera_open_settings),
+            onPrimary = onOpenSettings,
+            onBack = onNavigateBack,
+            extra = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(
+                        R.string.camera_blocked_step_1,
+                        R.string.camera_blocked_step_2,
+                        R.string.camera_blocked_step_3,
+                        R.string.camera_blocked_step_4
+                    ).forEachIndexed { index, step ->
+                        Text(
+                            text = "${index + 1}. ${stringResource(step)}",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = Slate900
+                        )
+                    }
+                }
             }
-            Button(
-                onClick = onNavigateBack,
-                colors = ButtonDefaults.buttonColors(containerColor = Slate700)
-            ) {
-                Text("Back", color = White)
-            }
-        }
+        )
+    } else {
+        DeadEndScreen(
+            title = stringResource(R.string.camera_ask_title),
+            message = stringResource(R.string.camera_ask_message),
+            primaryLabel = stringResource(R.string.camera_ask_button),
+            onPrimary = onAllow,
+            onBack = onNavigateBack
+        )
+    }
+}
+
+/** Opens this app's page in the phone's Settings (where the camera permission can be switched on). */
+fun appSettingsIntent(packageName: String): Intent =
+    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+
+private fun openAppSettings(context: Context) {
+    val intent = appSettingsIntent(context.packageName).apply {
+        if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    try {
+        context.startActivity(intent)
+    } catch (notFound: ActivityNotFoundException) {
+        Toast.makeText(context, R.string.camera_settings_unavailable, Toast.LENGTH_LONG).show()
     }
 }
 
@@ -244,17 +279,11 @@ private fun ExerciseSessionContent(
     }
 
     if (uiState.sessionId == null && !uiState.isStarting) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Slate50),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("No active exercise session", color = Slate900, fontWeight = FontWeight.Bold)
-                Text("Start from the exercise details screen.", color = Slate700)
-            }
-        }
+        DeadEndScreen(
+            title = stringResource(R.string.session_no_active_title),
+            message = stringResource(R.string.session_no_active_message),
+            onBack = onNavigateBack
+        )
         return
     }
 
@@ -446,96 +475,114 @@ private fun ExerciseSessionContent(
             }
         }
 
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding(),
-            colors = CardDefaults.cardColors(containerColor = Slate900)
-        ) {
-            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                // Always visible while exercising: stop if it hurts, and a one-tap way to the dialer.
-                // At the top of the panel, away from Pause/Finish, so it is not hit by accident.
-                EmergencyNoticeCard(compact = true, compactMessage = EmergencyCompactMessage.PAIN)
+        SessionControlPanel(
+            uiState = uiState,
+            onTogglePause = {
+                if (uiState.isPaused) sessionViewModel.resumeSession()
+                else sessionViewModel.pauseSession()
+            },
+            onFinish = { sessionViewModel.completeSession() }
+        )
+    }
+}
 
-                if (uiState.isStarting || uiState.isPersisting) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        CircularProgressIndicator(color = PrimaryBlue, modifier = Modifier.size(20.dp))
-                        Text(
-                            text = if (uiState.isPersisting) "Saving session..." else "Preparing session...",
-                            color = White
-                        )
-                    }
-                }
+/**
+ * The dark control panel under the camera: emergency strip, status, rep counter, Pause and Finish.
+ * Extracted from [ExerciseSessionContent] so it can be rendered and measured on its own; the
+ * layout is unchanged.
+ */
+@Composable
+internal fun SessionControlPanel(
+    uiState: ExerciseSessionUiState,
+    onTogglePause: () -> Unit,
+    onFinish: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding(),
+        colors = CardDefaults.cardColors(containerColor = Slate900)
+    ) {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            // Always visible while exercising: stop if it hurts, and a one-tap way to the dialer.
+            // At the top of the panel, away from Pause/Finish, so it is not hit by accident.
+            EmergencyNoticeCard(compact = true, compactMessage = EmergencyCompactMessage.PAIN)
 
-                uiState.error?.let { error ->
-                    Card(colors = CardDefaults.cardColors(containerColor = ErrorRedDark)) {
-                        Text(
-                            text = error,
-                            modifier = Modifier.padding(12.dp),
-                            color = White
-                        )
-                    }
-                }
-
-                if (uiState.isTrackingSupported) {
+            if (uiState.isStarting || uiState.isPersisting) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CircularProgressIndicator(color = PrimaryBlue, modifier = Modifier.size(20.dp))
                     Text(
-                        text = "${uiState.repsCompleted} / ${uiState.targetReps} reps",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = White,
+                        text = if (uiState.isPersisting) "Saving session..." else "Preparing session...",
+                        color = White
+                    )
+                }
+            }
+
+            uiState.error?.let { error ->
+                Card(colors = CardDefaults.cardColors(containerColor = ErrorRedDark)) {
+                    Text(
+                        text = error,
+                        modifier = Modifier.padding(12.dp),
+                        color = White
+                    )
+                }
+            }
+
+            if (uiState.isTrackingSupported) {
+                Text(
+                    text = "${uiState.repsCompleted} / ${uiState.targetReps} reps",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = White,
+                    fontWeight = FontWeight.Bold
+                )
+            } else {
+                Column {
+                    Text(
+                        text = "Target: ${uiState.targetSets} sets × ${uiState.targetReps} reps",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = White.copy(alpha = 0.45f),
                         fontWeight = FontWeight.Bold
                     )
-                } else {
-                    Column {
-                        Text(
-                            text = "Target: ${uiState.targetSets} sets × ${uiState.targetReps} reps",
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = White.copy(alpha = 0.45f),
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Automatic rep counting isn't available for this exercise yet. " +
-                                "Follow the instructions and pace yourself.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = White.copy(alpha = 0.6f)
-                        )
-                    }
+                    Text(
+                        text = "Automatic rep counting isn't available for this exercise yet. " +
+                            "Follow the instructions and pace yourself.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = White.copy(alpha = 0.6f)
+                    )
+                }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(
+                    onClick = onTogglePause,
+                    enabled = !uiState.isStarting && !uiState.isPersisting && !uiState.isCalibrating,
+                    modifier = Modifier.weight(1f).height(52.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Icon(
+                        if (uiState.isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                        contentDescription = null,
+                        tint = White
+                    )
+                    Text(if (uiState.isPaused) "Resume" else "Pause", color = White)
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(
-                        onClick = {
-                            if (uiState.isPaused) sessionViewModel.resumeSession()
-                            else sessionViewModel.pauseSession()
-                        },
-                        enabled = !uiState.isStarting && !uiState.isPersisting && !uiState.isCalibrating,
-                        modifier = Modifier.weight(1f).height(52.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue),
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        Icon(
-                            if (uiState.isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
-                            contentDescription = null,
-                            tint = White
-                        )
-                        Text(if (uiState.isPaused) "Resume" else "Pause", color = White)
-                    }
-
-                    Button(
-                        onClick = { sessionViewModel.completeSession() },
-                        enabled = !uiState.isStarting && !uiState.isPersisting && uiState.sessionId != null,
-                        modifier = Modifier.weight(1f).height(52.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen),
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        Icon(Icons.Default.Stop, contentDescription = null, tint = White)
-                        Text(
-                            text = if (uiState.isPersisting) "Saving..." else "Finish",
-                            color = White
-                        )
-                    }
+                Button(
+                    onClick = onFinish,
+                    enabled = !uiState.isStarting && !uiState.isPersisting && uiState.sessionId != null,
+                    modifier = Modifier.weight(1f).height(52.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Icon(Icons.Default.Stop, contentDescription = null, tint = White)
+                    Text(
+                        text = if (uiState.isPersisting) "Saving..." else "Finish",
+                        color = White
+                    )
                 }
             }
         }

@@ -23,6 +23,12 @@ import androidx.compose.runtime.Composable
 @FontScalePreviews @Composable fun PreviewHomeHelpEntries() = Show("home_help_entries")
 @FontScalePreviews @Composable fun PreviewHelpScreenTop() = Show("help_screen_top")
 @FontScalePreviews @Composable fun PreviewCaregiverScreenTop() = Show("caregiver_screen_top")
+@FontScalePreviews @Composable fun PreviewDeadEndSessionNoActive() = Show("dead_end_session_no_active")
+@FontScalePreviews @Composable fun PreviewDeadEndDetailLoading() = Show("dead_end_detail_loading")
+@FontScalePreviews @Composable fun PreviewDeadEndDetailUnavailable() = Show("dead_end_detail_unavailable")
+@FontScalePreviews @Composable fun PreviewCameraPermissionAsk() = Show("camera_permission_ask")
+@FontScalePreviews @Composable fun PreviewCameraPermissionBlocked() = Show("camera_permission_blocked")
+@FontScalePreviews @Composable fun PreviewSessionPanelViewport() = Show("session_panel_in_360x800_viewport")
 @FontScalePreviews @Composable fun PreviewNotificationCards() = Show("notification_cards")
 
 @Composable

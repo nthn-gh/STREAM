@@ -17,4 +17,23 @@
     <string name="home_help_subtitle">Numero para sa emergency at mga sagot sa karaniwang tanong</string>
     <string name="home_messages_title">Magpadala ng mensahe sa iyong therapist</string>
     <string name="home_messages_subtitle">Magtanong o sabihin kung ano ang nararamdaman mo</string>
+    <!-- Dead-end screens (B2). First-draft Filipino by the assistant: native-speaker review requested. -->
+    <string name="action_go_back">Bumalik</string>
+    <string name="action_try_again">Subukan muli</string>
+    <string name="session_no_active_title">Walang exercise na isinasagawa</string>
+    <string name="session_no_active_message">Pumili ng exercise mula sa iyong listahan para magsimula.</string>
+    <string name="detail_loading_title">Kinukuha ang iyong exercise…</string>
+    <string name="detail_unavailable_title">Hindi namin maipakita ang exercise na ito ngayon</string>
+    <string name="detail_unavailable_message">Tingnan ang iyong koneksyon at subukan muli. Kung patuloy itong mangyari, magpadala ng mensahe sa iyong therapist.</string>
+    <string name="camera_ask_title">Payagan ang camera para makapag-exercise</string>
+    <string name="camera_ask_message">Ginagamit ng STREAM ang front camera para makita ang iyong galaw at mabilang ang iyong reps. Hindi sine-save o ibinabahagi ang iyong video.</string>
+    <string name="camera_ask_button">Payagan ang camera</string>
+    <string name="camera_blocked_title">Naka-off ang camera para sa STREAM</string>
+    <string name="camera_blocked_message">Hindi mabibilang ng STREAM ang iyong reps kung walang camera. Maaari mo itong i-on sa settings ng iyong telepono:</string>
+    <string name="camera_blocked_step_1">I-tap ang \"Buksan ang settings\" sa ibaba.</string>
+    <string name="camera_blocked_step_2">I-tap ang \"Permissions\", at pagkatapos ay \"Camera\".</string>
+    <string name="camera_blocked_step_3">Piliin ang \"Allow only while using the app\".</string>
+    <string name="camera_blocked_step_4">Bumalik sa STREAM.</string>
+    <string name="camera_open_settings">Buksan ang settings</string>
+    <string name="camera_settings_unavailable">Hindi mabuksan ang settings. Buksan ang Settings ng iyong telepono, pagkatapos ang Apps, pagkatapos ang STREAM.</string>
 </resources>

@@ -210,3 +210,19 @@ Standing rules: style only (no ViewModel, Supabase, state or navigation changes 
 - Strings: first entries in `values/strings.xml` and `values-fil/strings.xml`. **Every `emergency_*` string is marked `TODO(PENDING CLINICIAN REVIEW)`** in both languages and in the code.
 - Guards added: `EmergencyDialGuardTest` (no `ACTION_CALL` / `CALL_PHONE` anywhere in `src/main`; the card must use `ACTION_DIAL`), `StringsParityTest` (every translatable English string needs a Filipino one, same placeholders), `EmergencyNoticeCardTest` (both languages shown even on a Filipino phone, compact variant, tapping Call 911 starts `ACTION_DIAL tel:911`).
 - Still needs a device: the session screen panel height with the notice at large font sizes, the real dialer hand-off, TalkBack, and the Home entries on a real data load.
+
+### B2: dead ends (F-04)
+- New `DeadEndScreen` component (`ui/components/DeadEndScreen.kt`): title, optional message, optional primary action, and **always a visible "Go back" button** (it becomes the filled main button when there is no other action). Scrolls, so large fonts never push a button off-screen. Uses `PrimaryBlueSolid` (`#0A79AD`), introduced early in `Color.kt`; B3 finishes the token set.
+- Used for: Session "no active session" (was text only), Exercise Detail "loading" (was a bare spinner) and "unavailable" (was text only; now has **Try again**, which calls the existing `loadPatientData(forceRefresh = true)`), and the camera-permission screens.
+- Camera permission: a presentation-only `askedOnce` flag (set by the permission result callback) tells a first visit from a refusal the phone will no longer ask about. That second state ("The camera is turned off for STREAM") shows four plain steps and an **Open settings** button (`ACTION_APPLICATION_DETAILS_SETTINGS` for this app; Toast with manual steps if it cannot open).
+- `SessionControlPanel` extracted from the Session screen so it can be rendered and measured (composable extraction only; layout unchanged).
+- Tests: `DeadEndScreensTest` (7: every state has a working Go back; Try again, Allow camera and Open settings fire; Filipino strings on a Filipino phone; the settings intent). Wiring in the Session and Detail screens needs a ViewModel and a camera, so it is **not** unit-tested; it needs a device.
+
+**Camera area left by the Session control panel, 360 x 800 dp viewport** (`SessionPanelHeadroomTest`; excludes status bar and the system navigation bar, which add roughly 16-48 dp to the panel on a real phone):
+
+| Panel state | Font 1.0x | Font 1.3x | Font 2.0x |
+|---|---|---|---|
+| Normal (emergency strip, "4 / 10 reps", Pause + Finish) | **483 dp** (60%), panel 317 | **398 dp** (50%), panel 402 | **231 dp** (29%), panel 569 |
+| Worst case (saving + error banner showing) | **346 dp** (43%), panel 454 | not measured | **0 dp**, the panel wants 804.7 dp, taller than the viewport, so the buttons would be clipped |
+
+No layout change was made; the decision is for B6. Render: `session_panel_in_360x800_viewport@*.png`.

@@ -41,12 +41,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.data.model.AssignedExercise
 import com.tech.stream.data.model.assignedSideLabel
+import com.tech.stream.R
+import com.tech.stream.ui.components.DeadEndScreen
 import com.tech.stream.ui.components.RefreshOnResume
 import com.tech.stream.ui.screens.patient.InlineMessageCard
 import com.tech.stream.ui.theme.Blue50
@@ -86,23 +89,21 @@ fun ExerciseDetailScreen(
 
     when {
         patientState.isLoading && exercise == null -> {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = PrimaryBlue)
-            }
+            DeadEndScreen(
+                title = stringResource(R.string.detail_loading_title),
+                loading = true,
+                onBack = onNavigateBack
+            )
         }
 
         exercise == null -> {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Slate50),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
+            DeadEndScreen(
+                title = stringResource(R.string.detail_unavailable_title),
+                message = stringResource(R.string.detail_unavailable_message),
+                primaryLabel = stringResource(R.string.action_try_again),
+                onPrimary = { patientViewModel.loadPatientData(forceRefresh = true) },
+                onBack = onNavigateBack,
+                extra = {
                     patientState.error?.let { error ->
                         InlineMessageCard(
                             message = error,
@@ -111,12 +112,8 @@ fun ExerciseDetailScreen(
                             contentColor = ErrorRedText
                         )
                     }
-                    Text(
-                        text = "This exercise assignment is unavailable or has not synced yet.",
-                        color = Slate400
-                    )
                 }
-            }
+            )
         }
 
         else -> {
