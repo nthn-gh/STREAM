@@ -176,3 +176,7 @@ Each batch ends with `assembleDebug`, unit tests, a list of previews to check at
 | **B11** | P3 polish. | F-40, 42, 43 |
 
 Standing rules: style only (no ViewModel, Supabase, state or navigation changes beyond the approved items above); no therapist phone number anywhere; every new string in `strings.xml` plus a Filipino translation, listed in the batch report for review.
+
+## 7. Follow-ups (no code change now)
+
+- **Build tooling:** `libs.versions.toml` declares AGP 9.1.0 / Kotlin 2.1.10, but the build resolves AGP 8.7.3 / Kotlin 2.1.0 / Gradle 9.3.1. Reconcile in a dedicated build-tooling batch. (This mismatch is also what blocks Paparazzi, see section 5.)
