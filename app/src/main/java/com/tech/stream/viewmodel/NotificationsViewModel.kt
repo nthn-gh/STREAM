@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.tech.stream.data.model.Notification
 import com.tech.stream.data.supabase.AuthRepository
 import com.tech.stream.data.supabase.NotificationRepository
+import com.tech.stream.util.toUserMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -39,7 +40,7 @@ class NotificationsViewModel : ViewModel() {
                 onFailure = { e ->
                     _state.value = _state.value.copy(
                         isLoading = false,
-                        error = e.message
+                        error = e.toUserMessage()
                     )
                 }
             )

@@ -12,6 +12,7 @@ import com.tech.stream.data.model.Session
 import com.tech.stream.data.model.SessionLog
 import com.tech.stream.data.model.SessionWithExercise
 import com.tech.stream.data.model.TherapistProfile
+import com.tech.stream.util.UserFacingException
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.serialization.SerialName
@@ -290,7 +291,7 @@ class TherapistRepository {
     ): Result<Unit> {
         return try {
             if (!isManagedPatient(therapistId, patientId)) {
-                return Result.failure(IllegalArgumentException("Patient is not assigned to this therapist"))
+                return Result.failure(UserFacingException("This patient isn't assigned to you."))
             }
 
             supabase.from("session_notes").insert(

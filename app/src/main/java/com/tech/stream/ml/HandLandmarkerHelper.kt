@@ -7,6 +7,8 @@ import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarkerResult
+import com.tech.stream.util.SafeLog
+import com.tech.stream.util.toTrackingMessage
 
 class HandLandmarkerHelper(
     private val context: Context,
@@ -38,13 +40,15 @@ class HandLandmarkerHelper(
                     listener.onResults(result, input.height, input.width)
                 }
                 .setErrorListener { error ->
-                    listener.onError(error.message ?: "MediaPipe hand error")
+                    SafeLog.warn(TAG, "hand model error", error)
+                    listener.onError(error.toTrackingMessage())
                 }
                 .build()
 
             handLandmarker = HandLandmarker.createFromOptions(context, options)
         } catch (e: Exception) {
-            listener.onError(e.message ?: "Unable to initialize hand tracking")
+            SafeLog.warn(TAG, "hand init failed", e)
+            listener.onError(e.toTrackingMessage())
         }
     }
 
@@ -52,13 +56,18 @@ class HandLandmarkerHelper(
         try {
             handLandmarker?.detectAsync(mpImage, timestampMs)
         } catch (e: Exception) {
-            listener.onError(e.message ?: "Unable to process hand landmarks")
+            SafeLog.warn(TAG, "hand frame failed", e)
+            listener.onError(e.toTrackingMessage())
         }
     }
 
     fun close() {
         handLandmarker?.close()
         handLandmarker = null
+    }
+
+    private companion object {
+        const val TAG = "HandLandmarkerHelper"
     }
 
     interface HandLandmarkerListener {

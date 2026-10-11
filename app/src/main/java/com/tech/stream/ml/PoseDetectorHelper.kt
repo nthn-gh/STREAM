@@ -9,6 +9,8 @@ import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker
 import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarkerResult
+import com.tech.stream.util.SafeLog
+import com.tech.stream.util.toTrackingMessage
 
 class PoseDetectorHelper(
     private val context: Context,
@@ -38,13 +40,15 @@ class PoseDetectorHelper(
                     onResults(result, image.width, image.height)
                 }
                 .setErrorListener { error ->
-                    onError(error.message ?: "Pose detection error")
+                    SafeLog.warn(TAG, "pose detector error", error)
+                    onError(error.toTrackingMessage())
                 }
                 .build()
 
             poseLandmarker = PoseLandmarker.createFromOptions(context, options)
         } catch (e: Exception) {
-            onError("Failed to initialize pose detector: ${e.message}")
+            SafeLog.warn(TAG, "pose detector init failed", e)
+            onError(e.toTrackingMessage())
         }
     }
 
@@ -64,5 +68,9 @@ class PoseDetectorHelper(
     fun close() {
         poseLandmarker?.close()
         poseLandmarker = null
+    }
+
+    private companion object {
+        const val TAG = "PoseDetectorHelper"
     }
 }

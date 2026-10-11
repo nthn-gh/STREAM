@@ -6,6 +6,7 @@ import com.tech.stream.data.model.SessionHistoryItem
 import com.tech.stream.data.repository.PatientRepository
 import com.tech.stream.data.supabase.AuthRepository
 import com.tech.stream.data.supabase.SessionRepository
+import com.tech.stream.util.toUserMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -59,7 +60,7 @@ class SessionViewModel : ViewModel() {
                 onFailure = { e ->
                     _sessionState.value = _sessionState.value.copy(
                         isLoading = false,
-                        error = e.message
+                        error = e.toUserMessage()
                     )
                 }
             )

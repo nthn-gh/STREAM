@@ -11,6 +11,9 @@ import com.tech.stream.data.model.ProgressMetric
 import com.tech.stream.data.model.TherapistContact
 import com.tech.stream.data.serialization.StringOrEmptySerializer
 import com.tech.stream.data.supabase.supabase
+import com.tech.stream.util.SafeLog
+import com.tech.stream.util.UserFacingException
+import com.tech.stream.util.toUserMessage
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.rpc
@@ -125,9 +128,10 @@ class PatientRepository {
                 .filterNot { it in exercises.keys }
                 .distinct()
             if (missingExerciseIds.isNotEmpty()) {
+                Log.w(TAG, "Assigned exercise details are missing for: ${missingExerciseIds.joinToString(", ")}")
                 return Result.failure(
-                    IllegalStateException(
-                        "Assigned exercise details are missing for: ${missingExerciseIds.joinToString(", ")}"
+                    UserFacingException(
+                        "Some of your assigned exercises are unavailable. Ask your therapist to check your plan."
                     )
                 )
             }
@@ -290,15 +294,15 @@ class PatientRepository {
     }
 
     private fun assignmentError(message: String, cause: Throwable): AssignmentLoadException {
-        Log.e(TAG, message, cause)
-        val detail = cause.message?.takeIf { it.isNotBlank() }?.let { ": $it" }.orEmpty()
-        return AssignmentLoadException("$message$detail", cause)
+        SafeLog.warn(TAG, message, cause)
+        return AssignmentLoadException(cause.toUserMessage(), cause)
     }
 
+    /** Carries only the friendly text; the table names, ids and raw cause stay in the (sanitized) log. */
     private class AssignmentLoadException(
-        message: String,
+        userMessage: String,
         cause: Throwable? = null
-    ) : IllegalStateException(message, cause)
+    ) : UserFacingException(userMessage, cause)
 
     companion object {
         private const val TAG = "PatientRepository"

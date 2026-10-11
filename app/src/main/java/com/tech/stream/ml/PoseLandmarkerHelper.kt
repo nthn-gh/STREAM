@@ -7,6 +7,8 @@ import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker
 import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarkerResult
+import com.tech.stream.util.SafeLog
+import com.tech.stream.util.toTrackingMessage
 
 class PoseLandmarkerHelper(
     private val context: Context,
@@ -38,13 +40,15 @@ class PoseLandmarkerHelper(
                     listener.onResults(result, input.height, input.width)
                 }
                 .setErrorListener { error ->
-                    listener.onError(error.message ?: "MediaPipe error")
+                    SafeLog.warn(TAG, "pose model error", error)
+                    listener.onError(error.toTrackingMessage())
                 }
                 .build()
 
             poseLandmarker = PoseLandmarker.createFromOptions(context, options)
         } catch (e: Exception) {
-            listener.onError(e.message ?: "Unable to initialize pose detection")
+            SafeLog.warn(TAG, "pose init failed", e)
+            listener.onError(e.toTrackingMessage())
         }
     }
 
@@ -52,13 +56,18 @@ class PoseLandmarkerHelper(
         try {
             poseLandmarker?.detectAsync(mpImage, timestampMs)
         } catch (e: Exception) {
-            listener.onError(e.message ?: "Unable to process camera frame")
+            SafeLog.warn(TAG, "pose frame failed", e)
+            listener.onError(e.toTrackingMessage())
         }
     }
 
     fun close() {
         poseLandmarker?.close()
         poseLandmarker = null
+    }
+
+    private companion object {
+        const val TAG = "PoseLandmarkerHelper"
     }
 
     interface PoseLandmarkerListener {

@@ -1,11 +1,11 @@
 package com.tech.stream.viewmodel
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tech.stream.data.model.Message
 import com.tech.stream.data.supabase.AuthRepository
 import com.tech.stream.data.supabase.MessageRepository
+import com.tech.stream.util.SafeLog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -40,7 +40,7 @@ class MessagesViewModel : ViewModel() {
                     )
                 },
                 onFailure = { e ->
-                    Log.w(TAG, "loadMessages failed: ${e.message}", e)
+                    SafeLog.warn(TAG, "loadMessages failed", e)
                     _state.value = _state.value.copy(
                         isLoading = false,
                         error = MESSAGES_LOAD_ERROR
@@ -67,7 +67,7 @@ class MessagesViewModel : ViewModel() {
                     )
                 },
                 onFailure = { e ->
-                    Log.w(TAG, "sendMessage failed: ${e.message}", e)
+                    SafeLog.warn(TAG, "sendMessage failed", e)
                     _state.value = _state.value.copy(
                         isSending = false,
                         sendError = MESSAGES_SEND_ERROR
@@ -120,7 +120,7 @@ class MessagesViewModel : ViewModel() {
     }
 
     private fun markLiveUpdatesPaused(e: Throwable) {
-        Log.w(TAG, "Live message updates paused: ${e.message}", e)
+        SafeLog.warn(TAG, "Live message updates paused", e)
         _state.value = _state.value.copy(liveUpdatesPaused = true)
     }
 

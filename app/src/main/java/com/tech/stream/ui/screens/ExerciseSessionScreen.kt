@@ -79,6 +79,8 @@ import com.tech.stream.ui.theme.Slate700
 import com.tech.stream.ui.theme.Slate900
 import com.tech.stream.ui.theme.SuccessGreen
 import com.tech.stream.ui.theme.White
+import com.tech.stream.util.SafeLog
+import com.tech.stream.util.toTrackingMessage
 import com.tech.stream.viewmodel.CalibrationPhase
 import com.tech.stream.viewmodel.ExerciseSessionUiState
 import com.tech.stream.viewmodel.ExerciseSessionViewModel
@@ -300,7 +302,8 @@ private fun ExerciseSessionContent(
                                                 processedFrame.timestampMs
                                             )
                                         } catch (error: Exception) {
-                                            cameraError = error.message ?: "Unable to analyze camera frame"
+                                            SafeLog.warn("ExerciseSession", "frame analysis failed", error)
+                                            cameraError = error.toTrackingMessage()
                                         } finally {
                                             imageProxy.close()
                                         }
@@ -319,7 +322,8 @@ private fun ExerciseSessionContent(
                                 imageAnalyzer
                             )
                         } catch (error: Exception) {
-                            cameraError = error.message ?: "Unable to start camera"
+                            SafeLog.warn("ExerciseSession", "camera start failed", error)
+                            cameraError = error.toTrackingMessage()
                         }
                     }, ContextCompat.getMainExecutor(ctx))
                     previewView

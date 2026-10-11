@@ -15,6 +15,7 @@ import com.tech.stream.ml.AccuracyScorer
 import com.tech.stream.ml.BaselineCalibrator
 import com.tech.stream.ml.FeedbackEngine
 import com.tech.stream.ml.RepCounter
+import com.tech.stream.util.toUserMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -174,7 +175,7 @@ class ExerciseSessionViewModel : ViewModel() {
                     _uiState.update {
                         it.copy(
                             isStarting = false,
-                            error = error.message ?: "Unable to start session"
+                            error = error.toUserMessage()
                         )
                     }
                 }
@@ -465,7 +466,7 @@ class ExerciseSessionViewModel : ViewModel() {
                             isPersisting = false,
                             isActive = true,
                             isPaused = true,
-                            error = error.message ?: "Unable to save session"
+                            error = error.toUserMessage()
                         )
                     }
                 }

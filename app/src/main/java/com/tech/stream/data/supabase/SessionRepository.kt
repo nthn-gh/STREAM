@@ -1,11 +1,11 @@
 package com.tech.stream.data.supabase
 
-import android.util.Log
 import com.tech.stream.data.model.Exercise
 import com.tech.stream.data.model.PlanExercise
 import com.tech.stream.data.model.Session
 import com.tech.stream.data.model.SessionHistoryItem
 import com.tech.stream.data.model.SessionLog
+import com.tech.stream.util.SafeLog
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.serialization.SerialName
@@ -77,7 +77,7 @@ class SessionRepository {
                 )
             )
         } catch (e: Exception) {
-            Log.e(
+            SafeLog.warn(
                 TAG,
                 "Failed to start or reuse session for patient_id=$patientId, plan_id=$planId, exercise_id=$exerciseId",
                 e

@@ -12,6 +12,8 @@ import com.tech.stream.data.repository.PatientAssignment
 import com.tech.stream.data.repository.PatientRepository
 import com.tech.stream.data.supabase.AuthRepository
 import com.tech.stream.data.supabase.SessionRepository
+import com.tech.stream.util.SafeLog
+import com.tech.stream.util.toUserMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -112,7 +114,7 @@ class PatientViewModel : ViewModel() {
                         lookup = therapistResult
                     )
                     therapistResult.exceptionOrNull()?.let {
-                        Log.w(TAG, "get_my_therapist failed: ${it.message}", it)
+                        SafeLog.warn(TAG, "get_my_therapist failed", it)
                     }
                     if (therapistState is PatientTherapistState.Unavailable) {
                         Log.w(TAG, "Patient has a linked therapist but it could not be resolved")
@@ -120,9 +122,9 @@ class PatientViewModel : ViewModel() {
 
                     val assignment = assignmentResult.getOrDefault(PatientAssignment())
                     val firstError = assignmentResult.exceptionOrNull()?.toAssignmentSyncMessage()
-                        ?: progressMetricsResult.exceptionOrNull()?.message
-                        ?: recentSessionsResult.exceptionOrNull()?.message
-                        ?: completedTodayResult.exceptionOrNull()?.message
+                        ?: progressMetricsResult.exceptionOrNull()?.toUserMessage()
+                        ?: recentSessionsResult.exceptionOrNull()?.toUserMessage()
+                        ?: completedTodayResult.exceptionOrNull()?.toUserMessage()
 
                     _state.value = _state.value.copy(
                         isLoading = false,
@@ -145,7 +147,7 @@ class PatientViewModel : ViewModel() {
                     _state.value = _state.value.copy(
                         isLoading = false,
                         therapist = _state.value.therapist.unlessReady(PatientTherapistState.Unavailable),
-                        error = e.message,
+                        error = e.toUserMessage(),
                         lastRefreshedAtEpochMillis = System.currentTimeMillis()
                     )
                 }
@@ -204,7 +206,7 @@ class PatientViewModel : ViewModel() {
         viewModelScope.launch {
             patientRepository.updatePatientSetting(patientId, column, enabled)
                 .onFailure { e ->
-                    _state.value = _state.value.copy(profile = previousProfile, error = e.message)
+                    _state.value = _state.value.copy(profile = previousProfile, error = e.toUserMessage())
                 }
         }
     }
@@ -235,7 +237,5 @@ class PatientViewModel : ViewModel() {
 }
 
 private fun Throwable.toAssignmentSyncMessage(): String {
-    val detail = message?.takeIf { it.isNotBlank() }
-        ?: "Unknown data sync error"
-    return "Unable to sync your assigned exercises. $detail"
+    return "Unable to sync your assigned exercises. ${toUserMessage()}"
 }

@@ -12,6 +12,7 @@ import com.tech.stream.data.model.SessionWithExercise
 import com.tech.stream.data.model.TherapistProfile
 import com.tech.stream.data.supabase.AuthRepository
 import com.tech.stream.data.supabase.TherapistRepository
+import com.tech.stream.util.toUserMessage
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -71,7 +72,7 @@ class TherapistViewModel : ViewModel() {
                                 _detailState.value = _detailState.value.copy(patient = patient)
                             },
                             onFailure = { e ->
-                                _detailState.value = _detailState.value.copy(error = e.message)
+                                _detailState.value = _detailState.value.copy(error = e.toUserMessage())
                             }
                         )
                     }
@@ -172,7 +173,7 @@ class TherapistViewModel : ViewModel() {
                 onFailure = { e ->
                     _detailState.value = _detailState.value.copy(
                         isAssigningExercise = false,
-                        error = e.message ?: "Failed to assign exercise"
+                        error = e.toUserMessage()
                     )
                 }
             )
@@ -224,7 +225,7 @@ class TherapistViewModel : ViewModel() {
                 onFailure = { e ->
                     _state.value = _state.value.copy(
                         isLoading = false,
-                        error = e.message
+                        error = e.toUserMessage()
                     )
                 }
             )

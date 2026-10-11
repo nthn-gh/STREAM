@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.tech.stream.data.model.UserRole
 import com.tech.stream.data.supabase.AuthRepository
 import com.tech.stream.data.supabase.AuthSessionState
+import com.tech.stream.util.toUserMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -83,8 +84,7 @@ class AuthViewModel : ViewModel() {
             val authResult = authRepository.signUp(pendingEmail, pendingPassword)
             if (authResult.isFailure) {
                 _registerState.value = RegisterUiState(
-                    error = authResult.exceptionOrNull()?.message
-                        ?.replace(Regex("https?://\\S+"), "")
+                    error = authResult.exceptionOrNull()?.toUserMessage()
                         ?: "Registration failed. Please try again."
                 )
                 return@launch
@@ -107,8 +107,7 @@ class AuthViewModel : ViewModel() {
 
             if (profileResult.isFailure) {
                 _registerState.value = RegisterUiState(
-                    error = profileResult.exceptionOrNull()?.message
-                        ?.replace(Regex("https?://\\S+"), "")
+                    error = profileResult.exceptionOrNull()?.toUserMessage()
                         ?: "Profile setup failed. Please try again."
                 )
                 return@launch
@@ -146,8 +145,7 @@ class AuthViewModel : ViewModel() {
                 _authState.value = _authState.value.copy(
                     isLoading = false,
                     isRestoring = false,
-                    error = result.exceptionOrNull()?.message
-                        ?.replace(Regex("https?://\\S+"), "")
+                    error = result.exceptionOrNull()?.toUserMessage()
                         ?: "Login failed. Check your email and password."
                 )
                 return@launch

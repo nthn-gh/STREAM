@@ -2,6 +2,10 @@ package com.tech.stream.data.supabase
 
 import com.tech.stream.data.model.UserRole
 import com.tech.stream.data.serialization.StringOrEmptySerializer
+import com.tech.stream.util.SafeLog
+import com.tech.stream.util.UserFacingException
+import com.tech.stream.util.isUserAlreadyExists
+import com.tech.stream.util.toUserMessage
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.postgrest.postgrest
@@ -66,13 +70,14 @@ class AuthRepository {
             if (userId != null) {
                 Result.success(userId)
             } else {
-                Result.failure(Exception("Sign up failed: no user ID returned"))
+                Result.failure(UserFacingException("Sign up didn't finish. Please try again."))
             }
         } catch (e: Exception) {
-            if (e.message?.contains("already registered", ignoreCase = true) == true) {
+            if (e.isUserAlreadyExists()) {
                 signIn(email, password).map { it.userId }
             } else {
-                Result.failure(Exception(e.message ?: "Registration failed"))
+                SafeLog.warn(TAG, "signUp failed", e)
+                Result.failure(e)
             }
         }
     }
@@ -87,10 +92,11 @@ class AuthRepository {
             if (session != null) {
                 Result.success(session)
             } else {
-                Result.failure(Exception("Login failed: no user session found"))
+                Result.failure(UserFacingException("Couldn't sign you in. Please try again."))
             }
         } catch (e: Exception) {
-            Result.failure(Exception(e.message ?: "Login failed"))
+            SafeLog.warn(TAG, "signIn failed", e)
+            Result.failure(e)
         }
     }
 
@@ -166,7 +172,8 @@ class AuthRepository {
             }
             Result.success(Unit)
         } catch (e: Exception) {
-            Result.failure(Exception("Profile setup failed: ${e.message ?: "Unknown error"}"))
+            SafeLog.warn(TAG, "createUserProfile failed", e)
+            Result.failure(UserFacingException("Profile setup failed. ${e.toUserMessage()}", e))
         }
     }
 
@@ -178,10 +185,11 @@ class AuthRepository {
                 }
                 .decodeList<UserRow>()
                 .firstOrNull()
-                ?: return Result.failure(Exception("User profile not found"))
+                ?: return Result.failure(UserFacingException("We couldn't find your profile."))
             Result.success(result)
         } catch (e: Exception) {
-            Result.failure(Exception(e.message ?: "Failed to fetch user"))
+            SafeLog.warn(TAG, "getUser failed", e)
+            Result.failure(e)
         }
     }
 
@@ -201,7 +209,8 @@ class AuthRepository {
                 )
             )
         } catch (e: Exception) {
-            Result.failure(Exception(e.message ?: "Failed to restore session"))
+            SafeLog.warn(TAG, "restoreSession failed", e)
+            Result.failure(e)
         }
     }
 
@@ -220,4 +229,8 @@ class AuthRepository {
     fun getCurrentUser() = client.auth.currentUserOrNull()
 
     fun currentUserOrNull() = client.auth.currentUserOrNull()
+
+    private companion object {
+        const val TAG = "AuthRepository"
+    }
 }
