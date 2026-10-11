@@ -1,0 +1,178 @@
+# STREAM patient app: UI/UX audit (Phase 1)
+
+**Date:** 2026-10-11 · **Branch:** `V1` · **Scope:** every patient-facing screen, theme, navigation, shared components (therapist screens only noted).
+**Method:** static read of the code, plus measured contrast (WCAG relative-luminance formula, alpha blended over the real background). fontScale, insets and keyboard behaviour are *predicted from code* and need on-device or preview confirmation. Skills applied: design-critique, accessibility-review (WCAG 2.1 AA), design-system, ux-copy.
+
+Paths below are relative to `app/src/main/java/com/tech/stream/ui/` unless they start with `app/` or `docs/`.
+
+## 0. Decisions recorded after review (2026-10-11)
+
+| # | Decision |
+|---|---|
+| Git | Earlier work committed separately first (4 commits). Batch commits contain only that batch's files. The two local `.idea` modifications stay uncommitted. |
+| DM Sans | Approved. Bundle the OFL files in `res/font`; no runtime font provider. |
+| Grid | Keep the locked spec scale (4/8/12/16/20/24). Remove only the 59 off-scale values. `Spacing` and `Shapes` tokens arrive in B5. |
+| Previews | `@Preview` at fontScale 1.0 / 1.3 / 2.0 approved. **Paparazzi: attempted, incompatible with this toolchain (see section 5); `@Preview` only.** |
+| F-26 | A minimal Messages/Help entry on Home. No tab-bar redesign yet. |
+| F-23 / F-24 | Confirm dialogs on Session Back, Session Finish and Home Sign Out, reusing the Profile dialog pattern. |
+| F-04 | An "Open Settings" button for denied camera permission. |
+| Emergency | Tap-to-dial 911 using `ACTION_DIAL` (dialer only, never auto-call). Wording marked **PENDING CLINICIAN REVIEW**. No therapist phone number anywhere. |
+| F-18 | Do **not** wire the toggles. Hide High Contrast, Large Text, Haptic and Voice from Settings until they work; state reads stay untouched. |
+| F-38 | Onboarding stays untouched for now. |
+| Filipino | I write the translations and list every new FIL string in each batch report. Emergency wording needs clinician and native-speaker sign-off before release; it ships behind a visible `TODO` comment. |
+| B1 colour | Use `#0A79AD` directly for the notice; B3 replaces it with the token. |
+
+## 1. Source-of-truth reconciliation
+
+| Claim | Result |
+|---|---|
+| `android-app-audit-update-2026-10-07.md` and `android-app-audit.md` exist | **Neither exists** under `C:\Users\Ethan\stream`. Used `AUDIT_REPORT.md` (2026-08-13), `PRODUCT.md`, the handoff doc and `design/stream-patient-app.html`. |
+| Handoff doc: white on `#0EA5E9` is 4.8:1 | **False. Measured 2.77:1.** Same doc: `#94A3B8` on white 3.5:1, actually 2.56:1. |
+| Web portal has a fixed primary token | **Confirmed.** `--color-primary-solid: #0A79AD` (`stream-frontend/src/styles/stream-locked.css:30`): white on it 4.83:1; hover `#096F9F`, active `#08628D`. Reused. |
+| `AUDIT_REPORT` §10: six screens unreachable | Mostly fixed. Only `OnboardingScreen` is still unreachable. |
+| `PRODUCT.md`: "largely on locked tokens" | True for the palette, with 18 stray hex values. DM Sans is **not** wired in. |
+| Design spec is fully accessible | No. It uses 44px/40px buttons and 11-12px text, and shows `#0EA5E9` as the white-text button fill. Where it conflicts with WCAG, follow WCAG. |
+| Real toolchain | **AGP 8.7.3, Kotlin 2.1.0, Gradle 9.3.1** (root `build.gradle.kts` + wrapper). The values in `gradle/libs.versions.toml` (AGP 9.1.0, Kotlin 2.1.10) are unused. |
+
+Correction made during the audit: Material 3 enforces a 48dp minimum touch target on Button/IconButton/TextButton/Checkbox/Switch, so there are no touch-target failures. The issue is 40dp *visible* buttons and hierarchy.
+
+## 2. Design critique (summary)
+
+- **First impression:** coherent, friendly card UI with a clear 4-tab home. Every screen opens with a heavy gradient header whose white text fails contrast (2.07-2.76:1). Primary actions are mid-page or at the end of long scrolls.
+- **What works:** errors go through a sanitising mapper with a test guard; most screens have loading/empty/error states; Session controls are bottom-anchored with icon plus text and a 12dp gap; Profile sign-out has a confirmation; no `maxLines`/ellipsis anywhere (text wraps, never truncates); a bilingual emergency notice exists; notification unread state is bold plus a dot, not colour alone.
+- **Structural gaps:** `components/` holds only the pose overlay and a refresh helper, so every screen rebuilds its own header/stat card/chip/button; zero `semantics` modifiers across 22 files; `strings.xml` contains only `app_name`.
+
+## 3. Key contrast measurements
+
+| Pair | Ratio | Needed |
+|---|---|---|
+| White on `#0EA5E9` (buttons, headers, my message bubbles) | **2.77** | 4.5 |
+| White on `#0284C7` (header gradient end) | 4.10 | 4.5 |
+| White on Teal `#14B8A6` (Home gradient end) | **2.49** | 4.5 |
+| White on SuccessGreen `#10B981` (Finish buttons, Summary header) | **2.54** | 4.5 |
+| White @80% on blue header / on Teal header | **2.26 / 2.07** | 4.5 |
+| Slate400 text on white / on Slate50 | **2.56 / 2.45** | 4.5 |
+| Slate300 text on Slate50 | **1.42** | 4.5 |
+| Chip text: green on light green / orange on light orange / red on light red / blue on Blue50 | **2.24 / 1.93 / 3.08 / 2.55** | 4.5 |
+| Disabled Help cards (0.45 alpha) | **1.46** | n/a |
+| Disabled Caregiver Start button | **2.08** | n/a |
+| Switch off-track `#CBD5E1` on white | **1.48** | 3.0 |
+| Text-field border `#E2E8F0` on white | **1.23** | 3.0 |
+| Green vs red pose skeleton, against each other | **1.48** | 3.0 |
+| Camera card text over a bright wall: white 100 / 85 / 78 / 55% | 4.74 / 3.94 / 3.59 / 2.61 | 4.5 |
+| Candidates: white on `#0A79AD` / `#08628D` / `#047857` | 4.83 / 6.68 / 5.48 | 4.5 |
+| Candidates: `#08628D` on Blue50 / Slate600 on Slate50 / `#1E40AF` on `#DBEAFE` | 6.14 / 7.24 / 7.15 | 4.5 |
+| Existing `*Text` status tokens | 6.4-7.6 | 4.5 |
+
+`#0A79AD` on Blue50 is only 4.43, so blue chips use `#08628D`.
+
+## 4. Findings
+
+### P0: safety / blocking
+
+| ID | Screen | File:line | Issue | Evidence | Proposed fix |
+|---|---|---|---|---|---|
+| F-01 | Exercise Session | `screens/ExerciseSessionScreen.kt:447-535` | No "stop if you feel pain or dizzy" guidance or emergency info during a session. Help is only reachable by leaving the session and going Home, Profile, Help. | `EmergencyNoticeCard` rendered in only 2 places (`patient/HelpScreen.kt:198`, `patient/ConversationScreen.kt:119`). | Always-visible strip in the control panel: "Stop if you feel pain or dizzy. Emergency? Call 911" (EN/FIL) plus a tap-to-dial (`ACTION_DIAL`) button. |
+| F-02 | Help / emergency card | `patient/HelpScreen.kt:198`, `patient/EmergencyNoticeCard.kt:54-66` | Disclaimer is last under 8 FAQs; 14sp; `lineHeight = Unspecified` discards the 21sp line height (about 1.2x); EN and FIL are two long paragraphs; no number to call. | 14sp, below the 16sp minimum. | Move to top; bold headline "Emergency? Call 911" / FIL; body 16/24; keep both languages; `strings.xml` + `values-fil`. **PENDING CLINICIAN REVIEW.** |
+| F-03 | Caregiver, Messages, Home | `patient/CaregiverModeScreen.kt:42`, `patient/MessagesScreen.kt:79`, `patient/PatientHomeScreen.kt:152` | Checklist asks about "acute pain or dizziness" but never says what to do if yes. Chat is where an urgent symptom would be typed. Home has no Help/emergency entry. | Notice absent on 3 of 5 relevant paths. | Compact notice variant in Caregiver and above the chat input; minimal Home Help/Messages entry (approved). |
+| F-04 | Session / Detail dead ends | `screens/ExerciseSessionScreen.kt:244-257`, `:129-161`, `session/ExerciseDetailScreen.kt:88-120` | "No active session", "assignment unavailable" and Detail loading have no button. After "Don't ask again" on camera permission, "Allow Camera" silently does nothing. | 0 actionable controls. | Back/Retry using existing callbacks; plain steps; "Open Settings" button (approved). |
+
+### P1: accessibility and usability
+
+| ID | Screen | File:line | Issue | Evidence | Proposed fix |
+|---|---|---|---|---|---|
+| F-05 | Global | `theme/Color.kt:6`, `theme/Theme.kt:8-9` | White text on `#0EA5E9` filled buttons/headers/bubbles; green Finish/Summary also fail. | 2.77:1, 2.54:1. | `PrimaryBlueSolid #0A79AD` (web token) for filled controls; keep `#0EA5E9` for icons/focus/borders; darker success fill (`#047857`). |
+| F-06 | Global | `patient/PatientHomeScreen.kt:385,489`, `patient/ProgressScreen.kt:226` | Slate400/Slate300 used for real text. | 2.56:1; Slate300 1.42:1. 37 Slate400 text uses + 7 Slate300. | `TextSecondary = Slate600` (7.24); Slate400 for decorative icons only. |
+| F-07 | Chips (Exercises, Progress, Home) | `patient/ExercisesScreen.kt:232-238`, `patient/ProgressScreen.kt:330-390`, `patient/PatientHomeScreen.kt:884-896` | Chip text uses the bright colour on its tint; Home uses `*Text` tokens, Progress does not. | 1.93-3.08:1. | One `StatusChip` with icon + label + `*Text` colours (6.4-7.6); info uses `#1E40AF` (7.15). |
+| F-08 | 16 screens | `patient/HelpScreen.kt:84-92`, `patient/PatientHomeScreen.kt:191-199` +14 | Gradient headers with translucent white text, rebuilt by hand per file. | 2.07-2.26:1 subtitles. | Shared `ScreenHeader`: solid `#0A79AD`/Navy, opaque white, `statusBarsPadding`. |
+| F-09 | Session camera overlay | `screens/ExerciseSessionScreen.kt:370-415`, `:356-368` | Coaching/status text at 55-85% white on a 45-55% black card. | 2.61-3.94:1 over a bright background; timer 3.36:1. | Scrim of at least 75% and opaque white text. |
+| F-10 | Session pose feedback | `components/PoseOverlayCanvas.kt:49`, `screens/ExerciseSessionScreen.kt:396` | Good vs bad form differs only by green vs red; text feedback is not paired with a state icon. | Green vs red 1.48:1. | Form-status pill (check/! + "Good form" / "Adjust: ..."); colour-blind-safe pair with different line weight. |
+| F-11 | Login, Register | `auth/LoginScreen.kt:126-133`, `auth/RegisterScreen.kt:278-283`, `:320-327` | Show/hide password buttons have `contentDescription = null`. | 3 unlabeled interactive icons; the other 71 nulls sampled are decorative. | "Show password" / "Hide password" strings. |
+| F-12 | All screens | `patient/SettingsScreen.kt:266`, `patient/CaregiverModeScreen.kt:294`, `auth/RoleSelectorScreen.kt:261`, `patient/HelpScreen.kt:212`, `patient/ProgressScreen.kt:176` | No semantics anywhere: switches unlabelled for TalkBack; checklist label tap does nothing; role cards lack radio/selected state; FAQ rows do not announce expanded/collapsed; chat bubbles do not say who sent them; the bar chart is unreadable by TalkBack; rep count and coaching are not live regions; no headings marked. | 0 uses of `semantics`, `heading()`, `liveRegion`, `Role`, `toggleable`. | Build into shared components: `toggleable(Role.Switch/Checkbox/RadioButton)`, `heading()`, `liveRegion`, `stateDescription`, merged stat cards, chart summary. |
+| F-13 | Global typography | `theme/Typography.kt:69-88`; 10sp at `patient/HelpScreen.kt:299`, `patient/ProgressScreen.kt:202,218` | Essential info set in 14sp (`bodySmall`) and 12sp (`labelSmall`); seven 10sp labels. | 12-14sp vs a 16sp minimum. | Essential text to 16sp+; `labelSmall` for timestamps only; remove 10sp. |
+| F-14 | Global line height | `patient/MessagesScreen.kt:343`; `Unspecified` at `EmergencyNoticeCard.kt:56,66`, `HelpScreen.kt:244`, `CaregiverModeScreen.kt:130` | Line height below 1.5. | Messages 20/16 = 1.25; `labelSmall` 1.42; Unspecified about 1.2. | Remove overrides; 1.5 in the scale. |
+| F-15 | All | `res/values/strings.xml` | No localisation: about 426 user-facing literals, no `stringResource`, no `values-fil`. Only Filipino is hard-coded in the emergency card. Hard `\n` in labels (`HelpScreen.kt:135,143,152`) breaks Filipino wrapping. | 1 resource string vs about 426 literals. | Extract per screen group with FIL translations, flagged for review. |
+| F-16 | Many | ROM: `ExerciseSessionScreen.kt:399`, `SessionSummaryScreen.kt:140`, `PatientHomeScreen.kt:926`, `ExercisesScreen.kt:311`, `ExerciseDetailScreen.kt:227,380`, `HelpScreen.kt:57`. Adherence: `PatientHomeScreen.kt:318`, `ProfileScreen.kt:213`. Also `ExerciseSessionScreen.kt:611,622,635` | Jargon and developer copy: "ROM", "Adherence", "standard thresholds", "Uncalibrated", "hand landmarks", "MediaPipe AI", "Supabase Auth", "live patient record", "real Supabase session data", "has not synced". | See file:line. | Grade-6 rewrite, e.g. "How far you can move", "Days you exercised". |
+| F-17 | Messages, Notifications, Exercises, Detail, Home | `patient/MessagesScreen.kt:348`, `patient/NotificationsScreen.kt:210`, `patient/ExercisesScreen.kt:277`, `session/ExerciseDetailScreen.kt:267`, `patient/PatientHomeScreen.kt:880` | Raw data shown: ISO timestamps, `yyyy-MM-dd` dates, video URL as text (not tappable). | 5 sites. | Display-only locale-aware date formatter; show a "Watch demo" row instead of the URL. Play behaviour is an open question. |
+| F-18 | Settings | `patient/SettingsScreen.kt:128-167` | High Contrast, Large Text, Haptic, Voice toggles save to the profile but nothing reads them. Voice cues always play, in English only (`ml/FeedbackEngine.kt:17`). | A grep found no UI or session reads of the four fields. | **Decision: hide the four toggles until they work; do not wire; state reads untouched.** |
+| F-19 | Many screens, Messages | 14 headers using `padding(24.dp)` with no inset handling; `patient/MessagesScreen.kt:182-189` | With `enableEdgeToEdge` and targetSdk 35, headers lack `statusBarsPadding` and the Messages input lacks `imePadding`, so the keyboard likely covers it. | Likely, not confirmed. | Handle insets in `ScreenHeader` and the chat input. **Verify on a device.** |
+| F-20 | Summary, Notifications | `session/SessionSummaryScreen.kt:107`, `patient/NotificationsScreen.kt:111-133` | Summary says "Session complete" and never shows a save error. Notifications shows "No notifications" even when loading failed. | `NotificationsViewModel.kt:16,43` has an error the screen ignores. | Render the existing error state with a retry (UI only). |
+| F-21 | Profile, Settings | `patient/ProfileScreen.kt:164,170,237`, `:266`, `patient/SettingsScreen.kt:178` | Fabricated fallbacks ("patient@stream.app"); app version hard-coded "1.0.0" while `versionName` is "1.0". Breaks the no-static-data rule. | See file:line. | Show nothing or "—"; use `BuildConfig.VERSION_NAME`. |
+| F-22 | Settings, Help | `patient/SettingsScreen.kt:188-193`, `patient/HelpScreen.kt:140-157` | "Data & Privacy: View Policy" is not tappable. Email Support and Tutorial Videos are disabled "Coming soon" dead ends. | Disabled cards 1.46:1 with 10sp text. | Hide from the patient UI until they work. |
+| F-23 | Home | `patient/PatientHomeScreen.kt:256-262` | One-tap Sign Out next to the bell, no confirmation. | 8dp from Notifications. | **Approved:** confirm dialog reusing the Profile pattern. |
+| F-24 | Session | `screens/ExerciseSessionScreen.kt:345`, `:520` | Back and Finish leave/end the session with no confirmation. | 1 tap. | **Approved:** confirm dialogs. |
+| F-25 | Home, Detail | `patient/PatientHomeScreen.kt:152-161`, `session/ExerciseDetailScreen.kt:285` | Two competing "Start" CTAs on Home; Detail's "Start Session" is after about 9 stacked cards. | Primary action off-screen. | Continue to the top of Home; pin Start Session to the bottom of Detail. |
+| F-26 | Navigation | `screens/AppNavigation.kt:329` | Messages is 3 taps deep (Home, Profile, Help, Message Therapist). Tab bar exists only on Home. | 3 taps. | **Approved (minimal):** Messages/Help entry on Home; no tab-bar redesign yet. |
+| F-27 | Predicted at fontScale 1.3 / 2.0 | Fixed `height(52/56.dp)`: `ExerciseSessionScreen.kt:508,523`, `LoginScreen.kt:172`, `RegisterScreen.kt:530`, `CaregiverModeScreen.kt:227`, `ProfileScreen.kt:312`, `OnboardingScreen.kt:111,140`; 3-up stat rows; Home header row `PatientHomeScreen.kt:220-263` | Fixed-height buttons clip wrapped/Filipino labels; 3-up stat rows with 12sp labels break words; the Home header row overflows; the 120dp bar chart loses its bars. | Predicted from code, not rendered. | `heightIn(min=...)`; stack stat rows at large font scale; verify with previews at 1.0/1.3/2.0. |
+| F-28 | Visible button size | `patient/PatientHomeScreen.kt:613`, `patient/ExercisesScreen.kt:284`, `session/ExerciseDetailScreen.kt:285`, `session/SessionSummaryScreen.kt:150-178`, `screens/ExerciseSessionScreen.kt:150` | Primary buttons are the 40dp default (touch target 48dp). Summary has two filled primaries competing. | 24 `Button(` uses, most without a height. | Shared `StreamButton` at 56dp with primary/secondary/destructive variants. Summary: Next (primary), "Back to Home" (secondary), "Try again" (tertiary). |
+| F-29 | Disabled states | `patient/CaregiverModeScreen.kt:229-248`, `patient/HelpScreen.kt:262` | Disabled Start button carries its own explanation (2.08:1); disabled cards at 0.45 alpha. | 1.46-2.08:1. | Visible instruction line above the button; legible disabled style. |
+| F-30 | Caregiver, Settings, Role cards | `patient/CaregiverModeScreen.kt:294-301`, `patient/SettingsScreen.kt:266-275` | Only the small checkbox/switch is tappable, not the row. | Control only. | Whole row `toggleable` (with F-12). |
+
+### P2: consistency
+
+| ID | Screen | File:line | Issue | Evidence | Proposed fix |
+|---|---|---|---|---|---|
+| F-31 | Global | `theme/Typography.kt:8-89` | DM Sans is not wired in (no `FontFamily`, no `res/font`); the app renders in Roboto. | 0 font files. | Bundle DM Sans (OFL) in `res/font` (approved). |
+| F-32 | Theme | `theme/Theme.kt:7-18`, `theme/Typography.kt` | Only 8 of about 30 Material colour roles mapped, so defaults leak. Typography omits `labelMedium`, `titleSmall`, `displayMedium`, used at `HelpScreen.kt:170`, `ExerciseDetailScreen.kt:343`, `NotificationsScreen.kt:92,203`, `CaregiverModeScreen.kt:145,246`, `ExerciseSessionScreen.kt:571`. | See file:line. | Complete the colour scheme and type scale. |
+| F-33 | Components | `components/` has 2 files | Copies instead of shared components: gradient header x16 files, scrim back button x17, stat card x8 variants, score-colour mapper x2 (different colours), hand-built error cards x14 vs `InlineMessageCard` used 5x, section label x6, icon-circle row x about 12. | See counts. | Extract `ScreenHeader`, `StreamButton`, `StatCard`, `StatusChip`, `InlineMessage`, `SectionLabel`, `ToggleRow`. |
+| F-34 | Hard-coded colours | `components/PoseOverlayCanvas.kt:49,52`, `auth/ForgotPasswordScreen.kt:49`, `auth/RegisterScreen.kt:98,115`, `auth/RoleSelectorScreen.kt:56,165`, `onboarding/OnboardingScreen.kt:41,48,55`, `EmailVerification:113`, therapist screens | 18 `Color(0x...)`/`Color.Gray` outside `Color.kt`. Purple accents (`#8B5CF6`) differ from the spec (`#9333EA`). | 18 instances. | Map each to a token (Onboarding is out of scope for now). |
+| F-35 | Spacing and shape | whole `ui/` | No spacing or shape tokens. | Of 684 dp literals: 336 multiples of 8, 247 multiples of 4 only (12/20/28/36/44), 59 off-grid (6x19, 18x14, 14x13, 10x6, 22x4, 3x2, 5x1). Radii: 20 (33), 16 (22), 12 (19), **14 (8, off-spec)**, **24 (2, off-spec)**. Card padding mixed 12/16/20/24. | `Spacing`/`Shapes` tokens (B5); remove only the 59 off-scale values. |
+| F-36 | Copy consistency | `Session.kt:70`, `ProgressScreen.kt:254`, `HelpScreen.kt:61` | Lowest score is "Needs Work", "Try Again" and "Keep Trying" in three places. "Start" / "Open Details" / "Start Session"; "Finish" means stop in Session and go Home in Summary; "Score" means reps / target. | See file:line. | One vocabulary in the copy pass. |
+| F-37 | Exercises, inputs | `patient/ExercisesScreen.kt:87`, `auth/LoginScreen.kt:101-144` | Exercises uses a Material TopAppBar while others use gradient headers. Text fields use Material outlined defaults while the spec uses filled 48px fields. No IME actions. | 1 screen; 4 forms. | Shared field and header. |
+| F-38 | Onboarding | `screens/AppNavigation.kt:47,81` | Fully built but never navigated to; off-token gradients, jargon, 38/32 title line height. | Unreachable. | **Left untouched for now (decision).** |
+| F-39 | Therapist screens | `therapist/*` | Out of the patient scope; 8 stray hex values, four 10sp labels, small sizes. | | Revisit after the shared components land. |
+
+### P3: polish
+
+| ID | Screen | File:line | Issue | Evidence | Proposed fix |
+|---|---|---|---|---|---|
+| F-40 | Home | `patient/PatientHomeScreen.kt:209` | "Good morning," shown at all hours. | Static string. | Time-aware or neutral greeting (FIL too). |
+| F-41 | Splash, loading | `screens/AppNavigation.kt:76`, `res/values/colors.xml`, `res/values/themes.xml` | Splash is a bare spinner with no brand or label; template purple/teal colours remain; spinners elsewhere have no text. | | Branded splash and "Loading..." text. |
+| F-42 | Empty states | `patient/ExercisesScreen.kt:155`, `patient/NotificationsScreen.kt:126`, `patient/ProgressScreen.kt:295` | No "why" and no next step. | | Friendly copy plus a CTA. |
+| F-43 | Home, Exercises, Progress | | Pull-to-refresh is the only manual refresh (auto-refresh on resume mitigates). | | A visible Retry in error cards. |
+| F-44 | Tooling | `app/build.gradle.kts` | Zero `@Preview`, no screenshot-test library. | 0 previews. | **B0:** `@Preview` fixtures at three font scales added (debug source set). Paparazzi incompatible, see section 5. |
+
+## 5. B0 tooling findings
+
+**Baseline (before any UI change), on `V1` at `57b916e`:** `testDebugUnitTest` 124 tests, 0 failures, 0 skipped (forced rerun, no cache) · `assembleDebug` OK · `assembleRelease` OK (R8 on).
+
+**Preview infrastructure added** (debug source set only, nothing ships in release): `app/src/debug/java/com/tech/stream/ui/preview/`
+- `FontScalePreviews.kt`: multi-preview annotation (1.0x, 1.3x, 2.0x, 360dp wide).
+- `BaselineSamples.kt`: 14 fixture groups rendering the existing stateless composables with the app theme (emergency notice, Home header/stats/empty/error, bottom nav, session-history score chips, legend, Help quick cards and FAQ row, Caregiver checklist rows, Settings toggle rows, chat bubbles, notification cards). The fixture data is preview-only and unreachable from shipped screens.
+- `BaselinePreviews.kt`: one `@FontScalePreviews` per group, which gives 42 previews in Android Studio.
+
+**Paparazzi: not usable here without changing AGP, Gradle or Kotlin.** The project's real versions are AGP 8.7.3, Kotlin 2.1.0, Gradle 9.3.1. Wiring the plugin from the root `build.gradle.kts` and running `recordPaparazziDebug` gave:
+
+| Paparazzi | Result |
+|---|---|
+| 1.3.5 | Renders, but `testDebugUnitTest` fails in its report step: `TestResultsProvider.hasOutput(long, Destination)` no longer exists in Gradle 9 internals. |
+| 2.0.0-alpha01 | Same Gradle 9 failure after rendering and recording PNGs. Any `testDebugUnitTest` run would also go red, so it cannot be left applied. |
+| 2.0.0-alpha02 | Fails at AGP/sdklib: `AndroidVersion.compareTo(int, String)` missing (needs about AGP 8.10). |
+| 2.0.0-alpha04, alpha05 | Break application of the Android Gradle plugin itself: `GradleVersion.parse` missing (needs AGP 8.13+/9). |
+
+Fallback taken, as agreed: `@Preview` only. All Paparazzi wiring, tests and recorded images were removed again.
+
+**Consequence for verification:** there is no device and no emulator system image on this machine (`adb devices` is empty, SDK has no `system-images`), and no headless renderer. Per-batch visual checks at fontScale 1.0/1.3/2.0 therefore happen in Android Studio's preview pane (or on a phone), not in CI. Each batch report lists exactly what to look at.
+
+Options if automated screenshots are wanted later (not done, needs approval): Roborazzi (Robolectric-based, no Gradle internals), or a Gradle/AGP upgrade (out of scope).
+
+## 6. Batch plan (revised with approvals)
+
+Each batch ends with `assembleDebug`, unit tests, a list of previews to check at fontScale 1.0/1.3/2.0, one path-limited commit, then a stop for approval.
+
+| Batch | Scope | Findings |
+|---|---|---|
+| **B0** | Baseline, `@Preview` fixtures, this audit | F-44 |
+| **B1** | Emergency and help (P0): notice component (`#0A79AD`, headline, tap-to-dial 911 via `ACTION_DIAL`, **PENDING CLINICIAN REVIEW** TODO), Help reordered, Caregiver and Messages banners, Session strip, minimal Home Help/Messages entry. First `strings.xml` + `values-fil` entries. | F-01, 02, 03, 26 |
+| **B2** | Dead ends: Session, Detail, camera-denied (with "Open Settings"). | F-04 |
+| **B3** | Colour tokens: `PrimaryBlueSolid`, `TextSecondary`, success fill, status pairs, full Material colour mapping, replaces B1's direct `#0A79AD`. New JVM test asserts every text/background pair is at least 4.5:1. | F-05, 06, 07, 32 |
+| **B4** | Type scale (16sp floor, 1.5 line height, no 10sp, missing styles) + DM Sans in `res/font`. | F-13, 14, 31 |
+| **B5** | Shared components + `Spacing`/`Shapes` tokens (spec scale, remove 59 off-scale values). | F-08, 12, 28, 30, 33, 35 |
+| **B6** | Session screen: overlay contrast, form-status pill, large live-region rep counter, jargon, Back/Finish confirm dialogs. | F-09, 10, 16, 24 |
+| **B7** | Home, Exercises, Detail, Summary: components, primary-action order, copy, strings + FIL, Home Sign Out confirm. | F-16, 17, 20, 23, 25 |
+| **B8** | Progress, Notifications, Messages, Conversation (insets, bubbles, chart description). | F-17, 19, 20 |
+| **B9** | Profile, Settings (hide the 4 toggles), Help, Caregiver (fallback data, dead rows, toggle rows). | F-18, 21, 22, 29, 30 |
+| **B10** | Auth styling, splash. Onboarding untouched. | F-11, 34, 37, 41 |
+| **B11** | P3 polish. | F-40, 42, 43 |
+
+Standing rules: style only (no ViewModel, Supabase, state or navigation changes beyond the approved items above); no therapist phone number anywhere; every new string in `strings.xml` plus a Filipino translation, listed in the batch report for review.
