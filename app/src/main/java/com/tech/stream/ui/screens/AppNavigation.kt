@@ -188,6 +188,8 @@ fun AppNavigation(
                 },
                 onNotificationsScreen = { navController.navigate(NavRoutes.NOTIFICATIONS) },
                 onCaregiverModeScreen = { navController.navigate(NavRoutes.CAREGIVER_MODE) },
+                onHelpScreen = { navController.navigate(NavRoutes.HELP) },
+                onMessagesScreen = { navController.navigate(NavRoutes.CONVERSATION) },
                 patientViewModel = patientViewModel
             )
         }

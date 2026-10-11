@@ -1,3 +1,22 @@
 <resources>
-    <string name="app_name">STREAM</string>
+    <string name="app_name" translatable="false">STREAM</string>
+
+    <!--
+        TODO(PENDING CLINICIAN REVIEW): every emergency_* string below, in BOTH languages
+        (here and in values-fil/strings.xml), must be signed off by a clinician and a native
+        Filipino speaker before any release. Do not ship to patients unreviewed.
+        The emergency card always shows English AND Filipino at the same time, whatever the
+        phone's language is (see EmergencyNoticeCard.kt).
+    -->
+    <string name="emergency_title">Emergency? Call 911</string>
+    <string name="emergency_call_911">Call 911</string>
+    <string name="emergency_body">STREAM is a rehabilitation support tool and is not a substitute for in-person medical care. If you are experiencing a medical emergency, call your local emergency number immediately. For urgent concerns about pain or your condition, contact your therapist or doctor directly.</string>
+    <string name="emergency_compact_pain">Stop if you feel pain or dizziness.</string>
+    <string name="emergency_compact_urgent">Urgent or an emergency? Don\'t wait for a reply. Call 911.</string>
+    <string name="emergency_dialer_unavailable">Couldn\'t open the phone app. Dial 911 on your phone.</string>
+
+    <string name="home_help_title">Help &amp; emergency</string>
+    <string name="home_help_subtitle">Emergency number and answers to common questions</string>
+    <string name="home_messages_title">Message your therapist</string>
+    <string name="home_messages_subtitle">Ask a question or say how you feel</string>
 </resources>

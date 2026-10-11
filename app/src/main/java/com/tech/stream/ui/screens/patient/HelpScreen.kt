@@ -122,6 +122,11 @@ fun HelpScreen(
 
         Spacer(Modifier.height(16.dp))
 
+        // ── Emergency Notice (first thing on the screen, not buried below the FAQs) ──
+        EmergencyNoticeCard(modifier = Modifier.padding(horizontal = 16.dp))
+
+        Spacer(Modifier.height(16.dp))
+
         // ── Quick Help Cards ───────────────────────────────────
         Row(
             modifier = Modifier
@@ -191,11 +196,6 @@ fun HelpScreen(
                 }
             }
         }
-
-        Spacer(Modifier.height(16.dp))
-
-        // ── Emergency Notice ───────────────────────────────────
-        EmergencyNoticeCard(modifier = Modifier.padding(horizontal = 16.dp))
 
         Spacer(Modifier.height(32.dp))
     }

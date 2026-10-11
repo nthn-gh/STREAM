@@ -134,6 +134,15 @@ fun CaregiverModeScreen(
 
         Spacer(Modifier.height(16.dp))
 
+        // ── Emergency: what to do if the patient has pain or dizziness (checklist item 4) ──
+        EmergencyNoticeCard(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            compact = true,
+            compactMessage = EmergencyCompactMessage.PAIN
+        )
+
+        Spacer(Modifier.height(16.dp))
+
         // ── Safety Checklist ───────────────────────────────────
         Column(
             modifier = Modifier

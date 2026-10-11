@@ -17,6 +17,12 @@ import androidx.compose.runtime.Composable
 @FontScalePreviews @Composable fun PreviewCaregiverChecklistRows() = Show("caregiver_checklist_rows")
 @FontScalePreviews @Composable fun PreviewSettingsToggleRows() = Show("settings_toggle_rows")
 @FontScalePreviews @Composable fun PreviewMessageBubbles() = Show("message_bubbles")
+@FontScalePreviews @Composable fun PreviewEmergencyNoticeCompact() = Show("emergency_notice_compact")
+@FontScalePreviews @Composable fun PreviewEmergencyNoticeCompactUrgent() = Show("emergency_notice_compact_urgent")
+@FontScalePreviews @Composable fun PreviewSessionEmergencyStrip() = Show("session_emergency_strip_on_dark_panel")
+@FontScalePreviews @Composable fun PreviewHomeHelpEntries() = Show("home_help_entries")
+@FontScalePreviews @Composable fun PreviewHelpScreenTop() = Show("help_screen_top")
+@FontScalePreviews @Composable fun PreviewCaregiverScreenTop() = Show("caregiver_screen_top")
 @FontScalePreviews @Composable fun PreviewNotificationCards() = Show("notification_cards")
 
 @Composable

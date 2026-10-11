@@ -200,3 +200,13 @@ Standing rules: style only (no ViewModel, Supabase, state or navigation changes 
 ## 7. Follow-ups (no code change now)
 
 - **Build tooling:** `libs.versions.toml` declares AGP 9.1.0 / Kotlin 2.1.10, but the build resolves AGP 8.7.3 / Kotlin 2.1.0 / Gradle 9.3.1. Reconcile in a dedicated build-tooling batch. (This mismatch is also what blocks Paparazzi, see section 5.)
+
+## 8. Batch log
+
+### B1: emergency and help (F-01, F-02, F-03, F-26)
+- `EmergencyNoticeCard` redesigned: bilingual (EN and FIL always shown together, whatever the phone language) headline "Emergency? Call 911", a **Call 911** button that opens the dialer with `tel:911` via `ACTION_DIAL` (never `ACTION_CALL`; the app requests no `CALL_PHONE`), then the existing EN/FIL paragraphs at 16/24. A `compact` variant (short sentence + button) is used where space is tight. The button uses `#0A79AD` directly; `TODO(B3)` swaps in the token.
+- Placed on: Help (now the first thing under the header), Caregiver Mode (above the checklist), Messages (above the thread), the exercise-session control panel (top of the panel, away from Pause/Finish), and the existing "therapist unreachable" states.
+- Home: two minimal entry cards, "Message your therapist" and "Help & emergency" (new `onHelpScreen` / `onMessagesScreen` callbacks, wired in `AppNavigation`). The Caregiver card now shares the same layout, with a darker subtitle colour.
+- Strings: first entries in `values/strings.xml` and `values-fil/strings.xml`. **Every `emergency_*` string is marked `TODO(PENDING CLINICIAN REVIEW)`** in both languages and in the code.
+- Guards added: `EmergencyDialGuardTest` (no `ACTION_CALL` / `CALL_PHONE` anywhere in `src/main`; the card must use `ACTION_DIAL`), `StringsParityTest` (every translatable English string needs a Filipino one, same placeholders), `EmergencyNoticeCardTest` (both languages shown even on a Filipino phone, compact variant, tapping Call 911 starts `ACTION_DIAL tel:911`).
+- Still needs a device: the session screen panel height with the notice at large font sizes, the real dialer hand-off, TalkBack, and the Home entries on a real data load.

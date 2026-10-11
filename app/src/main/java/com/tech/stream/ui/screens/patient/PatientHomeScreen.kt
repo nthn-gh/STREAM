@@ -9,6 +9,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Assignment
+import androidx.compose.material.icons.automirrored.filled.Help
+import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.*
@@ -28,11 +30,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.data.model.AssignedExercise
+import com.tech.stream.R
 import com.tech.stream.data.model.SessionHistoryItem
 import com.tech.stream.ui.components.RefreshOnResume
 import com.tech.stream.ui.theme.*
@@ -50,6 +55,8 @@ fun PatientHomeScreen(
     onSignOut: () -> Unit,
     onNotificationsScreen: () -> Unit = {},
     onCaregiverModeScreen: () -> Unit = {},
+    onHelpScreen: () -> Unit = {},
+    onMessagesScreen: () -> Unit = {},
     patientViewModel: PatientViewModel = viewModel()
 ) {
     val scrollState = rememberScrollState()
@@ -158,6 +165,7 @@ fun PatientHomeScreen(
                 nextExercise = nextExercise,
                 onStartExercise = onStartExercise
             )
+            HelpEntryCards(onHelp = onHelpScreen, onMessages = onMessagesScreen)
             RecentActivityCard(recentSessions = patientState.recentSessions)
             CaregiverModeEntryCard(onClick = onCaregiverModeScreen)
             Spacer(modifier = Modifier.height(24.dp))
@@ -695,11 +703,56 @@ fun RecentActivityCard(recentSessions: List<SessionHistoryItem>) {
 
 @Composable
 fun CaregiverModeEntryCard(onClick: () -> Unit) {
+    HomeEntryCard(
+        icon = Icons.Default.SupervisedUserCircle,
+        iconColor = Purple500,
+        iconBackground = Purple100,
+        title = "Caregiver mode",
+        subtitle = "Supervise today's session together",
+        onClick = onClick
+    )
+}
+
+/** Help and Messaging shortcuts on Home, so neither is buried behind Profile -> Help. */
+@Composable
+fun HelpEntryCards(onHelp: () -> Unit, onMessages: () -> Unit) {
+    Column(
+        modifier = Modifier.padding(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        HomeEntryCard(
+            icon = Icons.AutoMirrored.Filled.Message,
+            iconColor = PrimaryBlue,
+            iconBackground = Blue50,
+            title = stringResource(R.string.home_messages_title),
+            subtitle = stringResource(R.string.home_messages_subtitle),
+            onClick = onMessages
+        )
+        HomeEntryCard(
+            icon = Icons.AutoMirrored.Filled.Help,
+            iconColor = ErrorRedText,
+            iconBackground = ErrorRedLight,
+            title = stringResource(R.string.home_help_title),
+            subtitle = stringResource(R.string.home_help_subtitle),
+            onClick = onHelp
+        )
+    }
+}
+
+@Composable
+private fun HomeEntryCard(
+    icon: ImageVector,
+    iconColor: Color,
+    iconBackground: Color,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .clickable(onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
@@ -713,27 +766,27 @@ fun CaregiverModeEntryCard(onClick: () -> Unit) {
                 modifier = Modifier
                     .size(44.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Purple100),
+                    .background(iconBackground),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    Icons.Default.SupervisedUserCircle,
+                    icon,
                     contentDescription = null,
-                    tint = Purple500,
+                    tint = iconColor,
                     modifier = Modifier.size(22.dp)
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Caregiver mode",
+                    text = title,
                     style = MaterialTheme.typography.bodyMedium,
                     color = Slate900,
                     fontWeight = FontWeight.Medium
                 )
                 Text(
-                    text = "Supervise today's session together",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Slate400
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Slate600
                 )
             }
             Icon(

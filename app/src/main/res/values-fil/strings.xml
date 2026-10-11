@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        TODO(PENDING CLINICIAN REVIEW + NATIVE-SPEAKER REVIEW): every emergency_* string here is a
+        first draft. emergency_body is the wording that already shipped in EmergencyNoticeCard.kt,
+        moved here unchanged; the other emergency_* strings are new and written by the assistant.
+        None of them may be released until a clinician and a native Filipino speaker sign off.
+    -->
+    <string name="emergency_title">Emergency? Tumawag sa 911</string>
+    <string name="emergency_call_911">Tawagan ang 911</string>
+    <string name="emergency_body">Ang STREAM ay isang tool na sumusuporta sa rehabilitasyon at hindi kapalit ng personal na pangangalagang medikal. Kung ikaw ay nakakaranas ng medical emergency, tawagan agad ang iyong lokal na emergency number. Para sa mga agarang alalahanin tungkol sa sakit o kondisyon mo, direktang makipag-ugnayan sa iyong therapist o doktor.</string>
+    <string name="emergency_compact_pain">Huminto kung nakakaramdam ng sakit o pagkahilo.</string>
+    <string name="emergency_compact_urgent">Agarang problema o emergency? Huwag maghintay ng sagot. Tawagan ang 911.</string>
+    <string name="emergency_dialer_unavailable">Hindi mabuksan ang phone app. I-dial ang 911 sa iyong telepono.</string>
+
+    <string name="home_help_title">Tulong at emergency</string>
+    <string name="home_help_subtitle">Numero para sa emergency at mga sagot sa karaniwang tanong</string>
+    <string name="home_messages_title">Magpadala ng mensahe sa iyong therapist</string>
+    <string name="home_messages_subtitle">Magtanong o sabihin kung ano ang nararamdaman mo</string>
+</resources>

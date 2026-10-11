@@ -71,6 +71,8 @@ import com.tech.stream.ml.PoseLandmarkerHelper
 import com.tech.stream.ml.RepCounter
 import com.tech.stream.ml.toProcessedLiveFrame
 import com.tech.stream.ui.components.PoseOverlayCanvas
+import com.tech.stream.ui.screens.patient.EmergencyCompactMessage
+import com.tech.stream.ui.screens.patient.EmergencyNoticeCard
 import com.tech.stream.ui.theme.Black
 import com.tech.stream.ui.theme.ErrorRedDark
 import com.tech.stream.ui.theme.PrimaryBlue
@@ -451,6 +453,10 @@ private fun ExerciseSessionContent(
             colors = CardDefaults.cardColors(containerColor = Slate900)
         ) {
             Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                // Always visible while exercising: stop if it hurts, and a one-tap way to the dialer.
+                // At the top of the panel, away from Pause/Finish, so it is not hit by accident.
+                EmergencyNoticeCard(compact = true, compactMessage = EmergencyCompactMessage.PAIN)
+
                 if (uiState.isStarting || uiState.isPersisting) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),

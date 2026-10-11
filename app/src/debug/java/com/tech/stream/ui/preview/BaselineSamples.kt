@@ -3,7 +3,9 @@ package com.tech.stream.ui.preview
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -12,6 +14,8 @@ import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Chair
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -19,11 +23,15 @@ import com.tech.stream.data.model.Message
 import com.tech.stream.data.model.Notification
 import com.tech.stream.data.model.SessionHistoryItem
 import com.tech.stream.ui.screens.patient.BottomNavBar
+import com.tech.stream.ui.screens.patient.CaregiverModeScreen
+import com.tech.stream.ui.screens.patient.EmergencyCompactMessage
 import com.tech.stream.ui.screens.patient.EmergencyNoticeCard
 import com.tech.stream.ui.screens.patient.EmptyPlanState
 import com.tech.stream.ui.screens.patient.FaqItem
 import com.tech.stream.ui.screens.patient.FaqRow
 import com.tech.stream.ui.screens.patient.HeaderSection
+import com.tech.stream.ui.screens.patient.HelpEntryCards
+import com.tech.stream.ui.screens.patient.HelpScreen
 import com.tech.stream.ui.screens.patient.InlineMessageCard
 import com.tech.stream.ui.screens.patient.LegendItem
 import com.tech.stream.ui.screens.patient.MessageBubble
@@ -40,9 +48,11 @@ import com.tech.stream.ui.theme.ErrorRedLight
 import com.tech.stream.ui.theme.ErrorRedText
 import com.tech.stream.ui.theme.PrimaryBlue
 import com.tech.stream.ui.theme.Slate50
+import com.tech.stream.ui.theme.Slate900
 import com.tech.stream.ui.theme.SuccessGreen
 import com.tech.stream.ui.theme.SuccessGreenLight
 import com.tech.stream.ui.theme.StreamTheme
+import com.tech.stream.ui.theme.White
 import com.tech.stream.ui.theme.WarningOrange
 import com.tech.stream.ui.theme.WarningOrangeLight
 
@@ -180,6 +190,43 @@ object BaselineSamples {
                     isFromCurrentUser = true
                 )
             }
+        },
+        // ── B1 additions: emergency notice variants and the Home help entries ──
+        Sample("emergency_notice_compact") {
+            EmergencyNoticeCard(
+                modifier = Modifier.padding(16.dp),
+                compact = true,
+                compactMessage = EmergencyCompactMessage.PAIN
+            )
+        },
+        Sample("emergency_notice_compact_urgent") {
+            EmergencyNoticeCard(
+                modifier = Modifier.padding(16.dp),
+                compact = true,
+                compactMessage = EmergencyCompactMessage.URGENT
+            )
+        },
+        Sample("session_emergency_strip_on_dark_panel") {
+            // The exercise-session control panel is Slate900; the strip sits at its top.
+            Column(
+                modifier = Modifier.background(Slate900).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                EmergencyNoticeCard(compact = true, compactMessage = EmergencyCompactMessage.PAIN)
+                Text("4 / 10 reps", color = White, style = MaterialTheme.typography.headlineMedium)
+            }
+        },
+        Sample("home_help_entries") {
+            Column(modifier = Modifier.padding(top = 16.dp)) {
+                HelpEntryCards(onHelp = {}, onMessages = {})
+            }
+        },
+        // Whole stateless screens (top of each screen only; the box clips the scroll).
+        Sample("help_screen_top") {
+            Box(Modifier.height(1400.dp)) { HelpScreen(onNavigateBack = {}, onMessageTherapist = {}) }
+        },
+        Sample("caregiver_screen_top") {
+            Box(Modifier.height(1400.dp)) { CaregiverModeScreen(onNavigateBack = {}, onStartSupervised = {}) }
         },
         Sample("notification_cards") {
             Column(

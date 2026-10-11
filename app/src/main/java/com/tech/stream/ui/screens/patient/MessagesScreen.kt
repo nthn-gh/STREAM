@@ -81,6 +81,13 @@ fun MessagesScreen(
             onNavigateBack = onNavigateBack
         )
 
+        // ── Emergency: messages are not answered instantly, so say so up front ──
+        EmergencyNoticeCard(
+            modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp),
+            compact = true,
+            compactMessage = EmergencyCompactMessage.URGENT
+        )
+
         // ── Messages ───────────────────────────────────────────
         LazyColumn(                                  // ✅ fixed — properly closed below
             state = listState,
