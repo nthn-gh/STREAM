@@ -56,7 +56,7 @@ class EmergencyNoticeCardTest {
             StreamTheme { EmergencyNoticeCard(compact = true, compactMessage = EmergencyCompactMessage.PAIN) }
         }
         rule.onNodeWithText("Stop if you feel pain or dizziness.").assertIsDisplayed()
-        rule.onNodeWithText("Huminto kung nakakaramdam ng sakit o pagkahilo.").assertIsDisplayed()
+        rule.onNodeWithText("Huminto kung may nararamdamang pananakit o pagkahilo.").assertIsDisplayed()
         rule.onNodeWithText("Call 911").assertIsDisplayed()
         // The long paragraphs belong to the full card only.
         rule.onNodeWithText("STREAM is a rehabilitation support tool", substring = true).assertDoesNotExist()
