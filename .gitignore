@@ -27,3 +27,8 @@ google-services.json
 
 # MacOS junk (extra safety)
 **/.DS_Store
+
+# Local tooling (per-machine)
+.gradle-user/
+.kotlin/
+.idea/inspectionProfiles/
