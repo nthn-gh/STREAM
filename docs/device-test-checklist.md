@@ -1,0 +1,186 @@
+# Device test checklist
+
+Things the unit tests and renders cannot prove. There is no emulator image on the dev machine, so
+these need a real phone. **Updated in every batch**; each item says which batch added it.
+Mark each one `[x] pass` or `[!] fail` and write what you saw next to it.
+
+## Setup
+
+| Need | How |
+|---|---|
+| Debug build on the phone | USB debugging on, then `./gradlew installDebug` from `STREAM/` |
+| Release build (R8) | `assembleRelease` makes an **unsigned** APK. Sign it with your own test keystore (for example `apksigner sign`) before installing. The debug build is not enough for GEN-4. |
+| Patient test account | Has at least 2 assigned exercises and a linked therapist (live Supabase). Also keep one patient with **no** linked therapist (for CONV-1). |
+| Font size 1.3 / 2.0 | `adb shell settings put system font_scale 1.3` (or `2.0`). Reset with `1.0`. Or: Settings → Accessibility → Display size and text → Font size. |
+| Filipino phone | Settings → System → Languages → add Filipino. Switch back to English afterwards. |
+| Reset the camera permission | Uninstall and reinstall (guaranteed). Or `adb shell pm clear com.tech.stream` (also signs you out). |
+| Navigation style | Settings → System → Navigation mode: test both **gesture** and **3-button**. |
+
+---
+
+## Exercise Session (live camera)
+
+### SES-1 Emergency strip and Call 911 hand-off (B1)
+1. Sign in as the patient. Home → pick an exercise → **Start Session**. Allow the camera.
+2. Look at the dark panel under the camera.
+3. Tap **Call 911**.
+4. Press Back to return to STREAM.
+
+**Expected:** the panel shows the red strip ("Stop if you feel pain or dizziness." and the Filipino line) and a blue **Call 911 / Tawagan ang 911** button. Tapping it opens the phone's **dialer with 911 typed in, and does not start calling**. Back returns to the session. Note whether the timer and tracking kept running while the dialer was open: ______
+
+### SES-2 Panel layout at large font sizes (B2 measured it; B3a fixed it)
+For each of font 1.0, 1.3 and 2.0:
+1. Start a session.
+2. Look at the camera area and the panel.
+3. Turn on airplane mode, tap **Finish** (this forces the "can't save" error), look again, then turn airplane mode off.
+
+**Expected (after B3a):** **Pause** and **Finish** are always fully visible at the bottom, never cut off. The camera preview takes at least 40% of the screen height. The "Saving session..." and error messages appear **over the camera** (dark box, white text), not in the panel. At font 1.3 and 2.0 the emergency strip shows **one sentence plus the Call 911 button**, never hidden. If there is more panel content than fits, the area above the buttons scrolls.
+Record the camera height you see at 2.0 (roughly what fraction of the screen): ______
+
+### SES-3 System navigation bar (B2, B3a)
+1. With **gesture** navigation, then **3-button** navigation, start a session.
+
+**Expected:** the bottom of the panel (Pause and Finish) is not covered by the navigation bar or gesture handle, and nothing important is under the status bar at the top.
+
+### SES-4 "No active session" screen (B2)
+1. Start a session, then press the Home button (app in the background).
+2. `adb shell am kill com.tech.stream`.
+3. Reopen STREAM from the recents list.
+
+**Expected:** either you land on the sign-in/Home flow normally, **or** (if the app restores the session screen) you see "No exercise in progress" with a **Go back** button that works. There must be no screen without a button. If you can't reach this state, write "not reachable".
+
+### SES-5 TalkBack (B1)
+1. Turn on TalkBack. In a session, swipe to the red strip and the call button.
+
+**Expected:** the strip text is read in both languages; the button reads "Call 911 Tawagan ang 911" as a button; double-tap opens the dialer.
+
+---
+
+## Camera permission screens (B2)
+
+### CAM-1 First visit
+1. Fresh install (see Setup). Sign in, **Start Session**.
+
+**Expected:** "Allow the camera to exercise", the explanation, an **Allow camera** button and **Go back**. Tapping Allow shows the system dialog; choosing Allow opens the live camera.
+
+### CAM-2 Denied once
+1. Reset the permission. At the system dialog choose **Don't allow**.
+
+**Expected:** you stay on "Allow the camera to exercise" (still with both buttons). Allow camera shows the dialog again.
+
+### CAM-3 Denied twice (blocked)
+1. After CAM-2, tap **Allow camera** again and choose **Don't allow** (or "Don't ask again").
+
+**Expected:** the screen changes to "The camera is turned off for STREAM" with four numbered steps, an **Open settings** button and **Go back**. Nothing else is needed to get out.
+
+### CAM-4 Open settings and come back
+1. From CAM-3 tap **Open settings**.
+2. Follow the steps shown: find Permissions, tap Camera, choose the option that allows the camera while using the app.
+3. Press Back until you are in STREAM.
+
+**Expected:** STREAM's **app info page** opens. After allowing the camera and returning, STREAM shows the **live camera** (not the blocked screen) without restarting the app.
+
+### CAM-5 Old refusal, fresh visit
+1. Deny the camera twice in a previous run, close the app completely, reopen it, go to Start Session.
+2. Tap **Allow camera**.
+
+**Expected:** no system dialog appears (the phone won't show it), and the screen switches to the blocked "turned off" screen with **Open settings**.
+
+### CAM-6 Wording on your phone brand (B2)
+1. On your phone's brand (Samsung, Xiaomi, Oppo, Pixel...), follow steps 2 and 3 on the blocked screen literally.
+
+**Expected:** you can complete them without guessing. Write the real menu names used on this phone: ______
+
+---
+
+## Exercise Detail (B2)
+
+### DET-1 "We can't show this exercise right now"
+1. Patient app: Home → **Start** on an exercise so its Detail screen is open.
+2. Press the Home button (app in the background).
+3. In the therapist portal, remove that exercise from this patient's plan.
+4. Reopen STREAM (it refreshes on return).
+
+**Expected:** the Detail screen is replaced by "We can't show this exercise right now" with **Try again** and **Go back**. **Try again** refreshes (it may stay on this screen because the exercise is gone, with no crash and no raw error text). **Go back** returns to the previous screen, whose list no longer has the exercise.
+
+### DET-2 Loading state has a back button (B2) — optional
+1. Turn on a slow connection, sign in fresh, open an exercise.
+
+**Expected:** while it loads you see "Loading your exercise…" and a working **Go back**. If the load is too fast to see it, write "not reachable".
+
+---
+
+## Home (B1)
+
+### HOME-1 Help and Messages entry cards
+1. Sign in as a patient with a linked therapist. Scroll Home.
+2. Tap **Message your therapist**. Go back. Tap **Help & emergency**. Go back.
+
+**Expected:** two cards sit below the Start card. Message opens the conversation. Help opens the Help screen with the red emergency card first. Back returns to Home.
+
+### HOME-2 Entry cards at large font
+1. Set font 2.0 and look at the two cards.
+
+**Expected:** titles and subtitles wrap without cutting words; the arrow on the right is still visible; each card is easy to tap.
+
+---
+
+## Help (B1)
+
+### HELP-1 Emergency card first
+1. Home → **Help & emergency**.
+
+**Expected:** under the blue header the first thing is the red card: "Emergency? Call 911" (English then Filipino), the **Call 911** button, then the two paragraphs. The FAQs are below.
+
+### HELP-2 Both languages on a Filipino phone
+1. Switch the phone to Filipino and open Help.
+
+**Expected:** the emergency card still shows **both** English and Filipino. (The rest of Help is still English for now.)
+
+---
+
+## Caregiver Mode (B1)
+
+### CG-1 Emergency notice above the checklist
+1. Home → **Caregiver mode**.
+
+**Expected:** under the purple info box there is a compact red notice (pain/dizziness sentence in both languages) with **Call 911**. Tapping it opens the dialer with 911. At font 2.0 the text sits above a full-width button.
+
+---
+
+## Messages (B1)
+
+### MSG-1 Notice and the keyboard
+1. Open Messages with a linked therapist. Tap the message box so the keyboard opens.
+
+**Expected:** a compact red notice ("Urgent or an emergency? Don't wait for a reply. Call 911." and the Filipino line) sits under the header. With the keyboard open the **message box and send button are fully visible above the keyboard**, and you can still read at least a couple of messages. Record how many message lines are visible at font 1.0 and 2.0: ______
+
+### CONV-1 Therapist unreachable
+1. Sign in as the patient **without** a linked therapist. Home → **Message your therapist**.
+
+**Expected:** "No therapist linked yet", the redesigned red emergency card with a working **Call 911**, and **Open Help**.
+
+---
+
+## Whole app
+
+### GEN-1 Phone without a dialer (B1)
+1. On a tablet or device without phone support, open Help and tap **Call 911**.
+
+**Expected:** a short message (English and Filipino): "Couldn't open the phone app. Dial 911 on your phone." No crash.
+
+### GEN-2 TalkBack on the emergency card (B1)
+1. TalkBack on, Help screen.
+
+**Expected:** the title is announced as a heading, then the button, then the paragraphs, in a sensible order.
+
+### GEN-3 Filipino phone, new text (B1, B2)
+1. Phone in Filipino. Visit Home entries, the camera permission screens, the detail "can't show" screen.
+
+**Expected:** all new text appears in Filipino and nothing is cut off at font 1.3 or 2.0. Mark any wording that sounds wrong to a native speaker: ______
+
+### GEN-4 Release build smoke test (R8, commit fb5e0fc)
+1. Install a **signed release** build. Sign in, run a full exercise session with pose tracking, tap **Finish**.
+2. Open Progress.
+
+**Expected:** login works; the camera shows the skeleton overlay and reps count; the session saves ("Session complete"); it appears in Progress. R8 problems with MediaPipe or serialization show up only at runtime, so this must be run before any release.

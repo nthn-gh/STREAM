@@ -226,3 +226,12 @@ Standing rules: style only (no ViewModel, Supabase, state or navigation changes 
 | Worst case (saving + error banner showing) | **346 dp** (43%), panel 454 | not measured | **0 dp**, the panel wants 804.7 dp, taller than the viewport, so the buttons would be clipped |
 
 No layout change was made; the decision is for B6. Render: `session_panel_in_360x800_viewport@*.png`.
+
+### B2 follow-up: camera privacy claim verified (2026-10-12)
+The camera screen says "Your video is not saved or shared." Checked against the code:
+- **CameraX binds only `Preview` and `ImageAnalysis`** (`ExerciseSessionScreen.kt`). There is no `ImageCapture`, `VideoCapture` or `MediaRecorder` anywhere.
+- **Frames stay in memory.** `LiveStreamFrameProcessor.kt` and `PoseDetectorHelper.kt` convert each frame to a `Bitmap` and hand it to MediaPipe in `LIVE_STREAM` mode; nothing keeps it. A search of `src/main` and `src/debug` finds no file write, `FileOutputStream`, `Bitmap.compress`, `MediaStore`, `cacheDir` or `filesDir` use. The manifest declares only `INTERNET` and `CAMERA` (no storage permission).
+- **No frame can be uploaded.** The Supabase dependencies are Auth, Postgrest and Realtime; there is no Storage client. Every write is a structured row.
+- **What is stored** (`SessionRepository.kt`, `ExerciseSessionViewModel.completeSession`): in `sessions` the patient id, plan and exercise ids, status, `started_at`, `completed_at` and `duration_seconds`; in `session_logs` `reps_completed`, `accuracy_score` (average), `range_of_motion` (largest angle), and `notes`, which is the last coaching sentence shown on screen (for example "Position yourself in frame"). Pose landmark coordinates are **not** stored.
+- **Debug builds only:** `StreamCal` writes timing and landmark-derived numbers to logcat. The release twin is an empty stub, so release builds log nothing.
+- **Conclusion:** the claim is true as written, so the sentence is unchanged. It does not say that results (reps, accuracy, range of motion, the note) are saved and visible to the therapist; adding that is a wording decision for the owner.

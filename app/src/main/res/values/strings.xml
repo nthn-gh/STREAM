@@ -33,8 +33,8 @@
     <string name="camera_blocked_title">The camera is turned off for STREAM</string>
     <string name="camera_blocked_message">STREAM can\'t count your reps without the camera. You can turn it on in your phone\'s settings:</string>
     <string name="camera_blocked_step_1">Tap \"Open settings\" below.</string>
-    <string name="camera_blocked_step_2">Tap \"Permissions\", then \"Camera\".</string>
-    <string name="camera_blocked_step_3">Choose \"Allow only while using the app\".</string>
+    <string name="camera_blocked_step_2">Look for \"Permissions\" (sometimes \"App permissions\"), then tap \"Camera\".</string>
+    <string name="camera_blocked_step_3">Choose the option that allows the camera while using the app.</string>
     <string name="camera_blocked_step_4">Come back to STREAM.</string>
     <string name="camera_open_settings">Open settings</string>
     <string name="camera_settings_unavailable">Couldn\'t open settings. Open your phone\'s Settings, then Apps, then STREAM.</string>

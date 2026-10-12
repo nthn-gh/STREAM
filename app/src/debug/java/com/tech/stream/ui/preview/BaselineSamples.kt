@@ -26,7 +26,6 @@ import com.tech.stream.data.model.Notification
 import com.tech.stream.data.model.SessionHistoryItem
 import com.tech.stream.ui.components.DeadEndScreen
 import com.tech.stream.ui.screens.patient.BottomNavBar
-import com.tech.stream.ui.screens.patient.CaregiverModeScreen
 import com.tech.stream.ui.screens.patient.EmergencyCompactMessage
 import com.tech.stream.ui.screens.patient.EmergencyNoticeCard
 import com.tech.stream.ui.screens.patient.EmptyPlanState
@@ -34,7 +33,6 @@ import com.tech.stream.ui.screens.patient.FaqItem
 import com.tech.stream.ui.screens.patient.FaqRow
 import com.tech.stream.ui.screens.patient.HeaderSection
 import com.tech.stream.ui.screens.patient.HelpEntryCards
-import com.tech.stream.ui.screens.patient.HelpScreen
 import com.tech.stream.ui.screens.patient.InlineMessageCard
 import com.tech.stream.ui.screens.patient.LegendItem
 import com.tech.stream.ui.screens.patient.MessageBubble
@@ -224,13 +222,6 @@ object BaselineSamples {
             Column(modifier = Modifier.padding(top = 16.dp)) {
                 HelpEntryCards(onHelp = {}, onMessages = {})
             }
-        },
-        // Whole stateless screens (top of each screen only; the box clips the scroll).
-        Sample("help_screen_top") {
-            Box(Modifier.height(1400.dp)) { HelpScreen(onNavigateBack = {}, onMessageTherapist = {}) }
-        },
-        Sample("caregiver_screen_top") {
-            Box(Modifier.height(1400.dp)) { CaregiverModeScreen(onNavigateBack = {}, onStartSupervised = {}) }
         },
         // ── B2 additions: dead-end states (whole-screen state: the buttons are the point) ──
         Sample("dead_end_session_no_active") {
