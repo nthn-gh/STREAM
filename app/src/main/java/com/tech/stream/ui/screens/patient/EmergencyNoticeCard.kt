@@ -33,7 +33,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +54,9 @@ import java.util.Locale
 private val EmergencyActionBlue = Color(0xFF0A79AD)
 
 private const val EMERGENCY_NUMBER = "911"
+
+/** From this font scale up, compact cards that opt in show their sentence once instead of twice. */
+const val LARGE_FONT_SCALE = 1.3f
 
 private val English: Locale = Locale.forLanguageTag("en")
 private val Filipino: Locale = Locale.forLanguageTag("fil")
@@ -83,12 +88,17 @@ enum class EmergencyCompactMessage(@StringRes val textRes: Int) {
  *
  * [compact] drops the long paragraphs and keeps one short sentence plus the call button, for screens
  * where space is tight.
+ *
+ * [collapseAtLargeFonts] (compact only): when the font scale is [LARGE_FONT_SCALE] or more, the
+ * sentence is shown once, in the phone's language (Filipino on a Filipino phone, English otherwise),
+ * instead of in both languages. The Call 911 button stays bilingual and is never hidden.
  */
 @Composable
 fun EmergencyNoticeCard(
     modifier: Modifier = Modifier,
     compact: Boolean = false,
-    compactMessage: EmergencyCompactMessage = EmergencyCompactMessage.PAIN
+    compactMessage: EmergencyCompactMessage = EmergencyCompactMessage.PAIN,
+    collapseAtLargeFonts: Boolean = false
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -97,7 +107,10 @@ fun EmergencyNoticeCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         if (compact) {
-            CompactContent(compactMessage)
+            CompactContent(
+                message = compactMessage,
+                collapsed = collapseAtLargeFonts && LocalDensity.current.fontScale >= LARGE_FONT_SCALE
+            )
         } else {
             FullContent()
         }
@@ -132,15 +145,41 @@ private fun FullContent() {
 }
 
 @Composable
-private fun CompactContent(message: EmergencyCompactMessage) {
+private fun CompactContent(message: EmergencyCompactMessage, collapsed: Boolean) {
     // Always stacked (text, then a full-width button). A side-by-side row gave the text only a
     // sliver of width next to the button and broke words mid-line, even at normal font size.
     Column(
         modifier = Modifier.padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        CompactText(message)
+        if (collapsed) CollapsedText(message) else CompactText(message)
         EmergencyCallButton(modifier = Modifier.fillMaxWidth(), minHeight = 48.dp)
+    }
+}
+
+/** One sentence, in the phone's language: used instead of [CompactText] at large font sizes. */
+@Composable
+private fun CollapsedText(message: EmergencyCompactMessage) {
+    val context = LocalContext.current
+    val language = LocalConfiguration.current.locales[0].language
+    val locale = if (language == "fil" || language == "tl") Filipino else English
+    val sentence = remember(message, locale, context) { context.stringIn(locale, message.textRes) }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        Icon(
+            Icons.Default.LocalHospital,
+            contentDescription = null,
+            tint = ErrorRedText,
+            modifier = Modifier.size(24.dp)
+        )
+        Text(
+            text = sentence,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = ErrorRedText
+        )
     }
 }
 

@@ -1,43 +1,85 @@
 package com.tech.stream.ui.preview
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
-import com.tech.stream.ui.screens.session.SessionControlPanel
 import com.tech.stream.ui.theme.StreamTheme
-import com.tech.stream.viewmodel.ExerciseSessionUiState
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
+import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+private const val VIEWPORT_HEIGHT_DP = 800f
+
 /**
- * Measures how many dp of a 360 x 800 dp viewport the exercise-session control panel leaves for
- * the camera, at each font scale, and how tall the panel wants to be on its own. It records, it
- * does not judge: look for CAMERA_AREA and NATURAL_PANEL in the test output. A camera area of 0
- * means the panel fills (or overflows) the whole viewport; NATURAL_PANEL then says by how much.
- * Layout decisions are made elsewhere.
+ * The exercise-session layout on a fixed 360 x 800 dp phone, in every state at font scale 1.0, 1.3
+ * and 2.0. Pass conditions:
+ *  - Pause and Finish, and their labels, are fully visible (not clipped, inside the viewport);
+ *  - the camera area is at least 40% of the viewport;
+ *  - saving / error banners are shown over the camera area, not in the panel, and any text that
+ *    does not fit there can be scrolled to (it is never cut off with no way to reach it);
+ *  - the emergency strip and its Call 911 button are visible.
+ * Each case prints a HEADROOM line (read it in the test output) for reporting.
  */
-@RunWith(RobolectricTestRunner::class)
+@RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h800dp-xxhdpi")
-class SessionPanelHeadroomTest {
+class SessionPanelHeadroomTest(
+    private val stateName: String,
+    private val fontScale: Float
+) {
+    companion object {
+        @JvmStatic
+        @ParameterizedRobolectricTestRunner.Parameters(name = "{0} @ {1}x")
+        fun parameters(): List<Array<Any>> =
+            SessionPanelFixtures.all.flatMap { (name, _) ->
+                listOf(1.0f, 1.3f, 2.0f).map { scale -> arrayOf<Any>(name, scale) }
+            }
+    }
 
     @get:Rule
     val rule = createComposeRule()
 
-    private fun measure(label: String, fontScale: Float, state: ExerciseSessionUiState) {
+    private fun SemanticsNodeInteraction.assertFullyVisible(what: String) {
+        assertIsDisplayed()
+        val clipped = getBoundsInRoot()
+        val full = getUnclippedBoundsInRoot()
+        assertEquals("$what is clipped at the top", full.top.value, clipped.top.value, 0.5f)
+        assertEquals("$what is clipped at the bottom", full.bottom.value, clipped.bottom.value, 0.5f)
+        assertTrue("$what runs off the bottom of the viewport", full.bottom.value <= VIEWPORT_HEIGHT_DP + 0.5f)
+        assertTrue("$what starts above the viewport", full.top.value >= -0.5f)
+    }
+
+    /**
+     * One-word labels ("Saving...", "Pause") must stay on one line. When the box is too narrow
+     * Compose breaks the word in the middle ("Savin" / "g..."), which in a fixed-height button
+     * showed up as a cut-off label.
+     */
+    private fun SemanticsNodeInteraction.assertOneLine(what: String) {
+        val layouts = mutableListOf<TextLayoutResult>()
+        fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        assertTrue("$what has no text layout", layouts.isNotEmpty())
+        assertEquals("$what is broken across lines", 1, layouts.first().lineCount)
+    }
+
+    @Test
+    fun layoutHolds() {
+        val state = SessionPanelFixtures.all.first { it.first == stateName }.second
         var cameraDp = 0f
         rule.setContent {
             val density = LocalDensity.current
@@ -48,58 +90,69 @@ class SessionPanelHeadroomTest {
             }
         }
         rule.waitForIdle()
-        println("CAMERA_AREA state=$label fontScale=$fontScale cameraDp=${"%.1f".format(cameraDp)} of 800")
-        assertTrue("camera area can never be negative", cameraDp >= 0f)
-    }
 
-    private fun measureNaturalPanel(label: String, fontScale: Float, state: ExerciseSessionUiState) {
-        rule.setContent {
-            val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                StreamTheme {
-                    // Unbounded height (the test window is only 800 dp tall) so the panel is measured
-                    // at the height it actually wants; the tag wraps the panel itself.
-                    Box(Modifier.wrapContentHeight(Alignment.Top, unbounded = true)) {
-                        Box(Modifier.testTag("panel")) {
-                            SessionControlPanel(uiState = state, onTogglePause = {}, onFinish = {})
-                        }
-                    }
+        val pause = rule.onNodeWithTag("session_pause")
+        val finish = rule.onNodeWithTag("session_finish")
+        pause.assertFullyVisible("Pause")
+        finish.assertFullyVisible("Finish")
+
+        // The labels inside the buttons must not be cut off either ("Saving..." became "Savin").
+        val finishLabel = if (state.isPersisting) "Saving..." else "Finish"
+        // Labels stay on one line and inside their button ("Saving..." used to become "Savin").
+        rule.onNodeWithText("Pause", useUnmergedTree = true).assertOneLine("Pause label")
+        rule.onNodeWithText(finishLabel, useUnmergedTree = true).assertOneLine("$finishLabel label")
+
+        // The emergency button is never hidden, at any font size.
+        rule.onNodeWithText("Call 911").assertIsDisplayed()
+
+        // Banners live on the camera, above the panel. If their text is taller than the room the
+        // camera area leaves, the banner area must be scrollable (not just cut off).
+        val cameraBottom = rule.onNodeWithTag("camera_area").getBoundsInRoot().bottom.value
+        var bannersScroll = false
+        val bannerTexts = listOfNotNull(
+            state.error,
+            "Saving session...".takeIf { state.isPersisting }
+        )
+        if (bannerTexts.isNotEmpty()) {
+            val container = rule.onNodeWithTag("session_banners")
+            container.assertIsDisplayed()
+            assertTrue(
+                "banner area must sit inside the camera area",
+                container.getBoundsInRoot().bottom.value <= cameraBottom + 0.5f
+            )
+            bannerTexts.forEach { text ->
+                val node = rule.onNodeWithText(text, useUnmergedTree = true)
+                node.assertIsDisplayed()
+                val clipped = node.getBoundsInRoot()
+                val full = node.getUnclippedBoundsInRoot()
+                assertEquals("start of \"$text\" is cut off", full.top.value, clipped.top.value, 0.5f)
+                if (kotlin.math.abs(full.bottom.value - clipped.bottom.value) > 0.5f) {
+                    container.assert(hasScrollAction())
+                    bannersScroll = true
                 }
             }
         }
-        rule.waitForIdle()
-        val bounds = rule.onNodeWithTag("panel").getUnclippedBoundsInRoot()
-        val heightDp = (bounds.bottom - bounds.top).value
-        println("NATURAL_PANEL state=$label fontScale=$fontScale panelDp=${"%.1f".format(heightDp)}")
+
+        // At 1.3x and up the strip shows its sentence once (English on this English phone).
+        val englishLine = rule.onNodeWithText("Stop if you feel pain or dizziness.")
+        val filipinoLine = rule.onNodeWithText("Huminto kung may nararamdamang pananakit o pagkahilo.")
+        englishLine.assertIsDisplayed()
+        rule.onNodeWithText("Call 911", useUnmergedTree = true).assertOneLine("Call 911 label")
+        if (fontScale >= 1.3f) filipinoLine.assertDoesNotExist() else filipinoLine.assertIsDisplayed()
+
+        val pauseBounds = pause.getUnclippedBoundsInRoot()
+        val finishBounds = finish.getUnclippedBoundsInRoot()
+        println(
+            "HEADROOM state=$stateName fontScale=$fontScale cameraDp=${"%.1f".format(cameraDp)} " +
+                "cameraPct=${"%.0f".format(cameraDp / VIEWPORT_HEIGHT_DP * 100)} " +
+                "panelDp=${"%.1f".format(VIEWPORT_HEIGHT_DP - cameraDp)} " +
+                "buttonsBottomDp=${"%.1f".format(maxOf(pauseBounds.bottom.value, finishBounds.bottom.value))} " +
+                "bannersNeedScroll=$bannersScroll"
+        )
+
+        assertTrue(
+            "camera area must stay at least 40% of the viewport but is ${cameraDp}dp",
+            cameraDp >= VIEWPORT_HEIGHT_DP * 0.4f - 0.5f
+        )
     }
-
-    @Test
-    fun normalState_1_0() = measure("normal", 1.0f, SessionPanelFixtures.normal)
-
-    @Test
-    fun normalState_1_3() = measure("normal", 1.3f, SessionPanelFixtures.normal)
-
-    @Test
-    fun normalState_2_0() = measure("normal", 2.0f, SessionPanelFixtures.normal)
-
-    @Test
-    fun busyWithError_1_0() = measure("busyWithError", 1.0f, SessionPanelFixtures.busyWithError)
-
-    @Test
-    fun busyWithError_2_0() = measure("busyWithError", 2.0f, SessionPanelFixtures.busyWithError)
-
-    @Test
-    fun naturalPanel_normal_1_0() = measureNaturalPanel("normal", 1.0f, SessionPanelFixtures.normal)
-
-    @Test
-    fun naturalPanel_normal_1_3() = measureNaturalPanel("normal", 1.3f, SessionPanelFixtures.normal)
-
-    @Test
-    fun naturalPanel_normal_2_0() = measureNaturalPanel("normal", 2.0f, SessionPanelFixtures.normal)
-
-    @Test
-    fun naturalPanel_busyWithError_1_0() = measureNaturalPanel("busyWithError", 1.0f, SessionPanelFixtures.busyWithError)
-
-    @Test
-    fun naturalPanel_busyWithError_2_0() = measureNaturalPanel("busyWithError", 2.0f, SessionPanelFixtures.busyWithError)
 }

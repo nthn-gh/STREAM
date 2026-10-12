@@ -28,14 +28,28 @@ Mark each one `[x] pass` or `[!] fail` and write what you saw next to it.
 
 **Expected:** the panel shows the red strip ("Stop if you feel pain or dizziness." and the Filipino line) and a blue **Call 911 / Tawagan ang 911** button. Tapping it opens the phone's **dialer with 911 typed in, and does not start calling**. Back returns to the session. Note whether the timer and tracking kept running while the dialer was open: ______
 
-### SES-2 Panel layout at large font sizes (B2 measured it; B3a fixed it)
-For each of font 1.0, 1.3 and 2.0:
-1. Start a session.
-2. Look at the camera area and the panel.
-3. Turn on airplane mode, tap **Finish** (this forces the "can't save" error), look again, then turn airplane mode off.
+### SES-2 Panel layout at each font size (B2 measured it; B3a fixed it)
+For each of font 1.0, 1.3 and 2.0 (see Setup), with a normal exercise and, if you have one, an exercise that says "Automatic rep counting isn't available":
+1. Start a session. Look at the camera area and the panel under it.
+2. Note roughly how much of the screen height the camera takes: ______
 
-**Expected (after B3a):** **Pause** and **Finish** are always fully visible at the bottom, never cut off. The camera preview takes at least 40% of the screen height. The "Saving session..." and error messages appear **over the camera** (dark box, white text), not in the panel. At font 1.3 and 2.0 the emergency strip shows **one sentence plus the Call 911 button**, never hidden. If there is more panel content than fits, the area above the buttons scrolls.
-Record the camera height you see at 2.0 (roughly what fraction of the screen): ______
+**Expected (B3a):**
+- **Pause** and **Finish** are always fully visible at the bottom, never cut off, and their words are never split across two lines ("Savin / g..."). At font 1.3 and 2.0 they are stacked: Pause above Finish, each full width.
+- The camera takes **at least 40%** of the screen height (the panel never takes more than 60%).
+- At font 1.0 the red strip shows the sentence in English **and** Filipino. At font 1.3 and 2.0 it shows **one** sentence (in the phone's language) plus the **Call 911** button; the button is never hidden.
+- Anything that does not fit above the buttons can be scrolled (drag up and down inside the dark panel).
+
+### SES-2b Panel scrolling at 2.0 (B3a)
+1. Font 2.0. Start a session, then drag your finger up and down on the dark panel above Pause/Finish.
+
+**Expected:** the content above the buttons scrolls; **Pause and Finish do not move**. A drag on the panel never moves or pauses the camera. If the rep counter ("4 / 10 reps") is not visible without scrolling at 2.0, note it: ______
+
+### SES-2c Saving and error banners over the camera (B3a)
+1. Start a session. Turn on airplane mode, tap **Finish**.
+2. Look at the screen, then turn airplane mode off and tap **Finish** again.
+3. Repeat at font 2.0.
+
+**Expected:** "Saving session..." and the error message ("Can't reach the server. Check your connection.") appear in a **dark box over the camera**, just under the Back button and the timer, **not** in the panel. The Back button and the timer stay visible and tappable. At font 2.0 a long message may need a short scroll inside the box; its first line is always visible. While saving, Pause and Finish look dimmed (known: the dimmed buttons are hard to see, tracked for a later batch). After reconnecting, Finish works.
 
 ### SES-3 System navigation bar (B2, B3a)
 1. With **gesture** navigation, then **3-button** navigation, start a session.

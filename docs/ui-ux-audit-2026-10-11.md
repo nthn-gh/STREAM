@@ -235,3 +235,30 @@ The camera screen says "Your video is not saved or shared." Checked against the 
 - **What is stored** (`SessionRepository.kt`, `ExerciseSessionViewModel.completeSession`): in `sessions` the patient id, plan and exercise ids, status, `started_at`, `completed_at` and `duration_seconds`; in `session_logs` `reps_completed`, `accuracy_score` (average), `range_of_motion` (largest angle), and `notes`, which is the last coaching sentence shown on screen (for example "Position yourself in frame"). Pose landmark coordinates are **not** stored.
 - **Debug builds only:** `StreamCal` writes timing and landmark-derived numbers to logcat. The release twin is an empty stub, so release builds log nothing.
 - **Conclusion:** the claim is true as written, so the sentence is unchanged. It does not say that results (reps, accuracy, range of motion, the note) are saved and visible to the therapist; adding that is a wording decision for the owner.
+
+### B3a: exercise-session layout (before the colour tokens)
+Rules requested: Pause and Finish pinned and always fully visible; status, saving and error banners moved off the panel onto the camera as an overlay with at least a 75% scrim; at font scale 1.3 and up the emergency strip collapses (never hidden); the camera keeps at least 40% of the screen and anything else above the buttons scrolls. Layout only: no ViewModel, state or logic change.
+
+What changed (`ExerciseSessionScreen.kt`, `EmergencyNoticeCard.kt`):
+- New `SessionScreenLayout`: the panel is capped at **60%** of the screen height (`SESSION_PANEL_MAX_FRACTION`), so the camera always has at least 40%. The panel is a scrolling middle (emergency strip, rep counter) plus a pinned button row.
+- Pause and Finish: `heightIn(min = 52.dp)` instead of a fixed height. At font scale 1.3 and up they stack full width (Pause above Finish); this fixed a bug found in the renders, where "Saving..." was split into "Savin / g..." and the second line cut off.
+- Banners ("Preparing / Saving session..." and the error): moved from the panel to the camera area, below the Back button and timer, in a box with an **80% black scrim**, white text, a warning icon on errors (not colour alone) and a polite live region for screen readers. The box is capped to the room left in the camera area and scrolls if the text needs more.
+- Emergency strip: new `collapseAtLargeFonts`. At font scale 1.3 and up it shows **one sentence** (in the phone's language, Filipino on a Filipino phone, otherwise English) plus the Call 911 button, whose label stays bilingual. At 1.0 it shows both languages as before. I read "one line" as one sentence; it can wrap to two or three visual lines at 2.0.
+
+Measured on a 360 x 800 dp viewport (`SessionPanelHeadroomTest`, 12 cases; status bar and system navigation bar not counted): **all 12 pass**, meaning Pause and Finish fully visible, labels on one line, camera at least 40%, banners on the camera, and the Call 911 button visible.
+
+| State | Font 1.0x | Font 1.3x | Font 2.0x |
+|---|---|---|---|
+| Normal | camera **483 dp** (60%) | **422 dp** (53%) | **320 dp** (40%) |
+| Not tracked (longest panel text) | **431 dp** (54%) | **348 dp** (43%) | **320 dp** (40%) |
+| Saving + error | **483 dp** (60%) | **422 dp** (53%) | **320 dp** (40%) |
+| Worst case (not tracked + both banners + longest real message) | **431 dp** (54%) | **348 dp** (43%) | **320 dp** (40%), banners need a scroll |
+
+Before B3a the same states gave 483 / 398 / 231 dp (normal) and 346 / n.a. / **0 dp** (worst case; the panel was 804.7 dp tall and the buttons were clipped).
+
+Known limits, not fixed here:
+- At font 2.0 the panel always sits at its 60% cap, so the camera is exactly 40%; the rep counter or the not-tracked text may need a scroll to read.
+- At font 2.0, with both banners and the longest real error message ("Tracking couldn't start. Close other camera apps and try again."), the error box is taller than the 240 dp left under the Back button and timer, so it scrolls and its last line starts cut off, with no scroll hint. In practice a save error and the "Saving..." banner do not show together (the ViewModel clears saving when it sets an error).
+- The existing exercise-info card inside the camera area is unchanged; at font 2.0 it can cover most of the 320 dp. Left for B6.
+- Disabled Pause/Finish (while saving) use Material's disabled colours and are nearly invisible on the dark panel (F-29, later batch).
+- The collapse threshold (1.3) and the 60% cap are constants (`LARGE_FONT_SCALE`, `SESSION_PANEL_MAX_FRACTION`) in case you want different values.

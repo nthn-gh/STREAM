@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 @FontScalePreviews @Composable fun PreviewCameraPermissionAsk() = Show("camera_permission_ask")
 @FontScalePreviews @Composable fun PreviewCameraPermissionBlocked() = Show("camera_permission_blocked")
 @FontScalePreviews @Composable fun PreviewSessionPanelViewport() = Show("session_panel_in_360x800_viewport")
+@FontScalePreviews @Composable fun PreviewSessionPanelWorstCase() = Show("session_panel_worst_case_360x800")
 @FontScalePreviews @Composable fun PreviewNotificationCards() = Show("notification_cards")
 
 @Composable

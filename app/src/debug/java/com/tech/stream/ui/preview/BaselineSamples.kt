@@ -273,6 +273,7 @@ object BaselineSamples {
         },
         // The control panel under a fixed 360x800dp viewport; the grey box reports the camera area left.
         Sample("session_panel_in_360x800_viewport") { SessionPanelViewport() },
+        Sample("session_panel_worst_case_360x800") { SessionPanelViewport(SessionPanelFixtures.worstCase) },
         Sample("notification_cards") {
             Column(
                 modifier = Modifier.padding(16.dp),

@@ -17,14 +17,20 @@ import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -32,6 +38,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -57,7 +64,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -84,8 +96,10 @@ import com.tech.stream.ml.toProcessedLiveFrame
 import com.tech.stream.ui.components.PoseOverlayCanvas
 import com.tech.stream.ui.screens.patient.EmergencyCompactMessage
 import com.tech.stream.ui.screens.patient.EmergencyNoticeCard
+import com.tech.stream.ui.screens.patient.LARGE_FONT_SCALE
 import com.tech.stream.ui.theme.Black
 import com.tech.stream.ui.theme.ErrorRedDark
+import com.tech.stream.ui.theme.ErrorRedLight
 import com.tech.stream.ui.theme.PrimaryBlue
 import com.tech.stream.ui.theme.Slate50
 import com.tech.stream.ui.theme.Slate700
@@ -287,305 +301,414 @@ private fun ExerciseSessionContent(
         return
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black)
+    SessionScreenLayout(
+        uiState = uiState,
+        onTogglePause = {
+            if (uiState.isPaused) sessionViewModel.resumeSession()
+            else sessionViewModel.pauseSession()
+        },
+        onFinish = { sessionViewModel.completeSession() }
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-        ) {
-            AndroidView(
-                factory = { ctx ->
-                    val previewView = PreviewView(ctx).apply {
-                        scaleType = PreviewView.ScaleType.FILL_CENTER
+        AndroidView(
+            factory = { ctx ->
+                val previewView = PreviewView(ctx).apply {
+                    scaleType = PreviewView.ScaleType.FILL_CENTER
+                }
+
+                val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
+                cameraProviderFuture.addListener({
+                    val resolvedCameraProvider = cameraProviderFuture.get()
+                    cameraProvider = resolvedCameraProvider
+                    // Lens of the selector bound below (CameraSelector.DEFAULT_FRONT_CAMERA).
+                    StreamCal.onCameraSelector(
+                        CameraSelector.DEFAULT_FRONT_CAMERA,
+                        resolvedCameraProvider.availableCameraInfos
+                    )
+
+                    val preview = Preview.Builder().build().also {
+                        it.surfaceProvider = previewView.surfaceProvider
                     }
-
-                    val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
-                    cameraProviderFuture.addListener({
-                        val resolvedCameraProvider = cameraProviderFuture.get()
-                        cameraProvider = resolvedCameraProvider
-                        // Lens of the selector bound below (CameraSelector.DEFAULT_FRONT_CAMERA).
-                        StreamCal.onCameraSelector(
-                            CameraSelector.DEFAULT_FRONT_CAMERA,
-                            resolvedCameraProvider.availableCameraInfos
-                        )
-
-                        val preview = Preview.Builder().build().also {
-                            it.surfaceProvider = previewView.surfaceProvider
-                        }
-                        val imageAnalyzer = ImageAnalysis.Builder()
-                            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                            .build()
-                            .also { analysis ->
-                                analysis.setAnalyzer(cameraExecutor) { imageProxy ->
-                                    if (currentActive) {
-                                        try {
-                                            val processedFrame = imageProxy.toProcessedLiveFrame()
-                                            poseLandmarkerHelper.detectLiveStream(
-                                                processedFrame.mpImage,
-                                                processedFrame.timestampMs
-                                            )
-                                            handLandmarkerHelper.detectLiveStream(
-                                                processedFrame.mpImage,
-                                                processedFrame.timestampMs
-                                            )
-                                        } catch (error: Exception) {
-                                            SafeLog.warn("ExerciseSession", "frame analysis failed", error)
-                                            cameraError = error.toTrackingMessage()
-                                        } finally {
-                                            imageProxy.close()
-                                        }
-                                    } else {
+                    val imageAnalyzer = ImageAnalysis.Builder()
+                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                        .build()
+                        .also { analysis ->
+                            analysis.setAnalyzer(cameraExecutor) { imageProxy ->
+                                if (currentActive) {
+                                    try {
+                                        val processedFrame = imageProxy.toProcessedLiveFrame()
+                                        poseLandmarkerHelper.detectLiveStream(
+                                            processedFrame.mpImage,
+                                            processedFrame.timestampMs
+                                        )
+                                        handLandmarkerHelper.detectLiveStream(
+                                            processedFrame.mpImage,
+                                            processedFrame.timestampMs
+                                        )
+                                    } catch (error: Exception) {
+                                        SafeLog.warn("ExerciseSession", "frame analysis failed", error)
+                                        cameraError = error.toTrackingMessage()
+                                    } finally {
                                         imageProxy.close()
                                     }
+                                } else {
+                                    imageProxy.close()
                                 }
                             }
-
-                        try {
-                            resolvedCameraProvider.unbindAll()
-                            resolvedCameraProvider.bindToLifecycle(
-                                lifecycleOwner,
-                                CameraSelector.DEFAULT_FRONT_CAMERA,
-                                preview,
-                                imageAnalyzer
-                            )
-                        } catch (error: Exception) {
-                            SafeLog.warn("ExerciseSession", "camera start failed", error)
-                            cameraError = error.toTrackingMessage()
                         }
-                    }, ContextCompat.getMainExecutor(ctx))
-                    previewView
-                },
-                modifier = Modifier.fillMaxSize()
-            )
 
-            PoseOverlayCanvas(
-                result = poseResult,
-                handResult = handResult,
-                imageWidth = imageWidth,
-                imageHeight = imageHeight,
-                isGoodForm = uiState.isCorrectForm,
-                trackedArm = uiState.trackedArm,
-                trackedHandIndex = uiState.trackedHandIndex,
-                modifier = Modifier.fillMaxSize()
-            )
-
-            IconButton(
-                onClick = onNavigateBack,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(16.dp)
-                    .clip(CircleShape)
-                    .background(Black.copy(alpha = 0.45f))
-            ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = White)
-            }
-
-            Card(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Black.copy(alpha = 0.45f))
-            ) {
-                Text(
-                    text = formatDuration(uiState.elapsedSeconds),
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    color = White,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            Card(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(16.dp)
-                    .calDebugToggle(),
-                colors = CardDefaults.cardColors(containerColor = Black.copy(alpha = 0.55f))
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(uiState.exerciseName, color = White, fontWeight = FontWeight.Bold)
-                    uiState.assignedArm?.let { assignedArm ->
-                        Text(
-                            text = "Assigned focus: ${assignedArm.displayLabel()}",
-                            color = White.copy(alpha = 0.85f),
-                            textAlign = TextAlign.Center
+                    try {
+                        resolvedCameraProvider.unbindAll()
+                        resolvedCameraProvider.bindToLifecycle(
+                            lifecycleOwner,
+                            CameraSelector.DEFAULT_FRONT_CAMERA,
+                            preview,
+                            imageAnalyzer
                         )
+                    } catch (error: Exception) {
+                        SafeLog.warn("ExerciseSession", "camera start failed", error)
+                        cameraError = error.toTrackingMessage()
                     }
-                    uiState.therapistInstructions?.let { instructions ->
-                        Text(
-                            text = "Therapist: $instructions",
-                            color = White.copy(alpha = 0.85f),
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                    Text(uiState.feedbackText, color = White, textAlign = TextAlign.Center)
-                    if (uiState.isTrackingSupported) {
-                        Text(
-                            text = "ROM ${uiState.maxRangeOfMotion.toInt()}° • Accuracy ${uiState.averageAccuracy.toInt()}%",
-                            color = White
-                        )
-                        Text(
-                            text = buildTrackingStatus(uiState),
-                            color = White.copy(alpha = 0.78f),
-                            textAlign = TextAlign.Center
-                        )
-                    } else {
-                        Text(
-                            text = "Not tracked automatically",
-                            color = White.copy(alpha = 0.55f),
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-            }
+                }, ContextCompat.getMainExecutor(ctx))
+                previewView
+            },
+            modifier = Modifier.fillMaxSize()
+        )
 
-            if (uiState.isCalibrating) {
-                CalibrationOverlay(
-                    uiState = uiState,
-                    onRetry = sessionViewModel::retryCalibration,
-                    onUseStandardThresholds = sessionViewModel::continueWithStandardThresholds,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-            }
+        PoseOverlayCanvas(
+            result = poseResult,
+            handResult = handResult,
+            imageWidth = imageWidth,
+            imageHeight = imageHeight,
+            isGoodForm = uiState.isCorrectForm,
+            trackedArm = uiState.trackedArm,
+            trackedHandIndex = uiState.trackedHandIndex,
+            modifier = Modifier.fillMaxSize()
+        )
 
-            CalDebugOverlay(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 72.dp)
+        IconButton(
+            onClick = onNavigateBack,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(16.dp)
+                .clip(CircleShape)
+                .background(Black.copy(alpha = 0.45f))
+        ) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = White)
+        }
+
+        Card(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(16.dp),
+            colors = CardDefaults.cardColors(containerColor = Black.copy(alpha = 0.45f))
+        ) {
+            Text(
+                text = formatDuration(uiState.elapsedSeconds),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                color = White,
+                fontWeight = FontWeight.Bold
             )
+        }
 
-            cameraError?.let { error ->
-                Card(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .padding(24.dp)
-                ) {
+        Card(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(16.dp)
+                .calDebugToggle(),
+            colors = CardDefaults.cardColors(containerColor = Black.copy(alpha = 0.55f))
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(uiState.exerciseName, color = White, fontWeight = FontWeight.Bold)
+                uiState.assignedArm?.let { assignedArm ->
                     Text(
-                        text = error,
-                        modifier = Modifier.padding(16.dp),
+                        text = "Assigned focus: ${assignedArm.displayLabel()}",
+                        color = White.copy(alpha = 0.85f),
+                        textAlign = TextAlign.Center
+                    )
+                }
+                uiState.therapistInstructions?.let { instructions ->
+                    Text(
+                        text = "Therapist: $instructions",
+                        color = White.copy(alpha = 0.85f),
+                        textAlign = TextAlign.Center
+                    )
+                }
+                Text(uiState.feedbackText, color = White, textAlign = TextAlign.Center)
+                if (uiState.isTrackingSupported) {
+                    Text(
+                        text = "ROM ${uiState.maxRangeOfMotion.toInt()}° • Accuracy ${uiState.averageAccuracy.toInt()}%",
+                        color = White
+                    )
+                    Text(
+                        text = buildTrackingStatus(uiState),
+                        color = White.copy(alpha = 0.78f),
+                        textAlign = TextAlign.Center
+                    )
+                } else {
+                    Text(
+                        text = "Not tracked automatically",
+                        color = White.copy(alpha = 0.55f),
                         textAlign = TextAlign.Center
                     )
                 }
             }
         }
 
-        SessionControlPanel(
-            uiState = uiState,
-            onTogglePause = {
-                if (uiState.isPaused) sessionViewModel.resumeSession()
-                else sessionViewModel.pauseSession()
-            },
-            onFinish = { sessionViewModel.completeSession() }
+        if (uiState.isCalibrating) {
+            CalibrationOverlay(
+                uiState = uiState,
+                onRetry = sessionViewModel::retryCalibration,
+                onUseStandardThresholds = sessionViewModel::continueWithStandardThresholds,
+                modifier = Modifier.align(Alignment.Center)
+            )
+        }
+
+        CalDebugOverlay(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 72.dp)
+        )
+
+        cameraError?.let { error ->
+            Card(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(24.dp)
+            ) {
+                Text(
+                    text = error,
+                    modifier = Modifier.padding(16.dp),
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
+/** The panel never takes more than this share of the screen, so the camera keeps at least 40%. */
+internal const val SESSION_PANEL_MAX_FRACTION = 0.6f
+
+/** Banners start this far from the top of the camera area, clearing the Back button and the timer. */
+internal val SESSION_BANNER_TOP_OFFSET = 72.dp
+
+/** Opacity of the dark box behind banners drawn over the camera (at least 75%, so text stays readable). */
+internal const val SESSION_BANNER_SCRIM_ALPHA = 0.8f
+
+/**
+ * Camera on top, control panel underneath.
+ *
+ * - The panel may take at most [SESSION_PANEL_MAX_FRACTION] of the height; the camera gets the rest
+ *   (so it is always at least 40%). Whatever does not fit above Pause/Finish scrolls inside the panel.
+ * - Pause and Finish are pinned to the bottom of the panel and are always fully visible.
+ * - "Preparing / Saving" and error banners are drawn over the camera area, not inside the panel.
+ *
+ * [camera] is the live preview and its overlays. Layout only: no state or logic lives here.
+ */
+@Composable
+internal fun SessionScreenLayout(
+    uiState: ExerciseSessionUiState,
+    onTogglePause: () -> Unit,
+    onFinish: () -> Unit,
+    modifier: Modifier = Modifier,
+    camera: @Composable BoxScope.() -> Unit
+) {
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color.Black)
+    ) {
+        val maxPanelHeight = maxHeight * SESSION_PANEL_MAX_FRACTION
+        Column(modifier = Modifier.fillMaxSize()) {
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) {
+                camera()
+                // Starts below the Back button and the timer; capped to what is left of the camera
+                // area so it can never run past it (it scrolls if the text needs more room).
+                SessionBanners(
+                    uiState = uiState,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(start = 16.dp, top = SESSION_BANNER_TOP_OFFSET, end = 16.dp, bottom = 8.dp)
+                        .heightIn(max = (maxHeight - SESSION_BANNER_TOP_OFFSET - 8.dp).coerceAtLeast(0.dp))
+                )
+            }
+            SessionControlPanel(
+                uiState = uiState,
+                onTogglePause = onTogglePause,
+                onFinish = onFinish,
+                modifier = Modifier.heightIn(max = maxPanelHeight)
+            )
+        }
+    }
+}
+
+/** "Preparing / Saving session..." and the error message, over the camera on a dark scrim. */
+@Composable
+private fun SessionBanners(uiState: ExerciseSessionUiState, modifier: Modifier = Modifier) {
+    val busy = uiState.isStarting || uiState.isPersisting
+    val error = uiState.error
+    val scrollState = rememberScrollState()
+    if (!busy && error == null) return
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("session_banners")
+            .verticalScroll(scrollState),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (busy) {
+            BannerCard {
+                CircularProgressIndicator(color = White, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                Text(
+                    text = if (uiState.isPersisting) "Saving session..." else "Preparing session...",
+                    color = White
+                )
+            }
+        }
+        if (error != null) {
+            BannerCard {
+                // The icon means the message is not carried by colour alone.
+                Icon(Icons.Default.Warning, contentDescription = null, tint = ErrorRedLight)
+                Text(text = error, color = White)
+            }
+        }
+    }
+}
+
+@Composable
+private fun BannerCard(content: @Composable RowScope.() -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        colors = CardDefaults.cardColors(containerColor = Black.copy(alpha = SESSION_BANNER_SCRIM_ALPHA))
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            content = content
         )
     }
 }
 
 /**
- * The dark control panel under the camera: emergency strip, status, rep counter, Pause and Finish.
- * Extracted from [ExerciseSessionContent] so it can be rendered and measured on its own; the
- * layout is unchanged.
+ * The dark control panel under the camera: emergency strip, rep counter, Pause and Finish.
+ *
+ * Pause and Finish are pinned to the bottom. Everything above them scrolls if the panel has been
+ * capped (see [SessionScreenLayout]); callers must pass a bounded height via [modifier].
  */
 @Composable
 internal fun SessionControlPanel(
     uiState: ExerciseSessionUiState,
     onTogglePause: () -> Unit,
-    onFinish: () -> Unit
+    onFinish: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding(),
         colors = CardDefaults.cardColors(containerColor = Slate900)
     ) {
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            // Always visible while exercising: stop if it hurts, and a one-tap way to the dialer.
-            // At the top of the panel, away from Pause/Finish, so it is not hit by accident.
-            EmergencyNoticeCard(compact = true, compactMessage = EmergencyCompactMessage.PAIN)
-
-            if (uiState.isStarting || uiState.isPersisting) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    CircularProgressIndicator(color = PrimaryBlue, modifier = Modifier.size(20.dp))
-                    Text(
-                        text = if (uiState.isPersisting) "Saving session..." else "Preparing session...",
-                        color = White
-                    )
-                }
-            }
-
-            uiState.error?.let { error ->
-                Card(colors = CardDefaults.cardColors(containerColor = ErrorRedDark)) {
-                    Text(
-                        text = error,
-                        modifier = Modifier.padding(12.dp),
-                        color = White
-                    )
-                }
-            }
-
-            if (uiState.isTrackingSupported) {
-                Text(
-                    text = "${uiState.repsCompleted} / ${uiState.targetReps} reps",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = White,
-                    fontWeight = FontWeight.Bold
+            // Takes only the room left above the buttons, and scrolls if there is more than that.
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Always visible while exercising: stop if it hurts, and a one-tap way to the dialer.
+                // At the top of the panel, away from Pause/Finish, so it is not hit by accident.
+                // At large font sizes it shrinks to one sentence plus the button (never hidden).
+                EmergencyNoticeCard(
+                    compact = true,
+                    compactMessage = EmergencyCompactMessage.PAIN,
+                    collapseAtLargeFonts = true
                 )
-            } else {
-                Column {
+
+                if (uiState.isTrackingSupported) {
                     Text(
-                        text = "Target: ${uiState.targetSets} sets × ${uiState.targetReps} reps",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = White.copy(alpha = 0.45f),
+                        text = "${uiState.repsCompleted} / ${uiState.targetReps} reps",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = White,
                         fontWeight = FontWeight.Bold
                     )
-                    Text(
-                        text = "Automatic rep counting isn't available for this exercise yet. " +
-                            "Follow the instructions and pace yourself.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = White.copy(alpha = 0.6f)
-                    )
+                } else {
+                    Column {
+                        Text(
+                            text = "Target: ${uiState.targetSets} sets × ${uiState.targetReps} reps",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = White.copy(alpha = 0.45f),
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Automatic rep counting isn't available for this exercise yet. " +
+                                "Follow the instructions and pace yourself.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = White.copy(alpha = 0.6f)
+                        )
+                    }
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(
-                    onClick = onTogglePause,
-                    enabled = !uiState.isStarting && !uiState.isPersisting && !uiState.isCalibrating,
-                    modifier = Modifier.weight(1f).height(52.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Icon(
-                        if (uiState.isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
-                        contentDescription = null,
-                        tint = White
-                    )
-                    Text(if (uiState.isPaused) "Resume" else "Pause", color = White)
+            // Side by side normally; stacked full-width at large font sizes, where a long label
+            // ("Saving...") no longer fits in half the width. Pinned to the bottom either way.
+            if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    PauseButton(uiState, onTogglePause, Modifier.fillMaxWidth())
+                    FinishButton(uiState, onFinish, Modifier.fillMaxWidth())
                 }
-
-                Button(
-                    onClick = onFinish,
-                    enabled = !uiState.isStarting && !uiState.isPersisting && uiState.sessionId != null,
-                    modifier = Modifier.weight(1f).height(52.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Icon(Icons.Default.Stop, contentDescription = null, tint = White)
-                    Text(
-                        text = if (uiState.isPersisting) "Saving..." else "Finish",
-                        color = White
-                    )
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    PauseButton(uiState, onTogglePause, Modifier.weight(1f))
+                    FinishButton(uiState, onFinish, Modifier.weight(1f))
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PauseButton(uiState: ExerciseSessionUiState, onClick: () -> Unit, modifier: Modifier) {
+    Button(
+        onClick = onClick,
+        enabled = !uiState.isStarting && !uiState.isPersisting && !uiState.isCalibrating,
+        modifier = modifier.heightIn(min = 52.dp).testTag("session_pause"),
+        colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Icon(
+            if (uiState.isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+            contentDescription = null,
+            tint = White
+        )
+        Text(if (uiState.isPaused) "Resume" else "Pause", color = White)
+    }
+}
+
+@Composable
+private fun FinishButton(uiState: ExerciseSessionUiState, onClick: () -> Unit, modifier: Modifier) {
+    Button(
+        onClick = onClick,
+        enabled = !uiState.isStarting && !uiState.isPersisting && uiState.sessionId != null,
+        modifier = modifier.heightIn(min = 52.dp).testTag("session_finish"),
+        colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Icon(Icons.Default.Stop, contentDescription = null, tint = White)
+        Text(
+            text = if (uiState.isPersisting) "Saving..." else "Finish",
+            color = White
+        )
     }
 }
 

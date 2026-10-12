@@ -2,8 +2,7 @@ package com.tech.stream.ui.preview
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,13 +18,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.tech.stream.ui.screens.session.SessionControlPanel
+import com.tech.stream.ui.screens.session.SessionScreenLayout
+import com.tech.stream.util.UserMessages
 import com.tech.stream.viewmodel.ExerciseSessionUiState
 import kotlin.math.roundToInt
 
-/** Session states used to measure how much room the control panel leaves for the camera. */
+/** Session states used to measure the exercise-session layout. Fixture data for renders and tests only. */
 object SessionPanelFixtures {
-    /** Normal mid-exercise state. Fixture data for renders and measurements only. */
+    /** Normal mid-exercise state. */
     val normal = ExerciseSessionUiState(
         isActive = true,
         sessionId = "preview-session",
@@ -35,18 +35,41 @@ object SessionPanelFixtures {
         isTrackingSupported = true
     )
 
-    /** Worst case: saving in progress with an error message showing. */
+    /** Exercise without automatic counting: the tallest panel content (three lines of explanation). */
+    val notTracked = normal.copy(
+        isTrackingSupported = false,
+        targetSets = 3,
+        targetReps = 10
+    )
+
+    /** Saving in progress with an error message showing. */
     val busyWithError = normal.copy(
         isPersisting = true,
-        error = "Can't reach the server. Check your connection."
+        error = UserMessages.NETWORK
+    )
+
+    /**
+     * Worst case: the tallest panel content plus both banners, with the longest message the session
+     * can show (UserMessages.TRACKING; the real strings, not invented ones).
+     */
+    val worstCase = notTracked.copy(
+        isPersisting = true,
+        error = UserMessages.TRACKING
+    )
+
+    val all: List<Pair<String, ExerciseSessionUiState>> = listOf(
+        "normal" to normal,
+        "notTracked" to notTracked,
+        "busyWithError" to busyWithError,
+        "worstCase" to worstCase
     )
 }
 
 /**
- * A fixed 360 x 800 dp phone viewport: a grey placeholder where the camera preview goes, then the
- * real [SessionControlPanel] under it, laid out exactly as in the exercise-session screen. The
- * placeholder prints how many dp it ended up with. Not counted: the status bar and the system
- * navigation bar (the real panel adds navigationBarsPadding(), typically 16-48 dp more).
+ * A fixed 360 x 800 dp phone viewport laid out with the real [SessionScreenLayout]: a grey
+ * placeholder where the camera preview goes (it prints how many dp it ended up with) and the real
+ * control panel and banners. Not counted: the status bar and the system navigation bar (the real
+ * panel adds navigationBarsPadding(), typically 16-48 dp more).
  */
 @Composable
 fun SessionPanelViewport(
@@ -55,25 +78,25 @@ fun SessionPanelViewport(
 ) {
     val density = LocalDensity.current.density
     var cameraDp by remember { mutableFloatStateOf(0f) }
-    Column(Modifier.size(width = 360.dp, height = 800.dp).background(Color.Black)) {
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .testTag("camera_area")
-                .background(Color(0xFF5F6D6A))
-                .onSizeChanged {
-                    cameraDp = it.height / density
-                    onCameraAreaMeasured(cameraDp)
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "Camera area\n${cameraDp.roundToInt()} dp of 800",
-                color = Color.White,
-                textAlign = TextAlign.Center
-            )
+    Box(Modifier.size(width = 360.dp, height = 800.dp)) {
+        SessionScreenLayout(uiState = state, onTogglePause = {}, onFinish = {}) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("camera_area")
+                    .background(Color(0xFF5F6D6A))
+                    .onSizeChanged {
+                        cameraDp = it.height / density
+                        onCameraAreaMeasured(cameraDp)
+                    },
+                contentAlignment = Alignment.BottomCenter
+            ) {
+                Text(
+                    text = "Camera area: ${cameraDp.roundToInt()} dp of 800",
+                    color = Color.White,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
-        SessionControlPanel(uiState = state, onTogglePause = {}, onFinish = {})
     }
 }
