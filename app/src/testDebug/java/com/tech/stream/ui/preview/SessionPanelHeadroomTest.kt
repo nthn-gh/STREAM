@@ -138,7 +138,19 @@ class SessionPanelHeadroomTest(
         val filipinoLine = rule.onNodeWithText("Huminto kung may nararamdamang pananakit o pagkahilo.")
         englishLine.assertIsDisplayed()
         rule.onNodeWithText("Call 911", useUnmergedTree = true).assertOneLine("Call 911 label")
+        // The emergency button must be fully on screen, not partly scrolled out of the panel.
+        rule.onNodeWithText("Call 911").assertFullyVisible("Call 911 button")
         if (fontScale >= 1.3f) filipinoLine.assertDoesNotExist() else filipinoLine.assertIsDisplayed()
+
+        // Information only (not a pass condition): is the main figure visible without scrolling?
+        val mainFigure = if (state.isTrackingSupported) "${state.repsCompleted} / ${state.targetReps} reps"
+        else "Target: ${state.targetSets} sets \u00d7 ${state.targetReps} reps"
+        val figureVisible = try {
+            rule.onNodeWithText(mainFigure).assertIsDisplayed()
+            true
+        } catch (e: AssertionError) {
+            false
+        }
 
         val pauseBounds = pause.getUnclippedBoundsInRoot()
         val finishBounds = finish.getUnclippedBoundsInRoot()
@@ -147,7 +159,7 @@ class SessionPanelHeadroomTest(
                 "cameraPct=${"%.0f".format(cameraDp / VIEWPORT_HEIGHT_DP * 100)} " +
                 "panelDp=${"%.1f".format(VIEWPORT_HEIGHT_DP - cameraDp)} " +
                 "buttonsBottomDp=${"%.1f".format(maxOf(pauseBounds.bottom.value, finishBounds.bottom.value))} " +
-                "bannersNeedScroll=$bannersScroll"
+                "bannersNeedScroll=$bannersScroll mainFigureVisibleWithoutScroll=$figureVisible"
         )
 
         assertTrue(

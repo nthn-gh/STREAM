@@ -51,6 +51,16 @@ For each of font 1.0, 1.3 and 2.0 (see Setup), with a normal exercise and, if yo
 
 **Expected:** "Saving session..." and the error message ("Can't reach the server. Check your connection.") appear in a **dark box over the camera**, just under the Back button and the timer, **not** in the panel. The Back button and the timer stay visible and tappable. At font 2.0 a long message may need a short scroll inside the box; its first line is always visible. While saving, Pause and Finish look dimmed (known: the dimmed buttons are hard to see, tracked for a later batch). After reconnecting, Finish works.
 
+### SES-2d Pose skeleton lines up with the body (B3a)
+The camera area is smaller now (it can be as small as 40% of the screen), and the drawn skeleton is stretched over whatever size the camera area is. The live preview is cropped to fill that area. If the two do not match, the lines end up offset from the body.
+Do this at **font 1.0** and again at **font 2.0**, with an exercise that counts reps automatically:
+1. Start a session. Stand about 1.5 m from the phone so your head, shoulders, both arms and your hips are in view.
+2. Look at the coloured skeleton lines and joint dots on top of the camera image.
+3. Raise one arm slowly overhead and lower it. Then turn your head from side to side.
+
+**Expected (both font sizes):** the joint dots sit **on** your shoulders, elbows and wrists (not above, below or beside them); the lines follow your arm as it moves, with no lag or drift away from the body; nothing is cropped off at the top or bottom edge of the camera area (you can still see the dots for a hand raised near the top of the frame). Record how far off they look at font 2.0 (roughly in cm on your body): ______
+**Known risk:** at font 2.0 (a wide, short camera area) the dots may sit too high or too low near the top and bottom of the frame. If so, that is the overlay mapping problem listed under B6.
+
 ### SES-3 System navigation bar (B2, B3a)
 1. With **gesture** navigation, then **3-button** navigation, start a session.
 

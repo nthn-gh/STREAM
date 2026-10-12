@@ -28,7 +28,7 @@
     <string name="detail_unavailable_title">We can\'t show this exercise right now</string>
     <string name="detail_unavailable_message">Check your connection and try again. If it keeps happening, message your therapist.</string>
     <string name="camera_ask_title">Allow the camera to exercise</string>
-    <string name="camera_ask_message">STREAM uses the front camera to see your movement and count your reps. Your video is not saved or shared.</string>
+    <string name="camera_ask_message">STREAM uses the front camera to see your movement and count your reps. Your video is not saved or shared. Your exercise results, like reps and how well you moved, are saved for your therapist.</string>
     <string name="camera_ask_button">Allow camera</string>
     <string name="camera_blocked_title">The camera is turned off for STREAM</string>
     <string name="camera_blocked_message">STREAM can\'t count your reps without the camera. You can turn it on in your phone\'s settings:</string>
