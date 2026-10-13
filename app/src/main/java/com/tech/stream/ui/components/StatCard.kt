@@ -46,7 +46,9 @@ data class StatItem(
     val label: String,
     val icon: ImageVector,
     val iconTint: Color,
-    val iconBackground: Color
+    val iconBackground: Color,
+    /** What a screen reader says for the value when the text on screen is a symbol (a dash for no set time). */
+    val spokenValue: String = value
 )
 
 /**
@@ -119,7 +121,7 @@ private fun StatIcon(item: StatItem) {
 @Composable
 private fun StatCardVertical(item: StatItem, modifier: Modifier = Modifier) {
     Card(
-        modifier = modifier.clearAndSetSemantics { contentDescription = "${item.label}: ${item.value}" },
+        modifier = modifier.clearAndSetSemantics { contentDescription = "${item.label}: ${item.spokenValue}" },
         shape = StreamShapes.Medium,
         colors = CardDefaults.cardColors(containerColor = White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
@@ -152,7 +154,7 @@ private fun StatCardVertical(item: StatItem, modifier: Modifier = Modifier) {
 @Composable
 private fun StatCardHorizontal(item: StatItem, modifier: Modifier = Modifier) {
     Card(
-        modifier = modifier.clearAndSetSemantics { contentDescription = "${item.label}: ${item.value}" },
+        modifier = modifier.clearAndSetSemantics { contentDescription = "${item.label}: ${item.spokenValue}" },
         shape = StreamShapes.Medium,
         colors = CardDefaults.cardColors(containerColor = White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)

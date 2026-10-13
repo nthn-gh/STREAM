@@ -66,4 +66,22 @@ class StringsParityTest {
         }.keys
         assertEquals("Placeholders differ between languages for: $mismatched", emptySet<String>(), mismatched)
     }
+
+    private fun pluralNames(dir: String): Map<String, Set<String>> {
+        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File(resRoot, "$dir/strings.xml"))
+        val nodes = doc.getElementsByTagName("plurals")
+        return (0 until nodes.length).associate { i ->
+            val element = nodes.item(i) as Element
+            val items = element.getElementsByTagName("item")
+            element.getAttribute("name") to (0 until items.length).map { (items.item(it) as Element).getAttribute("quantity") }.toSet()
+        }
+    }
+
+    @Test
+    fun pluralsExistInBothLanguagesAndHaveAnOtherForm() {
+        val en = pluralNames("values")
+        val fil = pluralNames("values-fil")
+        assertEquals("plurals differ between languages", en.keys, fil.keys)
+        (en + fil).forEach { (name, quantities) -> assertTrue("$name has no 'other' form", "other" in quantities) }
+    }
 }

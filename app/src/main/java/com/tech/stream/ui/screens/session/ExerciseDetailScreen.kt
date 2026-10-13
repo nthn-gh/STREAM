@@ -30,23 +30,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.data.model.AssignedExercise
-import com.tech.stream.data.model.assignedSideLabel
 import com.tech.stream.R
 import com.tech.stream.ui.components.DeadEndScreen
 import com.tech.stream.ui.components.RefreshOnResume
 import com.tech.stream.ui.theme.Blue50
-import com.tech.stream.ui.theme.PrimaryBlue
-import com.tech.stream.ui.theme.Slate500
 import com.tech.stream.ui.theme.Slate50
-import com.tech.stream.ui.theme.Slate700
-import com.tech.stream.ui.theme.Slate900
 import com.tech.stream.ui.theme.SuccessGreenLight
-import com.tech.stream.ui.theme.WarningOrange
 import com.tech.stream.ui.theme.WarningOrangeLight
 import com.tech.stream.ui.theme.White
 import com.tech.stream.ui.theme.PrimaryBlueText
@@ -61,6 +53,18 @@ import com.tech.stream.ui.components.StatItem
 import com.tech.stream.ui.components.StreamButton
 import com.tech.stream.ui.components.InlineMessage
 import com.tech.stream.ui.theme.Spacing
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.Surface
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.tech.stream.data.model.assignedExerciseSide
+import com.tech.stream.ui.components.StatusChip
+import com.tech.stream.ui.components.ChipColors
+import com.tech.stream.ui.screens.patient.exerciseDurationStatValue
+import com.tech.stream.ui.screens.patient.exerciseDurationText
+import com.tech.stream.ui.screens.patient.exerciseRomValue
+import com.tech.stream.ui.screens.patient.sideLabel
+import com.tech.stream.ui.theme.TextPrimary
 
 @Composable
 fun ExerciseDetailScreen(
@@ -115,129 +119,153 @@ fun ExerciseDetailScreen(
 }
 
 @Composable
-private fun ExerciseDetailContent(
+internal fun ExerciseDetailContent(
     exercise: AssignedExercise,
     onNavigateBack: () -> Unit,
     onStartSession: (AssignedExercise) -> Unit
 ) {
+    val side = exercise.assignedExerciseSide()
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Slate50)
-            .verticalScroll(rememberScrollState())
     ) {
-        HeaderSurface {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                HeaderBackButton(onClick = onNavigateBack)
-
-                Text(
-                    text = exercise.exerciseName,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = White,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = exercise.description ?: "Follow the guided motion and keep your body visible in frame.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = White
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        StatCardRow(
-            items = listOf(
-                StatItem("${exercise.sets}", "Sets", Icons.Default.FitnessCenter, PrimaryBlueText, Blue50),
-                StatItem("${exercise.reps}", "Reps", Icons.Default.TrackChanges, SuccessGreenText, SuccessGreenLight),
-                StatItem(formatExerciseDuration(exercise.durationSeconds), "Time", Icons.Default.Timer, WarningOrangeText, WarningOrangeLight)
-            ),
-            modifier = Modifier.padding(horizontal = Spacing.lg)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        DetailCard("Assignment Details") {
-            Text(
-                text = buildString {
-                    append("${exercise.sets} sets • ${exercise.reps} reps • ${formatExerciseDurationLong(exercise.durationSeconds)}")
-                    if (exercise.difficulty.isNotBlank()) {
-                        append(" • ${exercise.difficulty}")
-                    }
-                },
-                color = Slate900,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-
-        DetailCard("Target ROM") {
-            Text(
-                text = buildTargetRom(exercise),
-                color = Slate900,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-
-        DetailCard("Target Joints") {
-            Text(
-                text = exercise.targetJoints.ifEmpty { listOf("Not specified") }.joinToString(", "),
-                color = Slate700
-            )
-        }
-
-        DetailCard("Assigned Side") {
-            Text(
-                text = exercise.assignedSideLabel() ?: "No specific side was assigned",
-                color = Slate700
-            )
-        }
-
-        DetailCard("Instructions") {
-            Text(
-                text = exercise.instructions ?: "Move slowly and stop if you feel pain.",
-                color = Slate700
-            )
-        }
-
-        DetailCard("Therapist Instructions") {
-            Text(
-                text = exercise.specialInstructions ?: "No extra therapist instructions were provided.",
-                color = Slate700
-            )
-        }
-
-        DetailCard("Demo Video") {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.SmartDisplay, contentDescription = null, tint = PrimaryBlue)
-                Text(
-                    text = exercise.videoUrl ?: "No demo video provided",
-                    color = if (exercise.videoUrl.isNullOrBlank()) Slate700 else Slate500
-                )
-            }
-        }
-
-        DetailCard("Live Session Tips") {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.TipsAndUpdates, contentDescription = null, tint = WarningOrange)
-                Text(
-                    text = buildLiveSessionTips(exercise),
-                    color = Slate700
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        StreamButton(
-            text = "Start Session",
-            onClick = { onStartSession(exercise) },
+        // The page scrolls; the Start button below it does not, so it is never nine cards away.
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.lg),
-            icon = Icons.Default.PlayArrow
-        )
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+        ) {
+            HeaderSurface {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+                    HeaderBackButton(onClick = onNavigateBack)
 
-        Spacer(modifier = Modifier.height(24.dp))
+                    Text(
+                        text = exercise.exerciseName,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = White,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                    exercise.description?.takeIf { it.isNotBlank() }?.let {
+                        Text(text = it, style = MaterialTheme.typography.bodyMedium, color = White)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(Spacing.lg))
+
+            StatCardRow(
+                items = listOf(
+                    StatItem("${exercise.sets}", stringResource(R.string.stat_sets), Icons.Default.FitnessCenter, PrimaryBlueText, Blue50),
+                    StatItem("${exercise.reps}", stringResource(R.string.stat_reps), Icons.Default.TrackChanges, SuccessGreenText, SuccessGreenLight),
+                    StatItem(
+                        value = exerciseDurationStatValue(exercise.durationSeconds),
+                        label = stringResource(R.string.stat_time),
+                        icon = Icons.Default.Timer,
+                        iconTint = WarningOrangeText,
+                        iconBackground = WarningOrangeLight,
+                        spokenValue = exerciseDurationText(exercise.durationSeconds)
+                    )
+                ),
+                modifier = Modifier.padding(horizontal = Spacing.lg)
+            )
+
+            if (exercise.difficulty.isNotBlank()) {
+                StatusChip(
+                    text = stringResource(R.string.detail_difficulty, exercise.difficulty),
+                    colors = ChipColors.Info,
+                    modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md)
+                )
+            }
+
+            // Only what the therapist or the exercise library actually provided is shown.
+            DetailCard(stringResource(R.string.detail_rom_title)) {
+                Text(
+                    text = exerciseRomValue(exercise.romMinDegrees, exercise.romMaxDegrees)
+                        ?: stringResource(R.string.detail_rom_unspecified),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = TextPrimary
+                )
+            }
+
+            if (exercise.targetJoints.isNotEmpty()) {
+                DetailCard(stringResource(R.string.detail_joints_title)) {
+                    Text(
+                        text = exercise.targetJoints.joinToString(", "),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = TextPrimary
+                    )
+                }
+            }
+
+            sideLabel(side)?.let { label ->
+                DetailCard(stringResource(R.string.detail_side_title)) {
+                    Text(text = label, style = MaterialTheme.typography.bodyLarge, color = TextPrimary)
+                }
+            }
+
+            exercise.instructions?.takeIf { it.isNotBlank() }?.let { text ->
+                DetailCard(stringResource(R.string.detail_instructions_title)) {
+                    Text(text = text, style = MaterialTheme.typography.bodyLarge, color = TextPrimary)
+                }
+            }
+
+            exercise.specialInstructions?.takeIf { it.isNotBlank() }?.let { text ->
+                DetailCard(stringResource(R.string.detail_therapist_title)) {
+                    Text(text = text, style = MaterialTheme.typography.bodyLarge, color = TextPrimary)
+                }
+            }
+
+            if (!exercise.videoUrl.isNullOrBlank()) {
+                DetailCard(stringResource(R.string.detail_demo_title)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.SmartDisplay, contentDescription = null, tint = PrimaryBlueText)
+                        Text(
+                            text = stringResource(R.string.detail_demo_message),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = TextPrimary
+                        )
+                    }
+                }
+            }
+
+            DetailCard(stringResource(R.string.detail_tips_title)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.TipsAndUpdates, contentDescription = null, tint = WarningOrangeText)
+                    Text(
+                        text = sideLabel(side, lowercase = true)
+                            ?.let { stringResource(R.string.detail_tip_side, it) }
+                            ?: stringResource(R.string.detail_tip_body),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = TextPrimary
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(Spacing.lg))
+        }
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = White,
+            tonalElevation = Spacing.sm
+        ) {
+            StreamButton(
+                text = stringResource(R.string.detail_start),
+                onClick = { onStartSession(exercise) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(Spacing.lg),
+                icon = Icons.Default.PlayArrow
+            )
+        }
     }
 }
 
@@ -246,47 +274,21 @@ private fun DetailCard(title: String, content: @Composable ColumnScope.() -> Uni
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = Spacing.lg, vertical = Spacing.sm)
     ) {
         Text(
             text = title,
             color = TextSecondary,
             style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(bottom = 8.dp)
+            modifier = Modifier
+                .padding(bottom = Spacing.sm)
+                .semantics { heading() }
         )
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = White)
         ) {
-            Column(modifier = Modifier.padding(16.dp), content = content)
+            Column(modifier = Modifier.padding(Spacing.lg), content = content)
         }
     }
-}
-
-private fun buildTargetRom(exercise: AssignedExercise): String = when {
-    exercise.romMinDegrees == null && exercise.romMaxDegrees == null -> "Not specified by therapist"
-    exercise.romMinDegrees != null && exercise.romMaxDegrees != null ->
-        "${exercise.romMinDegrees!!.toInt()}° - ${exercise.romMaxDegrees!!.toInt()}°"
-    exercise.romMinDegrees != null -> "${exercise.romMinDegrees!!.toInt()}°+"
-    else -> "Up to ${exercise.romMaxDegrees!!.toInt()}°"
-}
-
-private fun formatExerciseDuration(durationSeconds: Int): String = when {
-    durationSeconds <= 0 -> "--"
-    durationSeconds < 60 -> "${durationSeconds}s"
-    durationSeconds % 60 == 0 -> "${durationSeconds / 60}m"
-    else -> "${kotlin.math.ceil(durationSeconds / 60.0).toInt()}m"
-}
-
-private fun formatExerciseDurationLong(durationSeconds: Int): String = when {
-    durationSeconds <= 0 -> "self-paced"
-    durationSeconds < 60 -> "${durationSeconds} seconds"
-    durationSeconds % 60 == 0 -> "${durationSeconds / 60} minutes"
-    else -> "${kotlin.math.ceil(durationSeconds / 60.0).toInt()} minutes"
-}
-
-private fun buildLiveSessionTips(exercise: AssignedExercise): String {
-    val sideTip = exercise.assignedSideLabel()?.let { "Keep your $it and hand fully visible." }
-        ?: "Keep your full upper body visible."
-    return "$sideTip Move steadily so ROM scoring can stay accurate."
 }

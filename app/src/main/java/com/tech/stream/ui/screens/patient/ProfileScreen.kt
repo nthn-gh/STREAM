@@ -30,8 +30,9 @@ import com.tech.stream.ui.components.HeaderSurface
 import com.tech.stream.ui.components.HeaderBackButton
 import com.tech.stream.ui.components.StatCardRow
 import com.tech.stream.ui.components.StatItem
-import com.tech.stream.ui.components.StreamButton
-import com.tech.stream.ui.components.ButtonVariant
+import com.tech.stream.ui.components.ConfirmDialog
+import androidx.compose.ui.res.stringResource
+import com.tech.stream.R
 
 @Composable
 fun ProfileScreen(
@@ -50,47 +51,16 @@ fun ProfileScreen(
 
     // ── Sign Out Confirmation Dialog ──────────────────────────
     if (showSignOutDialog) {
-        AlertDialog(
-            onDismissRequest = { showSignOutDialog = false },
-            icon = {
-                Icon(
-                    Icons.AutoMirrored.Filled.Logout,
-                    contentDescription = null,
-                    tint = ErrorRed
-                )
+        ConfirmDialog(
+            icon = Icons.AutoMirrored.Filled.Logout,
+            title = stringResource(R.string.sign_out_title),
+            message = stringResource(R.string.sign_out_message),
+            confirmLabel = stringResource(R.string.home_sign_out),
+            onConfirm = {
+                showSignOutDialog = false
+                onSignOut()
             },
-            title = {
-                Text(
-                    "Sign Out",
-                    fontWeight = FontWeight.Bold,
-                    color = Slate900
-                )
-            },
-            text = {
-                Text(
-                    "Are you sure you want to sign out of STREAM?",
-                    color = Slate600
-                )
-            },
-            confirmButton = {
-                StreamButton(
-                    text = "Sign Out",
-                    onClick = {
-                        showSignOutDialog = false
-                        onSignOut()
-                    },
-                    variant = ButtonVariant.Destructive
-                )
-            },
-            dismissButton = {
-                StreamButton(
-                    text = "Cancel",
-                    onClick = { showSignOutDialog = false },
-                    variant = ButtonVariant.Secondary
-                )
-            },
-            containerColor = White,
-            shape = StreamShapes.Large
+            onDismiss = { showSignOutDialog = false }
         )
     }
 

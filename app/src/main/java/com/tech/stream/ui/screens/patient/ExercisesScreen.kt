@@ -43,9 +43,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.data.model.AssignedExercise
 import com.tech.stream.ui.components.RefreshOnResume
-import com.tech.stream.ui.theme.PrimaryBlue
-import com.tech.stream.ui.theme.Slate400
-import com.tech.stream.ui.theme.Slate500
 import com.tech.stream.ui.theme.Slate50
 import com.tech.stream.ui.theme.Slate900
 import com.tech.stream.ui.theme.White
@@ -58,6 +55,10 @@ import com.tech.stream.ui.components.ChipColors
 import com.tech.stream.ui.components.StreamButton
 import com.tech.stream.ui.components.InlineMessage
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.ui.res.stringResource
+import com.tech.stream.R
+import com.tech.stream.ui.theme.Spacing
+import com.tech.stream.ui.theme.PrimaryBlueText
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,10 +86,10 @@ fun ExercisesScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Exercises") },
+                title = { Text(stringResource(R.string.exercises_title)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 }
             )
@@ -130,7 +131,7 @@ fun ExercisesScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         InlineMessage(
-                            message = state.error ?: "Unable to load assigned exercises",
+                            message = state.error ?: stringResource(R.string.exercises_load_failed),
                             icon = Icons.Default.TrackChanges
                         )
                     }
@@ -149,8 +150,8 @@ fun ExercisesScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Default.FitnessCenter, contentDescription = null, tint = Slate400)
-                        Text("No exercises assigned", color = TextSecondary)
+                        Icon(Icons.Default.FitnessCenter, contentDescription = null, tint = TextSecondary)
+                        Text(stringResource(R.string.exercises_none), color = TextSecondary)
                     }
                 }
             }
@@ -184,7 +185,7 @@ fun ExercisesScreen(
 }
 
 @Composable
-private fun AssignedExerciseCard(
+internal fun AssignedExerciseCard(
     exercise: AssignedExercise,
     isDone: Boolean,
     onOpenExercise: (AssignedExercise) -> Unit
@@ -212,87 +213,67 @@ private fun AssignedExerciseCard(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = buildExerciseCardSummary(exercise),
+                        text = exerciseLoadSummary(exercise),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
                 }
                 StatusChip(
-                    text = if (isDone) "Done" else "Assigned",
+                    text = stringResource(if (isDone) R.string.status_done else R.string.status_assigned),
                     colors = if (isDone) ChipColors.Success else ChipColors.Info,
                     icon = if (isDone) Icons.Default.Check else null
                 )
             }
 
-            buildExerciseCardRom(exercise)?.let { romSummary ->
+            exerciseRomText(exercise.romMinDegrees, exercise.romMaxDegrees)?.let { romSummary ->
                 Text(
                     text = romSummary,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Slate500
+                    color = TextSecondary
                 )
             }
 
             if (exercise.targetJoints.isNotEmpty()) {
                 Text(
-                    text = "Target joints: ${exercise.targetJoints.joinToString(", ")}",
+                    text = stringResource(R.string.exercise_joints, exercise.targetJoints.joinToString(", ")),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Slate500
+                    color = TextSecondary
                 )
             }
 
             exercise.specialInstructions?.takeIf { it.isNotBlank() }?.let { instructions ->
                 Text(
-                    text = "Therapist instructions: $instructions",
+                    text = stringResource(R.string.exercise_from_therapist, instructions),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Slate500
+                    color = TextSecondary
                 )
             }
 
             if (!exercise.videoUrl.isNullOrBlank()) {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                 ) {
                     Icon(
                         Icons.Default.SmartDisplay,
                         contentDescription = null,
-                        tint = PrimaryBlue,
-                        modifier = Modifier.size(16.dp)
+                        tint = PrimaryBlueText,
+                        modifier = Modifier.size(Spacing.lg)
                     )
                     Text(
-                        text = " Video: ${exercise.videoUrl}",
+                        text = stringResource(R.string.exercise_demo_available),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Slate500
+                        color = TextSecondary
                     )
                 }
             }
 
             StreamButton(
-                text = "Open Details",
+                text = stringResource(R.string.exercise_see_details),
                 onClick = { onOpenExercise(exercise) },
                 modifier = Modifier.fillMaxWidth(),
                 icon = Icons.Default.PlayArrow
             )
         }
     }
-}
-
-private fun buildExerciseCardSummary(exercise: AssignedExercise): String {
-    val parts = mutableListOf("${exercise.sets} sets", "${exercise.reps} reps")
-    parts += when {
-        exercise.durationSeconds <= 0 -> "Self-paced"
-        exercise.durationSeconds < 60 -> "${exercise.durationSeconds}s"
-        exercise.durationSeconds % 60 == 0 -> "${exercise.durationSeconds / 60} min"
-        else -> "${kotlin.math.ceil(exercise.durationSeconds / 60.0).toInt()} min"
-    }
-    return parts.joinToString(" • ")
-}
-
-private fun buildExerciseCardRom(exercise: AssignedExercise): String? = when {
-    exercise.romMinDegrees == null && exercise.romMaxDegrees == null -> null
-    exercise.romMinDegrees != null && exercise.romMaxDegrees != null ->
-        "Target ROM: ${exercise.romMinDegrees!!.toInt()}° - ${exercise.romMaxDegrees!!.toInt()}°"
-    exercise.romMinDegrees != null ->
-        "Target ROM: ${exercise.romMinDegrees!!.toInt()}°+"
-    else ->
-        "Target ROM: up to ${exercise.romMaxDegrees!!.toInt()}°"
 }

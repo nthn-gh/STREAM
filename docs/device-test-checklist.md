@@ -251,6 +251,56 @@ For each of Home, Exercises, Progress, Messages, Notifications, Settings, Help a
 
 ---
 
+## Home, Exercises, Detail, Summary (B7)
+
+### HOME-3 The next thing to do comes first
+1. Open Home with at least one exercise assigned, at font size 1.0, 1.3 and 2.0.
+
+**Expected:** straight under the blue header there is a card "Your next exercise" with the exercise name, its sets, reps and time, and one large Start button. It is visible without scrolling at 1.0 and 1.3, and also at 2.0 (the button ends about 615 dp down on a 800 dp screen). Below it: "Today's plan", then the three stat cards, then the Messages and Help cards, then Recent activity, then Caregiver mode. With no exercise assigned the first card says "Waiting for a plan" and has no Start button. Tapping Start opens the right exercise.
+
+### HOME-4 Signing out asks first
+1. On Home, tap the sign-out icon next to the bell.
+2. Tap Cancel. Tap the icon again and tap outside the dialog. Then tap the icon and confirm.
+
+**Expected:** a box "Sign out?" appears with "Are you sure you want to sign out of STREAM?". Cancel and tapping outside close it and you stay signed in. Only the red "Sign out" button signs you out. At 2.0 the two buttons are on two lines and fully readable. Profile's Sign Out uses the same box.
+
+### HOME-5 Greeting follows the time of day
+1. Open Home in the morning, afternoon and evening (or change the phone clock).
+
+**Expected:** "Good morning," before noon, "Good afternoon," until 6 pm, "Good evening," after.
+
+### HOME-6 Dates in Recent activity
+1. Do a session today. Look at Recent activity on Home. Look at an older session.
+
+**Expected:** "Today", "Yesterday", then a normal date in your phone's language and format (not 2026-10-10). Check once with the phone in Filipino.
+
+### EX-1 Exercise cards
+1. Open Exercises. Find an exercise with a demo video and one without.
+
+**Expected:** no web address anywhere. An exercise with a video says "Demo video available" with an icon. The ROM line reads "How far to move: 30°–90°" (or "at least" / "up to"). "See details" is a big button. Chips say "Assigned" or "Done" with a check.
+
+### DET-3 Start session stays at the bottom
+1. Open an exercise's Detail screen. Scroll the cards up and down, at 1.0 and 2.0.
+
+**Expected:** the white bar with "Start session" stays fixed at the bottom while the page scrolls under it; it sits above the gesture bar or buttons (not under them); the label is fully visible.
+
+### DET-4 Only real information
+1. Open the Detail of an exercise that has little set up (no instructions, no joints, no video).
+
+**Expected:** cards for missing things are simply not shown. There is no invented text such as "Follow the guided motion" or "No demo video provided". "How far to move" says "Your therapist has not set this." if no range was set. The Time card shows a dash and TalkBack says "Time: Self-paced".
+
+### SUM-1 End-of-session summary
+1. Finish a session (with another exercise still to do, and as the last one).
+
+**Expected:** green header "Session complete"; Reps, Time, Goal reached; a card "How it went" with "How far you moved" and "Movement score" and one coaching sentence; **one** main blue button ("Next exercise", or "Back to home" when it is the last), then an outlined "Back to home", then a plain "Try again"; and the line "Your results are saved for your therapist." No "ROM", "Accuracy" or "Supabase" anywhere. At 2.0 every button is reachable by scrolling.
+
+### GEN-5 Filipino phone, B7 screens
+1. Switch the phone to Filipino and open Home, Exercises, Detail, Summary and the sign-out box.
+
+**Expected:** all the words on these screens are Filipino (except names and anything the therapist typed). Tell me any line that sounds wrong or too formal: ______
+
+---
+
 ## Shared components (B5)
 
 ### HDR-1 Screen headers

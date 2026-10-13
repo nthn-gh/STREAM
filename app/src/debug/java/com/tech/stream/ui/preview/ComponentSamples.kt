@@ -33,6 +33,12 @@ import com.tech.stream.ui.theme.SuccessGreenText
 import com.tech.stream.ui.theme.WarningOrangeLight
 import com.tech.stream.ui.theme.WarningOrangeText
 import com.tech.stream.ui.theme.White
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import com.tech.stream.ui.screens.patient.AssignedExerciseCard
+import com.tech.stream.ui.screens.patient.PatientHomeContent
+import com.tech.stream.ui.screens.session.ExerciseDetailContent
+import com.tech.stream.ui.screens.session.SessionSummaryContent
 
 /**
  * B5: the shared components, each at the sizes where it can go wrong. Preview-only fixture data;
@@ -107,6 +113,58 @@ object ComponentSamples {
                     StatusChip("Fair", ChipColors.Warning)
                     StatusChip("Try Again", ChipColors.Error)
                 }
+            }
+        },
+        // ── B7: Home, Exercises, Detail, Summary ──
+        BaselineSamples.Sample("exercise_card_full") {
+            Column(modifier = Modifier.padding(16.dp)) {
+                AssignedExerciseCard(ExerciseFixtures.shoulder, isDone = false, onOpenExercise = {})
+            }
+        },
+        BaselineSamples.Sample("exercise_card_sparse") {
+            Column(modifier = Modifier.padding(16.dp)) {
+                AssignedExerciseCard(ExerciseFixtures.wristSparse, isDone = true, onOpenExercise = {})
+            }
+        },
+        // Whole screens, once at 1.0x each: the order and the pinned button cannot be seen in a component render.
+        BaselineSamples.Sample("home_screen_full", atNormalFontOnly = true) {
+            Box(Modifier.height(800.dp)) {
+                PatientHomeContent(
+                    displayName = "Maria",
+                    streakDisplay = "3",
+                    adherenceDisplay = "80%",
+                    sessionsDisplay = "12",
+                    assignedExercises = listOf(ExerciseFixtures.shoulder, ExerciseFixtures.wristSparse),
+                    completedExerciseIdsToday = emptySet(),
+                    recentSessions = ExerciseFixtures.recent,
+                    isLoading = false,
+                    error = null,
+                    onSignOut = {}, onNotifications = {}, onStartExercise = {},
+                    onHelp = {}, onMessages = {}, onCaregiverMode = {},
+                    greetingHour = 9
+                )
+            }
+        },
+        BaselineSamples.Sample("exercise_detail_full", atNormalFontOnly = true) {
+            Box(Modifier.height(800.dp)) {
+                ExerciseDetailContent(ExerciseFixtures.shoulder, onNavigateBack = {}, onStartSession = {})
+            }
+        },
+        BaselineSamples.Sample("exercise_detail_sparse", atNormalFontOnly = true) {
+            Box(Modifier.height(800.dp)) {
+                ExerciseDetailContent(ExerciseFixtures.wristSparse, onNavigateBack = {}, onStartSession = {})
+            }
+        },
+        BaselineSamples.Sample("session_summary_full", atNormalFontOnly = true) {
+            Box(Modifier.height(800.dp)) {
+                SessionSummaryContent(
+                    exerciseName = "Left shoulder flexion",
+                    isPersisting = false,
+                    repsCompleted = 8, targetReps = 10, elapsedSeconds = 185,
+                    maxRangeOfMotion = 84.0, averageAccuracy = 91.0,
+                    feedbackText = "Good range. Control the top of the movement",
+                    onDone = {}, onRetry = {}, onNextExercise = {}
+                )
             }
         },
         BaselineSamples.Sample("inline_message_kinds") {

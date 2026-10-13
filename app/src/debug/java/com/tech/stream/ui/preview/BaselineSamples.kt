@@ -87,7 +87,8 @@ object BaselineSamples {
                 displayName = "Maria Santos",
                 streakDisplay = "3",
                 completedExercises = 1,
-                totalExercises = 3
+                totalExercises = 3,
+                greetingHour = 9
             )
         },
         Sample("home_stats_row") { StatsRow(adherence = "80%", sessions = "12", streak = "3") },

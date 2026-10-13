@@ -2,18 +2,48 @@ package com.tech.stream.ui.screens.patient
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.automirrored.filled.Help
-import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.AssignmentTurnedIn
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SupervisedUserCircle
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.Whatshot
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
@@ -28,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -36,13 +67,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.tech.stream.data.model.AssignedExercise
 import com.tech.stream.R
+import com.tech.stream.data.model.AssignedExercise
 import com.tech.stream.data.model.SessionHistoryItem
 import com.tech.stream.ui.components.BottomBarItem
 import com.tech.stream.ui.components.ButtonVariant
 import com.tech.stream.ui.components.ChipColors
-import com.tech.stream.ui.components.isLargeText
+import com.tech.stream.ui.components.ConfirmDialog
 import com.tech.stream.ui.components.HeaderSurface
 import com.tech.stream.ui.components.InlineMessage
 import com.tech.stream.ui.components.RefreshOnResume
@@ -51,12 +82,29 @@ import com.tech.stream.ui.components.StatItem
 import com.tech.stream.ui.components.StatusChip
 import com.tech.stream.ui.components.StreamBottomBar
 import com.tech.stream.ui.components.StreamButton
+import com.tech.stream.ui.components.isLargeText
 import com.tech.stream.ui.components.scoreChipColors
-import com.tech.stream.ui.theme.*
-import com.tech.stream.viewmodel.PatientViewModel
-import java.time.LocalDate
-import java.util.Locale
+import com.tech.stream.ui.theme.Blue50
+import com.tech.stream.ui.theme.ErrorRedLight
+import com.tech.stream.ui.theme.ErrorRedText
+import com.tech.stream.ui.theme.OnHeaderScrim
+import com.tech.stream.ui.theme.Purple100
+import com.tech.stream.ui.theme.PurpleText
+import com.tech.stream.ui.theme.PrimaryBlueSolid
+import com.tech.stream.ui.theme.PrimaryBlueText
+import com.tech.stream.ui.theme.Slate100
+import com.tech.stream.ui.theme.Slate50
+import com.tech.stream.ui.theme.Spacing
 import com.tech.stream.ui.theme.StreamShapes
+import com.tech.stream.ui.theme.SuccessGreenLight
+import com.tech.stream.ui.theme.SuccessGreenText
+import com.tech.stream.ui.theme.TextPrimary
+import com.tech.stream.ui.theme.TextSecondary
+import com.tech.stream.ui.theme.WarningOrangeLight
+import com.tech.stream.ui.theme.WarningOrangeText
+import com.tech.stream.ui.theme.White
+import com.tech.stream.viewmodel.PatientViewModel
+import java.time.LocalTime
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,7 +120,6 @@ fun PatientHomeScreen(
     onMessagesScreen: () -> Unit = {},
     patientViewModel: PatientViewModel = viewModel()
 ) {
-    val scrollState = rememberScrollState()
     var selectedTab by remember { mutableIntStateOf(0) }
     val patientState by patientViewModel.state.collectAsStateWithLifecycle()
     var isRefreshing by remember { mutableStateOf(false) }
@@ -85,15 +132,6 @@ fun PatientHomeScreen(
     RefreshOnResume {
         patientViewModel.loadPatientData(forceRefresh = true)
     }
-
-    val assignedExercises = patientState.assignedExercises.sortedBy { it.orderIndex }
-    val completedExerciseIdsToday = patientState.completedExerciseIdsToday
-    val completedExercisesToday = assignedExercises.count {
-        it.exerciseId in completedExerciseIdsToday
-    }
-    val nextExercise = assignedExercises.firstOrNull {
-        it.exerciseId !in completedExerciseIdsToday
-    } ?: assignedExercises.firstOrNull()
 
     Scaffold(
         bottomBar = {
@@ -128,65 +166,120 @@ fun PatientHomeScreen(
             state = pullToRefreshState,
             modifier = Modifier.padding(paddingValues),
         ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Slate50)
-                .verticalScroll(scrollState)
-        ) {
-            HeaderSection(
-                onSignOut = onSignOut,
-                onNotifications = onNotificationsScreen,
+            PatientHomeContent(
                 displayName = patientViewModel.getDisplayName(),
                 streakDisplay = patientViewModel.getStreakDisplay(),
-                completedExercises = completedExercisesToday,
-                totalExercises = assignedExercises.size
+                adherenceDisplay = patientViewModel.getAdherenceDisplay(),
+                sessionsDisplay = patientViewModel.getTotalSessionsDisplay(),
+                assignedExercises = patientState.assignedExercises.sortedBy { it.orderIndex },
+                completedExerciseIdsToday = patientState.completedExerciseIdsToday,
+                recentSessions = patientState.recentSessions,
+                isLoading = patientState.isLoading,
+                error = patientState.error,
+                onSignOut = onSignOut,
+                onNotifications = onNotificationsScreen,
+                onStartExercise = onStartExercise,
+                onHelp = onHelpScreen,
+                onMessages = onMessagesScreen,
+                onCaregiverMode = onCaregiverModeScreen
             )
-            StatsRow(
-                adherence = patientViewModel.getAdherenceDisplay(),
-                sessions = patientViewModel.getTotalSessionsDisplay(),
-                streak = patientViewModel.getStreakDisplay()
-            )
-
-            if (patientState.isLoading) {
-                LinearProgressIndicator(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    color = PrimaryBlueSolid,
-                    trackColor = Blue50
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            patientState.error?.let { error ->
-                InlineMessage(message = error, icon = Icons.Default.Warning)
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            TodaysPlanCard(
-                assignedExercises = assignedExercises,
-                completedExerciseIdsToday = completedExerciseIdsToday,
-                onStartExercise = onStartExercise
-            )
-            QuickStartSection(
-                nextExercise = nextExercise,
-                onStartExercise = onStartExercise
-            )
-            HelpEntryCards(onHelp = onHelpScreen, onMessages = onMessagesScreen)
-            RecentActivityCard(recentSessions = patientState.recentSessions)
-            CaregiverModeEntryCard(onClick = onCaregiverModeScreen)
-            Spacer(modifier = Modifier.height(24.dp))
-        }
         }
     }
 }
 
-private fun startAssignedExercise(
-    assignedExercise: AssignedExercise,
-    onStartExercise: (AssignedExercise) -> Unit
+/**
+ * Everything on Home, with the data passed in. The one thing to do next comes first: the next
+ * exercise and its Start button sit straight under the header, before the stats and the list.
+ */
+@Composable
+internal fun PatientHomeContent(
+    displayName: String,
+    streakDisplay: String,
+    adherenceDisplay: String,
+    sessionsDisplay: String,
+    assignedExercises: List<AssignedExercise>,
+    completedExerciseIdsToday: Set<String>,
+    recentSessions: List<SessionHistoryItem>,
+    isLoading: Boolean,
+    error: String?,
+    /** Called only after the patient confirms in the dialog. */
+    onSignOut: () -> Unit,
+    onNotifications: () -> Unit,
+    onStartExercise: (AssignedExercise) -> Unit,
+    onHelp: () -> Unit,
+    onMessages: () -> Unit,
+    onCaregiverMode: () -> Unit,
+    modifier: Modifier = Modifier,
+    greetingHour: Int = LocalTime.now().hour
 ) {
-    onStartExercise(assignedExercise)
+    val completedToday = assignedExercises.count { it.exerciseId in completedExerciseIdsToday }
+    val nextExercise = assignedExercises.firstOrNull { it.exerciseId !in completedExerciseIdsToday }
+        ?: assignedExercises.firstOrNull()
+    // Signing out asks first: the button sits next to the bell and one stray tap must not end the session.
+    var showSignOutDialog by remember { mutableStateOf(false) }
+
+    if (showSignOutDialog) {
+        ConfirmDialog(
+            icon = Icons.AutoMirrored.Filled.Logout,
+            title = stringResource(R.string.sign_out_title),
+            message = stringResource(R.string.sign_out_message),
+            confirmLabel = stringResource(R.string.home_sign_out),
+            onConfirm = {
+                showSignOutDialog = false
+                onSignOut()
+            },
+            onDismiss = { showSignOutDialog = false }
+        )
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Slate50)
+            .verticalScroll(rememberScrollState())
+    ) {
+        HeaderSection(
+            onSignOut = { showSignOutDialog = true },
+            onNotifications = onNotifications,
+            displayName = displayName,
+            streakDisplay = streakDisplay,
+            completedExercises = completedToday,
+            totalExercises = assignedExercises.size,
+            greetingHour = greetingHour
+        )
+
+        if (isLoading) {
+            Spacer(modifier = Modifier.height(Spacing.md))
+            LinearProgressIndicator(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.lg),
+                color = PrimaryBlueSolid,
+                trackColor = Blue50
+            )
+        }
+
+        error?.let {
+            Spacer(modifier = Modifier.height(Spacing.md))
+            InlineMessage(message = it, icon = Icons.Default.Warning)
+        }
+
+        QuickStartSection(nextExercise = nextExercise, onStartExercise = onStartExercise)
+        TodaysPlanCard(
+            assignedExercises = assignedExercises,
+            completedExerciseIdsToday = completedExerciseIdsToday,
+            onStartExercise = onStartExercise
+        )
+        StatsRow(
+            adherence = adherenceDisplay,
+            sessions = sessionsDisplay,
+            streak = streakDisplay
+        )
+        HelpEntryCards(onHelp = onHelp, onMessages = onMessages)
+        RecentActivityCard(recentSessions = recentSessions)
+        CaregiverModeEntryCard(onClick = onCaregiverMode)
+        Spacer(modifier = Modifier.height(Spacing.xxl))
+    }
 }
 
 @Composable
@@ -196,7 +289,8 @@ fun HeaderSection(
     displayName: String = "Patient",
     streakDisplay: String = "0",
     completedExercises: Int = 0,
-    totalExercises: Int = 0
+    totalExercises: Int = 0,
+    greetingHour: Int = LocalTime.now().hour
 ) {
     val progress = if (totalExercises > 0) {
         completedExercises.toFloat() / totalExercises.toFloat()
@@ -208,7 +302,7 @@ fun HeaderSection(
 
     HeaderSurface {
         if (stacked) {
-            HomeGreeting(displayName, Modifier.fillMaxWidth())
+            HomeGreeting(displayName, greetingHour, Modifier.fillMaxWidth())
             Spacer(modifier = Modifier.height(Spacing.sm))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -224,7 +318,7 @@ fun HeaderSection(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                HomeGreeting(displayName, Modifier.weight(1f))
+                HomeGreeting(displayName, greetingHour, Modifier.weight(1f))
                 HeaderActions(onNotifications, onSignOut)
             }
             Spacer(modifier = Modifier.height(Spacing.sm))
@@ -233,11 +327,11 @@ fun HeaderSection(
 
         Spacer(modifier = Modifier.height(Spacing.lg))
 
-        val progressLabel = "Today's Progress"
+        val progressLabel = stringResource(R.string.home_today_progress)
         val progressValue = if (totalExercises > 0) {
-            "$completedExercises/$totalExercises exercises"
+            stringResource(R.string.home_progress_count, completedExercises, totalExercises)
         } else {
-            "No exercise assigned"
+            stringResource(R.string.home_no_exercise_assigned)
         }
         if (stacked) {
             Text(text = progressLabel, style = MaterialTheme.typography.bodyMedium, color = White)
@@ -275,10 +369,15 @@ fun HeaderSection(
 }
 
 @Composable
-private fun HomeGreeting(displayName: String, modifier: Modifier = Modifier) {
+private fun HomeGreeting(displayName: String, hour: Int, modifier: Modifier = Modifier) {
+    val greeting = when {
+        hour < 12 -> R.string.home_greeting_morning
+        hour < 18 -> R.string.home_greeting_afternoon
+        else -> R.string.home_greeting_evening
+    }
     Column(modifier = modifier) {
         Text(
-            text = "Good morning,",
+            text = stringResource(greeting),
             style = MaterialTheme.typography.bodyMedium,
             color = White
         )
@@ -311,7 +410,7 @@ private fun StreakPill(streakDisplay: String, modifier: Modifier = Modifier) {
                 modifier = Modifier.size(Spacing.lg)
             )
             Text(
-                text = "$streakDisplay day streak",
+                text = stringResource(R.string.home_streak, streakDisplay),
                 style = MaterialTheme.typography.labelMedium,
                 color = White,
                 modifier = Modifier.weight(1f, fill = false)
@@ -326,14 +425,14 @@ private fun HeaderActions(onNotifications: () -> Unit, onSignOut: () -> Unit) {
         IconButton(onClick = onNotifications) {
             Icon(
                 Icons.Default.Notifications,
-                contentDescription = "Notifications",
+                contentDescription = stringResource(R.string.home_notifications),
                 tint = White
             )
         }
         IconButton(onClick = onSignOut) {
             Icon(
                 Icons.AutoMirrored.Filled.Logout,
-                contentDescription = "Sign Out",
+                contentDescription = stringResource(R.string.home_sign_out),
                 tint = White
             )
         }
@@ -348,9 +447,9 @@ fun StatsRow(
 ) {
     StatCardRow(
         items = listOf(
-            StatItem(adherence, "Adherence", Icons.AutoMirrored.Filled.TrendingUp, SuccessGreenText, SuccessGreenLight),
-            StatItem(sessions, "Sessions", Icons.Default.FitnessCenter, PrimaryBlueText, Blue50),
-            StatItem(streak, "Day Streak", Icons.Default.Whatshot, WarningOrangeText, WarningOrangeLight)
+            StatItem(adherence, stringResource(R.string.stat_plan_followed), Icons.AutoMirrored.Filled.TrendingUp, SuccessGreenText, SuccessGreenLight),
+            StatItem(sessions, stringResource(R.string.stat_sessions), Icons.Default.FitnessCenter, PrimaryBlueText, Blue50),
+            StatItem(streak, stringResource(R.string.stat_days_in_row), Icons.Default.Whatshot, WarningOrangeText, WarningOrangeLight)
         ),
         modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md)
     )
@@ -365,38 +464,32 @@ fun TodaysPlanCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         shape = StreamShapes.Large,
         colors = CardDefaults.cardColors(containerColor = White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
+        Column(modifier = Modifier.padding(Spacing.xl)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Today's Plan",
+                    text = stringResource(R.string.home_todays_plan),
                     style = MaterialTheme.typography.titleMedium,
-                    color = Slate900,
-                    fontWeight = FontWeight.Bold
+                    color = TextPrimary,
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() }
                 )
-                Card(
-                    shape = StreamShapes.Chip,
-                    colors = CardDefaults.cardColors(containerColor = Blue50)
-                ) {
-                    Text(
-                        text = "${assignedExercises.size} exercises",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = PrimaryBlueText,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
+                StatusChip(
+                    text = pluralStringResource(R.plurals.plural_exercises, assignedExercises.size, assignedExercises.size),
+                    colors = ChipColors.Info
+                )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(Spacing.lg))
 
             if (assignedExercises.isEmpty()) {
                 EmptyPlanState()
@@ -409,7 +502,7 @@ fun TodaysPlanCard(
                     )
                     if (index < assignedExercises.lastIndex) {
                         HorizontalDivider(
-                            modifier = Modifier.padding(vertical = 8.dp),
+                            modifier = Modifier.padding(vertical = Spacing.sm),
                             color = Slate100
                         )
                     }
@@ -425,10 +518,27 @@ fun AssignedExerciseItem(
     isDone: Boolean,
     onStartExercise: (AssignedExercise) -> Unit
 ) {
+    // Start / Done sits beside the text, or under it at large text so the name is not squeezed.
+    val below = isLargeText()
+    val action = @Composable {
+        if (isDone) {
+            StatusChip(
+                text = stringResource(R.string.status_done),
+                colors = ChipColors.Success,
+                icon = Icons.Default.Check
+            )
+        } else {
+            StreamButton(
+                text = stringResource(R.string.action_start),
+                onClick = { onStartExercise(exercise) },
+                variant = ButtonVariant.Tertiary
+            )
+        }
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        verticalAlignment = if (below) Alignment.Top else Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
         Box(
             modifier = Modifier
@@ -440,49 +550,58 @@ fun AssignedExerciseItem(
             Icon(
                 if (isDone) Icons.Default.Check else Icons.Default.FitnessCenter,
                 contentDescription = null,
-                tint = if (isDone) SuccessGreen else Slate400,
-                modifier = Modifier.size(16.dp)
+                tint = if (isDone) SuccessGreenText else TextSecondary,
+                modifier = Modifier.size(Spacing.lg)
             )
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = exercise.exerciseName,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (isDone) TextSecondary else Slate900,
+                color = if (isDone) TextSecondary else TextPrimary,
                 fontWeight = if (isDone) FontWeight.Normal else FontWeight.Medium
             )
             Text(
-                text = buildExerciseLoadSummary(exercise),
+                text = exerciseLoadSummary(exercise),
                 style = MaterialTheme.typography.labelMedium,
                 color = TextSecondary
             )
-            buildExerciseAssignmentDetails(exercise)?.let { detailSummary ->
+            exerciseAssignmentDetails(exercise)?.let { detail ->
                 Text(
-                    text = detailSummary,
+                    text = detail,
                     style = MaterialTheme.typography.labelMedium,
-                    color = Slate500
+                    color = TextSecondary
                 )
             }
             exercise.specialInstructions?.takeIf { it.isNotBlank() }?.let { instructions ->
                 Text(
                     text = instructions,
                     style = MaterialTheme.typography.labelMedium,
-                    color = Slate500
+                    color = TextSecondary
                 )
             }
+            if (below) {
+                Spacer(modifier = Modifier.height(Spacing.sm))
+                action()
+            }
         }
-        if (isDone) {
-            StatusChip(text = "Done", colors = ChipColors.Success, icon = Icons.Default.Check)
-        } else {
-            StreamButton(
-                text = "Start",
-                onClick = { startAssignedExercise(exercise, onStartExercise) },
-                variant = ButtonVariant.Tertiary
-            )
-        }
+        if (!below) action()
     }
 }
 
+/** "How far to move: 30°–90° • Joints to work: Elbow • Demo video available" (only what the therapist set). */
+@Composable
+private fun exerciseAssignmentDetails(exercise: AssignedExercise): String? {
+    val details = listOfNotNull(
+        exerciseRomText(exercise.romMinDegrees, exercise.romMaxDegrees),
+        exercise.targetJoints.takeIf { it.isNotEmpty() }
+            ?.let { stringResource(R.string.exercise_joints, it.joinToString(", ")) },
+        if (!exercise.videoUrl.isNullOrBlank()) stringResource(R.string.exercise_demo_available) else null
+    )
+    return details.takeIf { it.isNotEmpty() }?.joinToString(" • ")
+}
+
+/** The next exercise and the one big Start button. Straight under the header. */
 @Composable
 fun QuickStartSection(
     nextExercise: AssignedExercise?,
@@ -491,81 +610,57 @@ fun QuickStartSection(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp),
+            .padding(Spacing.lg),
         shape = StreamShapes.Large,
         colors = CardDefaults.cardColors(containerColor = White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        if (nextExercise == null) {
+        Column(modifier = Modifier.padding(Spacing.xl)) {
             Row(
-                modifier = Modifier.padding(20.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                horizontalArrangement = Arrangement.spacedBy(Spacing.lg)
             ) {
                 Box(
                     modifier = Modifier
                         .size(52.dp)
                         .clip(StreamShapes.Medium)
-                        .background(Slate100),
+                        .background(if (nextExercise == null) Slate100 else Blue50),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        Icons.Default.AssignmentTurnedIn,
+                        if (nextExercise == null) Icons.Default.AssignmentTurnedIn else Icons.Default.PlayArrow,
                         contentDescription = null,
-                        tint = Slate400,
+                        tint = if (nextExercise == null) TextSecondary else PrimaryBlueText,
                         modifier = Modifier.size(28.dp)
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Waiting for a plan",
+                        text = stringResource(
+                            if (nextExercise == null) R.string.home_waiting_title else R.string.home_next_title
+                        ),
                         style = MaterialTheme.typography.titleMedium,
-                        color = Slate900,
-                        fontWeight = FontWeight.Bold
+                        color = TextPrimary,
+                        modifier = Modifier.semantics { heading() }
                     )
                     Text(
-                        text = "Your therapist will assign exercises here.",
+                        text = if (nextExercise == null) {
+                            stringResource(R.string.home_waiting_message)
+                        } else {
+                            "${nextExercise.exerciseName} • ${exerciseLoadSummary(nextExercise)}"
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
                 }
             }
-        } else {
-            Row(
-                modifier = Modifier.padding(20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(52.dp)
-                        .clip(StreamShapes.Medium)
-                        .background(Blue50),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Default.PlayArrow,
-                        contentDescription = null,
-                        tint = PrimaryBlue,
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Continue Session",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Slate900,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "${nextExercise.exerciseName} • ${buildExerciseLoadSummary(nextExercise)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
-                    )
-                }
+            if (nextExercise != null) {
+                Spacer(modifier = Modifier.height(Spacing.lg))
                 StreamButton(
-                    text = "Start",
-                    onClick = { startAssignedExercise(nextExercise, onStartExercise) }
+                    text = stringResource(R.string.action_start),
+                    onClick = { onStartExercise(nextExercise) },
+                    modifier = Modifier.fillMaxWidth(),
+                    icon = Icons.Default.PlayArrow
                 )
             }
         }
@@ -577,54 +672,68 @@ fun RecentActivityCard(recentSessions: List<SessionHistoryItem>) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         shape = StreamShapes.Large,
         colors = CardDefaults.cardColors(containerColor = White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
+        Column(modifier = Modifier.padding(Spacing.xl)) {
             Text(
-                text = "Recent Activity",
+                text = stringResource(R.string.home_recent_title),
                 style = MaterialTheme.typography.titleMedium,
-                color = Slate900,
-                fontWeight = FontWeight.Bold
+                color = TextPrimary,
+                modifier = Modifier.semantics { heading() }
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(Spacing.md))
 
             if (recentSessions.isEmpty()) {
                 Text(
-                    text = "Your completed sessions will appear here once you start exercising.",
+                    text = stringResource(R.string.home_recent_empty),
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
                 )
             } else {
-                recentSessions.take(5).forEachIndexed { index, session ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = sessionDayLabel(session.createdAt),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Slate900,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Text(
-                                text = "${session.exerciseName} • ${session.repsCompleted}/${session.targetReps} reps",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = TextSecondary
-                            )
-                        }
+                val chipBelow = isLargeText()
+                val shown = recentSessions.take(5)
+                shown.forEachIndexed { index, session ->
+                    val chip = @Composable {
                         StatusChip(
                             text = "${session.completionPercent.toInt()}%",
                             colors = scoreChipColors(session.score)
                         )
                     }
-                    if (index < recentSessions.take(5).lastIndex) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = Spacing.sm),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        verticalAlignment = if (chipBelow) Alignment.Top else Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = sessionDayText(session.createdAt),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextPrimary,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.home_recent_detail,
+                                    session.exerciseName,
+                                    session.repsCompleted,
+                                    session.targetReps
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = TextSecondary
+                            )
+                            if (chipBelow) {
+                                Spacer(modifier = Modifier.height(Spacing.sm))
+                                chip()
+                            }
+                        }
+                        if (!chipBelow) chip()
+                    }
+                    if (index < shown.lastIndex) {
                         HorizontalDivider(color = Slate100)
                     }
                 }
@@ -637,10 +746,10 @@ fun RecentActivityCard(recentSessions: List<SessionHistoryItem>) {
 fun CaregiverModeEntryCard(onClick: () -> Unit) {
     HomeEntryCard(
         icon = Icons.Default.SupervisedUserCircle,
-        iconColor = Purple500,
+        iconColor = PurpleText,
         iconBackground = Purple100,
-        title = "Caregiver mode",
-        subtitle = "Supervise today's session together",
+        title = stringResource(R.string.home_caregiver_title),
+        subtitle = stringResource(R.string.home_caregiver_subtitle),
         onClick = onClick
     )
 }
@@ -649,12 +758,12 @@ fun CaregiverModeEntryCard(onClick: () -> Unit) {
 @Composable
 fun HelpEntryCards(onHelp: () -> Unit, onMessages: () -> Unit) {
     Column(
-        modifier = Modifier.padding(bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = Modifier.padding(bottom = Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
         HomeEntryCard(
             icon = Icons.AutoMirrored.Filled.Message,
-            iconColor = PrimaryBlue,
+            iconColor = PrimaryBlueText,
             iconBackground = Blue50,
             title = stringResource(R.string.home_messages_title),
             subtitle = stringResource(R.string.home_messages_subtitle),
@@ -683,16 +792,16 @@ private fun HomeEntryCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = Spacing.lg)
             .clickable(role = Role.Button, onClick = onClick),
         shape = StreamShapes.Large,
         colors = CardDefaults.cardColors(containerColor = White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(Spacing.lg),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            horizontalArrangement = Arrangement.spacedBy(Spacing.lg)
         ) {
             Box(
                 modifier = Modifier
@@ -705,27 +814,27 @@ private fun HomeEntryCard(
                     icon,
                     contentDescription = null,
                     tint = iconColor,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(Spacing.xxl)
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Slate900,
+                    color = TextPrimary,
                     fontWeight = FontWeight.Medium
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Slate600
+                    color = TextSecondary
                 )
             }
             Icon(
                 Icons.Default.ChevronRight,
                 contentDescription = null,
-                tint = Slate400,
-                modifier = Modifier.size(20.dp)
+                tint = TextSecondary,
+                modifier = Modifier.size(Spacing.xl)
             )
         }
     }
@@ -736,94 +845,42 @@ fun EmptyPlanState() {
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
         Icon(
             Icons.AutoMirrored.Filled.Assignment,
             contentDescription = null,
-            tint = Slate300,
+            tint = TextSecondary,
             modifier = Modifier.size(36.dp)
         )
         Text(
-            text = "No exercises assigned yet",
+            text = stringResource(R.string.home_empty_plan_title),
             style = MaterialTheme.typography.bodyMedium,
-            color = Slate500,
+            color = TextPrimary,
             fontWeight = FontWeight.Medium
         )
         Text(
-            text = "Your therapist can assign exercises from the live patient record.",
+            text = stringResource(R.string.home_empty_plan_message),
             style = MaterialTheme.typography.bodySmall,
             color = TextSecondary
         )
     }
 }
 
-private val patientTabs = listOf(
-    BottomBarItem("Home", Icons.Default.Home),
-    BottomBarItem("Exercises", Icons.Default.FitnessCenter),
-    BottomBarItem("Progress", Icons.Default.BarChart),
-    BottomBarItem("Profile", Icons.Default.Person)
-)
-
 @Composable
 fun BottomNavBar(
     selectedTab: Int = 0,
     onTabSelected: (Int) -> Unit = {}
 ) {
+    val tabs = listOf(
+        BottomBarItem(stringResource(R.string.nav_home), Icons.Default.Home),
+        BottomBarItem(stringResource(R.string.nav_exercises), Icons.Default.FitnessCenter),
+        BottomBarItem(stringResource(R.string.nav_progress), Icons.Default.BarChart),
+        BottomBarItem(stringResource(R.string.nav_profile), Icons.Default.Person)
+    )
     StreamBottomBar(
-        items = patientTabs,
+        items = tabs,
         selectedIndex = selectedTab,
         onSelect = onTabSelected
     )
-}
-
-private fun sessionDayLabel(createdAt: String?): String {
-    val today = LocalDate.now()
-    val dateString = createdAt?.take(10).orEmpty()
-    return when (dateString) {
-        today.toString() -> "Today"
-        today.minusDays(1).toString() -> "Yesterday"
-        else -> dateString.ifBlank { "Recent session" }
-    }
-}
-
-private fun buildExerciseLoadSummary(exercise: AssignedExercise): String {
-    val parts = mutableListOf("${exercise.sets} sets", "${exercise.reps} reps")
-    parts += formatAssignedDuration(exercise.durationSeconds)
-    return parts.joinToString(" • ")
-}
-
-private fun buildExerciseAssignmentDetails(exercise: AssignedExercise): String? {
-    val details = mutableListOf<String>()
-    formatAssignedRom(exercise.romMinDegrees, exercise.romMaxDegrees)?.let(details::add)
-    if (exercise.targetJoints.isNotEmpty()) {
-        details += "Joints: ${exercise.targetJoints.joinToString(", ")}"
-    }
-    if (!exercise.videoUrl.isNullOrBlank()) {
-        details += "Video available"
-    }
-    return details.takeIf { it.isNotEmpty() }?.joinToString(" • ")
-}
-
-private fun formatAssignedDuration(durationSeconds: Int): String = when {
-    durationSeconds <= 0 -> "Self-paced"
-    durationSeconds < 60 -> "${durationSeconds}s"
-    durationSeconds % 60 == 0 -> "${durationSeconds / 60} min"
-    else -> "${kotlin.math.ceil(durationSeconds / 60.0).toInt()} min"
-}
-
-private fun formatAssignedRom(romMinDegrees: Double?, romMaxDegrees: Double?): String? = when {
-    romMinDegrees == null && romMaxDegrees == null -> null
-    romMinDegrees != null && romMaxDegrees != null ->
-        "ROM ${formatDegrees(romMinDegrees)}-${formatDegrees(romMaxDegrees)}"
-    romMinDegrees != null -> "ROM ${formatDegrees(romMinDegrees)}+"
-    else -> "ROM up to ${formatDegrees(romMaxDegrees ?: 0.0)}"
-}
-
-private fun formatDegrees(value: Double): String {
-    return if (value == value.toInt().toDouble()) {
-        "${value.toInt()}°"
-    } else {
-        "${String.format(Locale.US, "%.1f", value)}°"
-    }
 }
