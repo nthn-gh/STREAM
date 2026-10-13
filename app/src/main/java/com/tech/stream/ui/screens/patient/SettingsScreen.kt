@@ -211,7 +211,7 @@ fun SettingsSection(
         Text(
             text = title,
             style = MaterialTheme.typography.labelMedium,
-            color = Slate400,
+            color = TextSecondary,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
         )
@@ -261,7 +261,7 @@ fun SettingsToggleRow(
                 color = Slate900, fontWeight = FontWeight.Medium)
             Text(text = subtitle,
                 style = MaterialTheme.typography.labelSmall,
-                color = Slate400)
+                color = TextSecondary)
         }
         Switch(
             checked = checked,
@@ -270,7 +270,7 @@ fun SettingsToggleRow(
                 checkedThumbColor = White,
                 checkedTrackColor = PrimaryBlue,
                 uncheckedThumbColor = White,
-                uncheckedTrackColor = Slate300
+                uncheckedTrackColor = Slate500
             )
         )
     }
@@ -306,6 +306,6 @@ fun SettingsInfoRow(
             color = Slate600, modifier = Modifier.weight(1f))
         Text(text = value,
             style = MaterialTheme.typography.bodySmall,
-            color = Slate400, fontWeight = FontWeight.Medium)
+            color = TextSecondary, fontWeight = FontWeight.Medium)
     }
 }

@@ -86,7 +86,7 @@ fun RoleSelectorScreen(
                         Text(
                             "1",
                             style = MaterialTheme.typography.labelSmall,
-                            color = PrimaryBlue,
+                            color = PrimaryBlueText,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -133,7 +133,7 @@ fun RoleSelectorScreen(
         Text(
             text = "How will you use STREAM?",
             style = MaterialTheme.typography.labelMedium,
-            color = Slate400,
+            color = TextSecondary,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(start = 28.dp, bottom = 8.dp)
         )
@@ -189,7 +189,7 @@ fun RoleSelectorScreen(
                     .height(56.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = PrimaryBlue,
+                    containerColor = PrimaryBlueSolid,
                     disabledContainerColor = Slate200
                 )
             ) {
@@ -201,7 +201,7 @@ fun RoleSelectorScreen(
                                 .replaceFirstChar { it.uppercase() }
                         }"
                     else "Select a role to continue",
-                    color = if (selectedRole != null) White else Slate400,
+                    color = if (selectedRole != null) White else TextSecondary,
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.labelLarge
                 )
@@ -219,7 +219,7 @@ fun RoleSelectorScreen(
             Text(
                 text = "You can update this later in your profile",
                 style = MaterialTheme.typography.labelSmall,
-                color = Slate300,
+                color = TextSecondary,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -295,7 +295,7 @@ fun RolePickerCard(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = PrimaryBlue,
+                    color = PrimaryBlueText,
                     fontWeight = FontWeight.Medium
                 )
                 Spacer(Modifier.height(4.dp))
@@ -340,7 +340,7 @@ fun ProfileField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },
-        placeholder = { Text(placeholder, color = Slate300) },
+        placeholder = { Text(placeholder, color = TextSecondary) },
         leadingIcon = {
             Icon(icon, contentDescription = null, tint = Slate400)
         },
@@ -348,8 +348,8 @@ fun ProfileField(
         shape = RoundedCornerShape(12.dp),
         singleLine = true,
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = PrimaryBlue,
-            unfocusedBorderColor = Slate200
+            focusedBorderColor = PrimaryBlueSolid,
+            unfocusedBorderColor = Slate500
         )
     )
 }

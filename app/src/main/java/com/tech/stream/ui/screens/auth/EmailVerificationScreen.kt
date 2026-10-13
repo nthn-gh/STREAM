@@ -34,10 +34,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.ui.theme.PrimaryBlue
-import com.tech.stream.ui.theme.Slate400
 import com.tech.stream.ui.theme.Slate50
 import com.tech.stream.ui.theme.Slate900
 import com.tech.stream.ui.theme.White
+import com.tech.stream.ui.theme.PrimaryBlueSolid
+import com.tech.stream.ui.theme.TextSecondary
 import com.tech.stream.viewmodel.AuthViewModel
 
 @Composable
@@ -86,18 +87,18 @@ fun EmailVerificationScreen(
                 Text(
                     text = "We sent a confirmation link to ${authState.userEmail.orEmpty()}. Confirm your email, then tap refresh to continue.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Slate400,
+                    color = TextSecondary,
                     textAlign = TextAlign.Center
                 )
 
                 if (authState.isRestoring || authState.isLoading) {
-                    CircularProgressIndicator(color = PrimaryBlue)
+                    CircularProgressIndicator(color = PrimaryBlueSolid)
                 }
 
                 Button(
                     onClick = { authViewModel.checkVerificationStatus() },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue),
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlueSolid),
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = null, tint = White)

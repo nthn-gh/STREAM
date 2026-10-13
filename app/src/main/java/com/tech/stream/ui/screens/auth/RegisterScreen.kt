@@ -89,7 +89,7 @@ fun RegisterScreen(
     }
 
     val roleColor = when (selectedRole) {
-        UserRole.PATIENT -> PrimaryBlue
+        UserRole.PATIENT -> PrimaryBlueText
         UserRole.THERAPIST -> Teal500
         else -> Slate400
     }
@@ -165,7 +165,7 @@ fun RegisterScreen(
                         Text(
                             "2",
                             style = MaterialTheme.typography.labelSmall,
-                            color = PrimaryBlue,
+                            color = PrimaryBlueText,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -215,7 +215,7 @@ fun RegisterScreen(
             Text(
                 text = "Account Details",
                 style = MaterialTheme.typography.labelMedium,
-                color = Slate400,
+                color = TextSecondary,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
             )
@@ -241,8 +241,8 @@ fun RegisterScreen(
                         shape = RoundedCornerShape(12.dp),
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = PrimaryBlue,
-                            unfocusedBorderColor = Slate200
+                            focusedBorderColor = PrimaryBlueSolid,
+                            unfocusedBorderColor = Slate500
                         )
                     )
 
@@ -261,8 +261,8 @@ fun RegisterScreen(
                         shape = RoundedCornerShape(12.dp),
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = PrimaryBlue,
-                            unfocusedBorderColor = Slate200
+                            focusedBorderColor = PrimaryBlueSolid,
+                            unfocusedBorderColor = Slate500
                         )
                     )
 
@@ -303,8 +303,8 @@ fun RegisterScreen(
                             )
                         },
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = PrimaryBlue,
-                            unfocusedBorderColor = Slate200
+                            focusedBorderColor = PrimaryBlueSolid,
+                            unfocusedBorderColor = Slate500
                         )
                     )
 
@@ -343,8 +343,8 @@ fun RegisterScreen(
                             }
                         },
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = PrimaryBlue,
-                            unfocusedBorderColor = Slate200,
+                            focusedBorderColor = PrimaryBlueSolid,
+                            unfocusedBorderColor = Slate500,
                             errorBorderColor = ErrorRedText
                         )
                     )
@@ -365,7 +365,7 @@ fun RegisterScreen(
                 Text(
                     text = "$roleLabel Profile",
                     style = MaterialTheme.typography.labelSmall,
-                    color = Slate400,
+                    color = TextSecondary,
                     fontWeight = FontWeight.SemiBold
                 )
                 HorizontalDivider(modifier = Modifier.weight(1f), color = Slate200)
@@ -530,7 +530,7 @@ fun RegisterScreen(
                 .height(56.dp),
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = SuccessGreen,
+                containerColor = SuccessGreenSolid,
                 disabledContainerColor = Slate200
             )
         ) {
@@ -544,13 +544,13 @@ fun RegisterScreen(
                 Icon(
                     Icons.Default.CheckCircle,
                     contentDescription = null,
-                    tint = if (isFormValid) White else Slate400,
+                    tint = if (isFormValid) White else TextSecondary,
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = "Complete Registration",
-                    color = if (isFormValid) White else Slate400,
+                    color = if (isFormValid) White else TextSecondary,
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.labelLarge
                 )
@@ -562,7 +562,7 @@ fun RegisterScreen(
         Text(
             text = "Already have an account? Go back and sign in.",
             style = MaterialTheme.typography.labelSmall,
-            color = Slate300,
+            color = TextSecondary,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth()
         )

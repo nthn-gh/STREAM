@@ -140,7 +140,7 @@ fun PatientHomeScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp),
-                    color = PrimaryBlue,
+                    color = PrimaryBlueSolid,
                     trackColor = Blue50
                 )
                 Spacer(modifier = Modifier.height(12.dp))
@@ -390,7 +390,7 @@ fun StatCard(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = Slate400
+                color = TextSecondary
             )
         }
     }
@@ -429,7 +429,7 @@ fun TodaysPlanCard(
                     Text(
                         text = "${assignedExercises.size} exercises",
                         style = MaterialTheme.typography.labelSmall,
-                        color = PrimaryBlue,
+                        color = PrimaryBlueText,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         fontWeight = FontWeight.SemiBold
                     )
@@ -488,13 +488,13 @@ fun AssignedExerciseItem(
             Text(
                 text = exercise.exerciseName,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (isDone) Slate400 else Slate900,
+                color = if (isDone) TextSecondary else Slate900,
                 fontWeight = if (isDone) FontWeight.Normal else FontWeight.Medium
             )
             Text(
                 text = buildExerciseLoadSummary(exercise),
                 style = MaterialTheme.typography.labelSmall,
-                color = Slate400
+                color = TextSecondary
             )
             buildExerciseAssignmentDetails(exercise)?.let { detailSummary ->
                 Text(
@@ -530,7 +530,7 @@ fun AssignedExerciseItem(
             ) {
                 Text(
                     text = "Start",
-                    color = PrimaryBlue,
+                    color = PrimaryBlueText,
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -581,7 +581,7 @@ fun QuickStartSection(
                     Text(
                         text = "Your therapist will assign exercises here.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Slate400
+                        color = TextSecondary
                     )
                 }
             }
@@ -615,13 +615,13 @@ fun QuickStartSection(
                     Text(
                         text = "${nextExercise.exerciseName} • ${buildExerciseLoadSummary(nextExercise)}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Slate400
+                        color = TextSecondary
                     )
                 }
                 Button(
                     onClick = { startAssignedExercise(nextExercise, onStartExercise) },
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlueSolid)
                 ) {
                     Text("Start", color = White, fontWeight = FontWeight.SemiBold)
                 }
@@ -653,7 +653,7 @@ fun RecentActivityCard(recentSessions: List<SessionHistoryItem>) {
                 Text(
                     text = "Your completed sessions will appear here once you start exercising.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Slate400
+                    color = TextSecondary
                 )
             } else {
                 recentSessions.take(5).forEachIndexed { index, session ->
@@ -674,7 +674,7 @@ fun RecentActivityCard(recentSessions: List<SessionHistoryItem>) {
                             Text(
                                 text = "${session.exerciseName} • ${session.repsCompleted}/${session.targetReps} reps",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = Slate400
+                                color = TextSecondary
                             )
                         }
                         Card(
@@ -855,7 +855,7 @@ fun EmptyPlanState() {
         Text(
             text = "Your therapist can assign exercises from the live patient record.",
             style = MaterialTheme.typography.bodySmall,
-            color = Slate400
+            color = TextSecondary
         )
     }
 }
@@ -875,11 +875,11 @@ fun BottomNavBar(
             icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
             label = { Text("Home", style = MaterialTheme.typography.labelSmall) },
             colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = PrimaryBlue,
-                selectedTextColor = PrimaryBlue,
+                selectedIconColor = PrimaryBlueText,
+                selectedTextColor = PrimaryBlueText,
                 indicatorColor = Blue50,
-                unselectedIconColor = Slate400,
-                unselectedTextColor = Slate400
+                unselectedIconColor = TextSecondary,
+                unselectedTextColor = TextSecondary
             )
         )
         NavigationBarItem(
@@ -888,11 +888,11 @@ fun BottomNavBar(
             icon = { Icon(Icons.Default.FitnessCenter, contentDescription = "Exercises") },
             label = { Text("Exercises", style = MaterialTheme.typography.labelSmall) },
             colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = PrimaryBlue,
-                selectedTextColor = PrimaryBlue,
+                selectedIconColor = PrimaryBlueText,
+                selectedTextColor = PrimaryBlueText,
                 indicatorColor = Blue50,
-                unselectedIconColor = Slate400,
-                unselectedTextColor = Slate400
+                unselectedIconColor = TextSecondary,
+                unselectedTextColor = TextSecondary
             )
         )
         NavigationBarItem(
@@ -901,11 +901,11 @@ fun BottomNavBar(
             icon = { Icon(Icons.Default.BarChart, contentDescription = "Progress") },
             label = { Text("Progress", style = MaterialTheme.typography.labelSmall) },
             colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = PrimaryBlue,
-                selectedTextColor = PrimaryBlue,
+                selectedIconColor = PrimaryBlueText,
+                selectedTextColor = PrimaryBlueText,
                 indicatorColor = Blue50,
-                unselectedIconColor = Slate400,
-                unselectedTextColor = Slate400
+                unselectedIconColor = TextSecondary,
+                unselectedTextColor = TextSecondary
             )
         )
         NavigationBarItem(
@@ -914,11 +914,11 @@ fun BottomNavBar(
             icon = { Icon(Icons.Default.Person, contentDescription = "Profile") },
             label = { Text("Profile", style = MaterialTheme.typography.labelSmall) },
             colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = PrimaryBlue,
-                selectedTextColor = PrimaryBlue,
+                selectedIconColor = PrimaryBlueText,
+                selectedTextColor = PrimaryBlueText,
                 indicatorColor = Blue50,
-                unselectedIconColor = Slate400,
-                unselectedTextColor = Slate400
+                unselectedIconColor = TextSecondary,
+                unselectedTextColor = TextSecondary
             )
         )
     }
@@ -936,7 +936,7 @@ private fun sessionDayLabel(createdAt: String?): String {
 
 private fun scoreColor(score: String): Color = when (score) {
     "Excellent" -> SuccessGreenText
-    "Good" -> PrimaryBlue
+    "Good" -> PrimaryBlueText
     "Fair" -> WarningOrangeText
     else -> ErrorRedText
 }

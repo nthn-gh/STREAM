@@ -185,10 +185,10 @@ fun ProgressScreen(
                                 val pct = session.completionPercent.toFloat()
                                 val barHeight = (pct / 100f).coerceIn(0.05f, 1f)
                                 val barColor = when {
-                                    pct >= 90f -> SuccessGreen
-                                    pct >= 70f -> PrimaryBlue
-                                    pct >= 50f -> WarningOrange
-                                    else -> ErrorRed
+                                    pct >= 90f -> SuccessGreenSolid
+                                    pct >= 70f -> PrimaryBlueSolid
+                                    pct >= 50f -> WarningOrangeSolid
+                                    else -> ErrorRedSolid
                                 }
                                 Column(
                                     modifier = Modifier.weight(1f),
@@ -198,7 +198,7 @@ fun ProgressScreen(
                                     Text(
                                         text = "${pct.toInt()}%",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = Slate400,
+                                        color = TextSecondary,
                                         fontSize = 10.sp
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
@@ -213,7 +213,7 @@ fun ProgressScreen(
                                     Text(
                                         text = "${index + 1}",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = Slate400,
+                                        color = TextSecondary,
                                         textAlign = TextAlign.Center,
                                         fontSize = 10.sp
                                     )
@@ -223,7 +223,7 @@ fun ProgressScreen(
                         Text(
                             text = "Sessions (oldest → newest)",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Slate300,
+                            color = TextSecondary,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -248,10 +248,10 @@ fun ProgressScreen(
                         .padding(16.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    LegendItem(color = SuccessGreen, label = "Excellent")
-                    LegendItem(color = PrimaryBlue, label = "Good")
-                    LegendItem(color = WarningOrange, label = "Fair")
-                    LegendItem(color = ErrorRed, label = "Try Again")
+                    LegendItem(color = SuccessGreenSolid, label = "Excellent")
+                    LegendItem(color = PrimaryBlueSolid, label = "Good")
+                    LegendItem(color = WarningOrangeSolid, label = "Fair")
+                    LegendItem(color = ErrorRedSolid, label = "Try Again")
                 }
             }
 
@@ -295,12 +295,12 @@ fun ProgressScreen(
                                 Text(
                                     text = "No sessions yet",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = Slate400
+                                    color = TextSecondary
                                 )
                                 Text(
                                     text = "Complete your first exercise to see history",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Slate300,
+                                    color = TextSecondary,
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -328,10 +328,10 @@ fun ProgressScreen(
 @Composable
 fun SessionHistoryRow(session: SessionHistoryItem) {
     val scoreColor = when (session.score) {
-        "Excellent" -> SuccessGreen
-        "Good" -> PrimaryBlue
-        "Fair" -> WarningOrange
-        else -> ErrorRed
+        "Excellent" -> SuccessGreenText
+        "Good" -> PrimaryBlueText
+        "Fair" -> WarningOrangeText
+        else -> ErrorRedText
     }
     val scoreBgColor = when (session.score) {
         "Excellent" -> SuccessGreenLight
@@ -373,7 +373,7 @@ fun SessionHistoryRow(session: SessionHistoryItem) {
             Text(
                 text = "${session.repsCompleted} reps • $duration",   // ✅
                 style = MaterialTheme.typography.labelSmall,
-                color = Slate400
+                color = TextSecondary
             )
         }
         Card(
@@ -435,7 +435,7 @@ fun ProgressStatCard(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = Slate400
+                color = TextSecondary
             )
         }
     }

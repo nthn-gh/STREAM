@@ -98,14 +98,14 @@ import com.tech.stream.ui.screens.patient.EmergencyCompactMessage
 import com.tech.stream.ui.screens.patient.EmergencyNoticeCard
 import com.tech.stream.ui.screens.patient.LARGE_FONT_SCALE
 import com.tech.stream.ui.theme.Black
-import com.tech.stream.ui.theme.ErrorRedDark
 import com.tech.stream.ui.theme.ErrorRedLight
-import com.tech.stream.ui.theme.PrimaryBlue
-import com.tech.stream.ui.theme.Slate50
-import com.tech.stream.ui.theme.Slate700
 import com.tech.stream.ui.theme.Slate900
-import com.tech.stream.ui.theme.SuccessGreen
 import com.tech.stream.ui.theme.White
+import com.tech.stream.ui.theme.PrimaryBlueLight
+import com.tech.stream.ui.theme.PrimaryBlueSolid
+import com.tech.stream.ui.theme.SuccessGreenSolid
+import com.tech.stream.ui.theme.PanelDisabledContainer
+import com.tech.stream.ui.theme.PanelDisabledContent
 import com.tech.stream.util.SafeLog
 import com.tech.stream.util.toTrackingMessage
 import com.tech.stream.viewmodel.CalibrationPhase
@@ -683,15 +683,19 @@ private fun PauseButton(uiState: ExerciseSessionUiState, onClick: () -> Unit, mo
         onClick = onClick,
         enabled = !uiState.isStarting && !uiState.isPersisting && !uiState.isCalibrating,
         modifier = modifier.heightIn(min = 52.dp).testTag("session_pause"),
-        colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = PrimaryBlueSolid,
+            contentColor = White,
+            disabledContainerColor = PanelDisabledContainer,
+            disabledContentColor = PanelDisabledContent
+        ),
         shape = RoundedCornerShape(16.dp)
     ) {
         Icon(
             if (uiState.isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
-            contentDescription = null,
-            tint = White
+            contentDescription = null
         )
-        Text(if (uiState.isPaused) "Resume" else "Pause", color = White)
+        Text(if (uiState.isPaused) "Resume" else "Pause")
     }
 }
 
@@ -701,14 +705,16 @@ private fun FinishButton(uiState: ExerciseSessionUiState, onClick: () -> Unit, m
         onClick = onClick,
         enabled = !uiState.isStarting && !uiState.isPersisting && uiState.sessionId != null,
         modifier = modifier.heightIn(min = 52.dp).testTag("session_finish"),
-        colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = SuccessGreenSolid,
+            contentColor = White,
+            disabledContainerColor = PanelDisabledContainer,
+            disabledContentColor = PanelDisabledContent
+        ),
         shape = RoundedCornerShape(16.dp)
     ) {
-        Icon(Icons.Default.Stop, contentDescription = null, tint = White)
-        Text(
-            text = if (uiState.isPersisting) "Saving..." else "Finish",
-            color = White
-        )
+        Icon(Icons.Default.Stop, contentDescription = null)
+        Text(text = if (uiState.isPersisting) "Saving..." else "Finish")
     }
 }
 
@@ -758,7 +764,7 @@ private fun CalibrationOverlay(
                     )
                     CircularProgressIndicator(
                         progress = { uiState.calibrationProgress },
-                        color = PrimaryBlue,
+                        color = PrimaryBlueLight,
                         modifier = Modifier.size(64.dp)
                     )
                 }
@@ -771,7 +777,7 @@ private fun CalibrationOverlay(
                     )
                     Button(
                         onClick = onRetry,
-                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlueSolid)
                     ) {
                         Text("Retry", color = White)
                     }

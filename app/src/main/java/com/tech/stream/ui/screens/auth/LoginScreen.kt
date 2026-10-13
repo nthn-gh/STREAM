@@ -63,13 +63,13 @@ fun LoginScreen(
             Text(
                 text = "STREAM",
                 style = MaterialTheme.typography.displayLarge,
-                color = PrimaryBlue,
+                color = PrimaryBlueText,
                 fontWeight = FontWeight.Bold
             )
             Text(
                 text = "AI Telerehabilitation",
                 style = MaterialTheme.typography.bodyMedium,
-                color = Slate400,
+                color = TextSecondary,
                 textAlign = TextAlign.Center
             )
 
@@ -93,7 +93,7 @@ fun LoginScreen(
                     Text(
                         text = "Sign in to your account",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Slate400
+                        color = TextSecondary
                     )
 
                     Spacer(modifier = Modifier.height(4.dp))
@@ -172,7 +172,7 @@ fun LoginScreen(
                             .height(52.dp),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = PrimaryBlue
+                            containerColor = PrimaryBlueSolid
                         )
                     ) {
                         if (authState.isLoading) {
@@ -197,7 +197,7 @@ fun LoginScreen(
                         Text(
                             text = "Forgot your password?",
                             style = MaterialTheme.typography.bodySmall,
-                            color = PrimaryBlue
+                            color = PrimaryBlueText
                         )
                     }
                 }
@@ -221,7 +221,7 @@ fun LoginScreen(
                     Text(
                         text = "Register",
                         style = MaterialTheme.typography.bodySmall,
-                        color = PrimaryBlue,
+                        color = PrimaryBlueText,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -232,7 +232,7 @@ fun LoginScreen(
             Text(
                 text = "STREAM • AI Telerehabilitation Platform",
                 style = MaterialTheme.typography.labelSmall,
-                color = Slate300,
+                color = TextSecondary,
                 textAlign = TextAlign.Center
             )
         }

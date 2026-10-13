@@ -267,3 +267,30 @@ Known limits, not fixed here:
 - **`camera_ask_message`** now also says what is stored: "...Your video is not saved or shared. Your exercise results, like reps and how well you moved, are saved for your therapist." (EN + FIL; the FIL is a draft for review.)
 - **Tried and rejected: a bilingual strip at font 1.3 and up.** Replaced the one-sentence collapsed strip with both languages ("Stop if you feel pain or dizziness." / "Huminto kung masakit o nahihilo.") plus the Call 911 button. The existing pass conditions still held, but a stricter check I added (the Call 911 button must be *fully* on screen) failed at font 2.0 in all four states: the button was clipped by 8 dp at the bottom of the scroll area, and the rep counter ("4 / 10 reps") was pushed below the fold. Numbers with the bilingual strip (camera dp): normal 483 / 364 / 320, not tracked 431 / 320 / 320, worst case 431 / 320 / 320 at 1.0 / 1.3 / 2.0. Kept the one-sentence version, which passes the stricter check in all 12 cases and keeps the rep counter visible at every size. Options if you still want both languages: bilingual only from 1.3 up to (not including) 2.0, or move the rep counter above the strip. The short FIL wording ("Huminto kung masakit o nahihilo.") was removed again, so it is not in the app.
 - **New B6 items:** (1) scroll hint on the camera banner when it overflows; (2) the exercise-info card can cover the camera area at 2.0x; (3) **pose overlay mapping**: `PoseOverlayCanvas` maps each normalized landmark to the full canvas (`x * width`, `y * height`) while the preview uses `FILL_CENTER`, which crops to fill. The two only agree when the camera area has the camera's own 3:4 shape. On a 360 dp wide screen the camera frame is 360 x 480 dp: at 1.0x the camera area is 483 dp tall (no visible error); at 2.0x it is 320 dp, so 160 dp is cropped and a joint near the top or bottom edge can be drawn up to about 48 dp from where it really is. Fix: map landmarks with the same scale and offset the preview uses. This was visible only by reading the code; SES-2d in the device checklist checks it on a phone.
+
+### B3: colour tokens (F-05, F-06, F-07, F-32, part of F-29)
+The raw brand colours fail contrast with white (`#0EA5E9` 2.77:1, `#10B981` 2.54:1, `#14B8A6` 2.49:1) and as text on white (`#94A3B8` 2.56:1). B3 adds **role tokens** in `ui/theme/Color.kt` and moves the patient-facing screens onto them. The brand colours stay for decoration (icons inside tinted circles).
+
+| Role | Token | Colour | Contrast |
+|---|---|---|---|
+| Body text | `TextPrimary` (Slate900) | `#0F172A` | 17.85:1 on white |
+| Secondary text (replaces Slate400 / Slate300 text) | `TextSecondary` (Slate600) | `#475569` | 7.58:1 on white, 7.24:1 on Slate50 |
+| Fill under white text | `PrimaryBlueSolid` | `#0A79AD` (the web portal's `--color-primary-solid`) | 4.83:1 |
+| Blue text, links, selected nav | `PrimaryBlueText` | `#08628D` | 6.68:1 on white, 6.14:1 on Blue50 |
+| Green / red / orange fills under white text | `SuccessGreenSolid`, `ErrorRedSolid`, `WarningOrangeSolid` | `#047857`, `#B91C1C`, `#B45309` | 5.48, 6.47, 5.02:1 |
+| Status chip text | existing `*Text` tokens plus `InfoText` | | 4.86 to 7.57:1 |
+| Disabled button on the dark panel | `PanelDisabledContainer` (Slate500) + white label | `#64748B` | fill 3.75:1 against the panel, label 4.76:1 |
+
+What changed:
+- **Material colour scheme**: every role is now mapped (about 30), so no Material baseline colour shows through. `primary` is the solid blue, which fixes default buttons, text buttons, focus rings and progress indicators in one place. `outline` is Slate500 (field and outlined-button borders, 4.76:1; was Material's `#79747E`). `surfaceTint` is white: with the default the bottom bar turned light blue, and my first try (`Color.Transparent`) turned it grey, because a transparent colour is black with zero alpha and Material blends it in.
+- **Screens** (patient, session, auth and shared components; mechanical, in the scope of the source scan): 57 secondary-text colours, 18 button and bubble fills, 8 blue text colours, 8 navigation colours, 7 + 7 field border and focus colours, 5 spinners, chart bars and legend, score chips, and the Emergency card's `#0A79AD` literal now use the tokens.
+- **Disabled Pause / Finish** (F-29, session panel only): while saving, Material's disabled colours were nearly invisible on the dark panel. They are now a flat blue-grey fill with a white label (3.75:1 against the panel, label 4.76:1), clearly unlike the enabled blue and green. Enabled Pause and Finish use the Solid fills (3.70 and 3.26:1 against the panel, up from white-on-2.77 and 2.54).
+- **Tests**: `ColorContrastTest` asserts all **36** pairs in the catalog (`ColorPairs.kt`: text 4.5:1, shapes and borders 3:1, including worst-case scrims over the camera) and **20** Material role pairs (17 text, 3 shape), and checks the helper against known values. `NoLowContrastColorsInSourceTest` fails the build if a patient-facing screen uses Slate300/Slate400 for text, borders or nav, or a brand colour as a button fill, text colour or score branch. The tightest margins are the panel pairs (3.26, 3.70, 3.75 against a 3.0 minimum).
+- **Render**: `color_pairs@1.0x.png` shows every approved pairing as the app draws it.
+
+Left for later batches:
+- **Gradient headers with white text** (2.07 to 2.76:1, F-08): replaced by the shared `ScreenHeader` in B5.
+- The therapist screens and Onboarding are not in the scan scope (Onboarding is untouched by decision).
+- Decorative icon tints keep the brand colours (they sit beside text in a tinted circle). Chip and card borders (Slate200) are decorative and unchanged.
+- Camera overlay text opacity (55 to 85% white on the 55% scrim) is B6.
+- The Caregiver, Register and Role-selector disabled buttons keep their light-grey disabled fill but their labels are now `TextSecondary` on Slate200 (6.0:1); a shared disabled style comes with `StreamButton` in B5.

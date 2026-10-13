@@ -102,7 +102,7 @@ fun NotificationsScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(color = PrimaryBlue)
+                CircularProgressIndicator(color = PrimaryBlueSolid)
             }
             return@Column
         }
@@ -126,7 +126,7 @@ fun NotificationsScreen(
                     Text(
                         "No notifications",
                         style = MaterialTheme.typography.titleMedium,
-                        color = Slate400
+                        color = TextSecondary
                     )
                 }
             }
@@ -209,7 +209,7 @@ fun NotificationCard(
                     Text(
                         text = notification.createdAt.take(10),  // show date portion only
                         style = MaterialTheme.typography.labelSmall,
-                        color = Slate400
+                        color = TextSecondary
                     )
                 }
                 Spacer(Modifier.height(4.dp))

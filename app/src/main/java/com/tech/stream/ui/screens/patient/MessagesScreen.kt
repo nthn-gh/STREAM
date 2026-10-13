@@ -107,14 +107,14 @@ fun MessagesScreen(
                                 .padding(vertical = 32.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            CircularProgressIndicator(color = PrimaryBlue)
+                            CircularProgressIndicator(color = PrimaryBlueSolid)
                         }
                     }
 
                     otherUserId.isBlank() -> {
                         Text(
                             text = "Your therapist conversation will appear here once a therapist is linked to your profile.",
-                            color = Slate400
+                            color = TextSecondary
                         )
                     }
 
@@ -133,7 +133,7 @@ fun MessagesScreen(
                     state.messages.isEmpty() -> {
                         Text(
                             text = "No messages yet. Start the conversation below.",
-                            color = Slate400
+                            color = TextSecondary
                         )
                     }
                 }
@@ -156,7 +156,7 @@ fun MessagesScreen(
             ) {
                 Text(
                     text = "Live updates paused",
-                    color = Slate400,
+                    color = TextSecondary,
                     style = MaterialTheme.typography.bodySmall
                 )
                 TextButton(
@@ -196,7 +196,7 @@ fun MessagesScreen(
                 OutlinedTextField(
                     value = messageText,
                     onValueChange = { messageText = it },
-                    placeholder = { Text("Type a message...", color = Slate400) },
+                    placeholder = { Text("Type a message...", color = TextSecondary) },
                     modifier = Modifier.weight(1f),
                     enabled = otherUserId.isNotBlank(),
                     shape = RoundedCornerShape(24.dp),
@@ -206,8 +206,8 @@ fun MessagesScreen(
                         onSend = { sendCurrentMessage() }
                     ),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = PrimaryBlue,
-                        unfocusedBorderColor = Slate200
+                        focusedBorderColor = PrimaryBlueSolid,
+                        unfocusedBorderColor = Slate500
                     )
                 )
 
@@ -217,13 +217,13 @@ fun MessagesScreen(
                         .size(48.dp)
                         .clip(CircleShape)
                         .background(
-                            if (messageText.isNotBlank()) PrimaryBlue else Slate200
+                            if (messageText.isNotBlank()) PrimaryBlueSolid else Slate200
                         )
                 ) {
                     Icon(
                         Icons.AutoMirrored.Filled.Send,
                         contentDescription = "Send",
-                        tint = if (messageText.isNotBlank()) White else Slate400,
+                        tint = if (messageText.isNotBlank()) White else TextSecondary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -338,7 +338,7 @@ fun MessageBubble(                                   // ✅ fixed — uses Messa
                         bottomEnd = if (isFromCurrentUser) 4.dp else 16.dp
                     ),
                     colors = CardDefaults.cardColors(
-                        containerColor = if (isFromCurrentUser) PrimaryBlue else White
+                        containerColor = if (isFromCurrentUser) PrimaryBlueSolid else White
                     ),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                 ) {
@@ -354,7 +354,7 @@ fun MessageBubble(                                   // ✅ fixed — uses Messa
                 Text(
                     text = message.createdAt,        // ✅ was message.timestamp
                     style = MaterialTheme.typography.labelSmall,
-                    color = Slate400
+                    color = TextSecondary
                 )
             }
         }

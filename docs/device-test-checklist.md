@@ -186,6 +186,46 @@ Do this at **font 1.0** and again at **font 2.0**, with an exercise that counts 
 
 ---
 
+## Colour and contrast (B3)
+Do these on a real screen, indoors and (for COL-1) near a window or outdoors, because contrast problems show up most in bright light. The numbers are in `docs/ui-ux-audit-2026-10-11.md`; this checks that they look right on a phone.
+
+### COL-1 Buttons and links in bright light
+1. Raise the screen brightness to maximum. Open Login, Home, Exercises, Exercise Detail and Messages.
+
+**Expected:** the main buttons (Sign In, Start, Open Details, Start Session, Send) are a **darker blue** than before, with white labels you can read without squinting; links ("Forgot your password?", "Register", "Start") are dark blue text, not light blue. If a label is hard to read, write which screen: ______
+
+### COL-2 Bottom navigation (Home)
+1. Look at the bar at the bottom of Home.
+
+**Expected:** the bar is **white** (no blue or grey tint). The selected tab (Home) has a dark-blue icon and label with a light-blue pill; the other three are dark grey, easy to read, not pale grey.
+
+### COL-3 Disabled Pause and Finish (session)
+1. Start a session. Turn on airplane mode, tap **Finish**.
+
+**Expected:** while "Saving session..." shows, Pause and Finish are a **flat blue-grey** with white labels. You can clearly see them against the dark panel and they clearly look switched off (not blue and green like the working buttons).
+
+### COL-4 Text fields
+1. Open Login and Register. Look at the empty fields, then tap one.
+
+**Expected:** an unfocused field has a clearly visible grey-blue border; the focused one has a dark-blue border. Placeholder and label text is dark grey, not faint.
+
+### COL-5 Progress chart and score chips
+1. Open Progress (needs a few saved sessions).
+
+**Expected:** the bars are solid and easy to tell from the white card (green, blue, orange, red darker than before) and match the legend dots. In the history list the chip text is dark on a light tint ("Excellent", "Good", "Fair", "Needs Work"), readable at a glance.
+
+### COL-6 Greyscale check
+1. Turn on greyscale (Settings → Accessibility → Colour and motion / Colour correction → Greyscale; the name varies by phone). Visit Home, Progress and a session.
+
+**Expected:** every status is still understandable without colour: score chips have words, the emergency card has text and a phone icon, the session error box has a warning icon. Switch greyscale off afterwards.
+
+### COL-7 Switches (Settings)
+1. Open Settings and look at a switch that is **off**.
+
+**Expected:** the off switch has a clearly visible grey-blue track with a white knob (not a faint pale track).
+
+---
+
 ## Whole app
 
 ### GEN-1 Phone without a dialer (B1)

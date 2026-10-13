@@ -47,8 +47,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.ui.theme.Blue50
 import com.tech.stream.ui.theme.PrimaryBlue
-import com.tech.stream.ui.theme.Slate300
-import com.tech.stream.ui.theme.Slate400
 import com.tech.stream.ui.theme.Slate50
 import com.tech.stream.ui.theme.Slate900
 import com.tech.stream.ui.theme.SuccessGreen
@@ -56,9 +54,10 @@ import com.tech.stream.ui.theme.SuccessGreenDark
 import com.tech.stream.ui.theme.SuccessGreenLight
 import com.tech.stream.ui.theme.Teal100
 import com.tech.stream.ui.theme.Teal500
-import com.tech.stream.ui.theme.WarningOrange
-import com.tech.stream.ui.theme.WarningOrangeLight
 import com.tech.stream.ui.theme.White
+import com.tech.stream.ui.theme.PrimaryBlueSolid
+import com.tech.stream.ui.theme.SuccessGreenSolid
+import com.tech.stream.ui.theme.TextSecondary
 import com.tech.stream.viewmodel.ExerciseSessionViewModel
 
 @Composable
@@ -150,7 +149,7 @@ fun SessionSummaryScreen(
                 Button(
                     onClick = onNextExercise,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue),
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlueSolid),
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Icon(Icons.AutoMirrored.Filled.NavigateNext, contentDescription = null, tint = White)
@@ -161,7 +160,7 @@ fun SessionSummaryScreen(
             Button(
                 onClick = onDone,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen),
+                colors = ButtonDefaults.buttonColors(containerColor = SuccessGreenSolid),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Icon(Icons.Default.Home, contentDescription = null, tint = White)
@@ -181,7 +180,7 @@ fun SessionSummaryScreen(
         Spacer(modifier = Modifier.height(16.dp))
         Text(
             text = "Progress updates are now saved from real Supabase session data.",
-            color = Slate300,
+            color = TextSecondary,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 24.dp)
         )
@@ -216,7 +215,7 @@ private fun SummaryStatCard(
                 Icon(icon, contentDescription = null, tint = iconColor)
             }
             Text(value, fontWeight = FontWeight.Bold, color = Slate900)
-            Text(title, color = Slate400, style = MaterialTheme.typography.labelSmall)
+            Text(title, color = TextSecondary, style = MaterialTheme.typography.labelSmall)
         }
     }
 }
@@ -233,7 +232,7 @@ private fun DetailSummaryCard(
         colors = CardDefaults.cardColors(containerColor = White)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(title, color = Slate400, style = MaterialTheme.typography.labelMedium)
+            Text(title, color = TextSecondary, style = MaterialTheme.typography.labelMedium)
             Spacer(modifier = Modifier.height(8.dp))
             Text(body, color = Slate900)
         }

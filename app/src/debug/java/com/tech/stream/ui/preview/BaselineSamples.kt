@@ -18,6 +18,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.tech.stream.R
@@ -45,6 +47,7 @@ import com.tech.stream.ui.screens.patient.SettingsToggleRow
 import com.tech.stream.ui.screens.patient.StatsRow
 import com.tech.stream.ui.screens.session.CameraPermissionContent
 import com.tech.stream.ui.theme.Blue50
+import com.tech.stream.ui.theme.ColorPairs
 import com.tech.stream.ui.theme.ErrorRed
 import com.tech.stream.ui.theme.ErrorRedLight
 import com.tech.stream.ui.theme.ErrorRedText
@@ -53,6 +56,7 @@ import com.tech.stream.ui.theme.Slate50
 import com.tech.stream.ui.theme.Slate900
 import com.tech.stream.ui.theme.SuccessGreen
 import com.tech.stream.ui.theme.SuccessGreenLight
+import com.tech.stream.ui.theme.TextSecondary
 import com.tech.stream.ui.theme.StreamTheme
 import com.tech.stream.ui.theme.White
 import com.tech.stream.ui.theme.WarningOrange
@@ -67,7 +71,8 @@ import com.tech.stream.ui.theme.WarningOrangeLight
  */
 object BaselineSamples {
 
-    class Sample(val name: String, val content: @Composable () -> Unit)
+    /** [atNormalFontOnly]: samples where font scale adds nothing (a colour reference) are rendered once. */
+    class Sample(val name: String, val atNormalFontOnly: Boolean = false, val content: @Composable () -> Unit)
 
     private val sessions = listOf(
         SessionHistoryItem(exerciseName = "Shoulder flexion", repsCompleted = 10, targetReps = 10, durationSeconds = 185),
@@ -274,6 +279,36 @@ object BaselineSamples {
         // The control panel under a fixed 360x800dp viewport; the grey box reports the camera area left.
         Sample("session_panel_in_360x800_viewport") { SessionPanelViewport() },
         Sample("session_panel_worst_case_360x800") { SessionPanelViewport(SessionPanelFixtures.worstCase) },
+        // ── B3: every approved colour pairing, drawn the way the app uses it (for review) ──
+        Sample("color_pairs", atNormalFontOnly = true) {
+            Column(
+                modifier = Modifier.padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                ColorPairs.all.forEach { pair ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(modifier = Modifier.background(pair.behind)) {
+                            Box(
+                                modifier = Modifier
+                                    .background(pair.background)
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                            ) {
+                                Text("Aa Text", color = pair.foreground, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                        Text(
+                            text = "${pair.name} (min ${pair.minRatio})",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+                    }
+                }
+            }
+        },
         Sample("notification_cards") {
             Column(
                 modifier = Modifier.padding(16.dp),

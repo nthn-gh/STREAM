@@ -75,7 +75,7 @@ fun ProfileScreen(
                         showSignOutDialog = false
                         onSignOut()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = ErrorRed)
+                    colors = ButtonDefaults.buttonColors(containerColor = ErrorRedSolid)
                 ) {
                     Text("Sign Out", color = White)
                 }
@@ -321,7 +321,7 @@ fun ProfileScreen(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     "Sign Out",
-                    color = ErrorRed,
+                    color = ErrorRedText,
                     fontWeight = FontWeight.SemiBold,
                     style = MaterialTheme.typography.labelLarge
                 )
@@ -346,7 +346,7 @@ fun ProfileSection(
         Text(
             text = title,
             style = MaterialTheme.typography.labelMedium,
-            color = Slate400,
+            color = TextSecondary,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
         )
@@ -496,7 +496,7 @@ fun ProfileStatCard(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = Slate400
+                color = TextSecondary
             )
         }
     }

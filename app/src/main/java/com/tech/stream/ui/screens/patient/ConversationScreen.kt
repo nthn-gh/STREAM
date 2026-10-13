@@ -19,10 +19,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.tech.stream.ui.theme.PrimaryBlue
-import com.tech.stream.ui.theme.Slate400
 import com.tech.stream.ui.theme.Slate50
 import com.tech.stream.ui.theme.Slate900
+import com.tech.stream.ui.theme.PrimaryBlueSolid
+import com.tech.stream.ui.theme.TextSecondary
 import com.tech.stream.viewmodel.DEFAULT_THERAPIST_LABEL
 import com.tech.stream.viewmodel.PatientTherapistState
 
@@ -52,7 +52,7 @@ fun ConversationScreen(
                     .padding(vertical = 32.dp),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(color = PrimaryBlue)
+                CircularProgressIndicator(color = PrimaryBlueSolid)
             }
         }
 
@@ -114,7 +114,7 @@ private fun UnreachableTherapistBody(
     Text(
         text = message,
         style = MaterialTheme.typography.bodyMedium,
-        color = Slate400
+        color = TextSecondary
     )
     EmergencyNoticeCard()
     ConversationActions(onOpenHelp = onOpenHelp, onRetry = onRetry)

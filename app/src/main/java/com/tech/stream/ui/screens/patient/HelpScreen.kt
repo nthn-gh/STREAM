@@ -138,7 +138,7 @@ fun HelpScreen(
                 modifier = Modifier.weight(1f),
                 icon = Icons.AutoMirrored.Filled.Message,
                 label = "Message\nTherapist",
-                color = PrimaryBlue,
+                color = PrimaryBlueText,
                 bg = Blue50,
                 onClick = onMessageTherapist
             )
@@ -146,7 +146,7 @@ fun HelpScreen(
                 modifier = Modifier.weight(1f),
                 icon = Icons.Default.Email,
                 label = "Email\nSupport",
-                color = SuccessGreen,
+                color = SuccessGreenText,
                 bg = SuccessGreenLight,
                 enabled = false,
                 subtitle = "Coming soon"
@@ -155,7 +155,7 @@ fun HelpScreen(
                 modifier = Modifier.weight(1f),
                 icon = Icons.Default.VideoLibrary,
                 label = "Tutorial\nVideos",
-                color = WarningOrange,
+                color = WarningOrangeText,
                 bg = WarningOrangeLight,
                 enabled = false,
                 subtitle = "Coming soon"
@@ -173,7 +173,7 @@ fun HelpScreen(
             Text(
                 text = "Frequently Asked Questions",
                 style = MaterialTheme.typography.labelMedium,
-                color = Slate400,
+                color = TextSecondary,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
             )
@@ -295,7 +295,7 @@ fun QuickHelpCard(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.labelSmall,
-                    color = Slate400,
+                    color = TextSecondary,
                     fontSize = 10.sp,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )

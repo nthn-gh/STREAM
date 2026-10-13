@@ -2,15 +2,27 @@ package com.tech.stream.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
+// ════════════════════════════════════════════════════════════════════════════════════════════════
+// Locked brand palette (design/stream-patient-app.html). These are the raw values.
+//
+// Several brand colours are too light to carry text: white on #0EA5E9 is 2.77:1, on #10B981 2.54:1,
+// on #14B8A6 2.49:1 (WCAG AA needs 4.5:1). So in the UI use the *role* tokens in the "Roles" section
+// below, not the raw brand colour, for anything that carries text or must be seen as a shape:
+//
+//   text on a light background      TextPrimary / TextSecondary   (never Slate300 / Slate400)
+//   blue text, links, selected nav  PrimaryBlueText
+//   fill under white text           PrimaryBlueSolid / SuccessGreenSolid / ErrorRedSolid
+//   status chip text                SuccessGreenText / WarningOrangeText / ErrorRedText / InfoText
+//   bars, borders, focus rings      the *Solid tokens, Slate500 (non-text needs 3:1)
+//
+// Every approved pairing is listed in ColorPairs.kt and checked by ColorContrastTest;
+// NoLowContrastColorsInSourceTest keeps the raw brand colours out of text and button fills.
+// ════════════════════════════════════════════════════════════════════════════════════════════════
+
 // ── Primary ───────────────────────────────────────────────────────────
 val PrimaryBlue = Color(0xFF0EA5E9)
 val PrimaryBlueDark = Color(0xFF0284C7)
 val PrimaryBlueLight = Color(0xFF38BDF8)
-
-// Fill for buttons that carry white text. #0EA5E9 gives only 2.77:1 with white (fails WCAG AA);
-// this is the web portal's --color-primary-solid (white on it = 4.83:1). Introduced in B2 for the
-// new dead-end screens; TODO(B3): finish the token set and move EmergencyNoticeCard's literal here.
-val PrimaryBlueSolid = Color(0xFF0A79AD)
 
 // ── Blue Scale ────────────────────────────────────────────────────────
 val Blue50 = Color(0xFFEFF6FF)
@@ -61,3 +73,37 @@ val TealText = Color(0xFF0F766E)
 val Purple500 = Color(0xFF8B5CF6)
 val Purple100 = Color(0xFFEDE9FE)
 val PurpleText = Color(0xFF5B21B6)
+
+// ════════════════════════════════════════════════════════════════════════════════════════════════
+// Roles (B3): what to use where. Contrast figures are against the background named.
+// ════════════════════════════════════════════════════════════════════════════════════════════════
+
+// ── Text on light surfaces ────────────────────────────────────────────
+val TextPrimary = Slate900     // 17.85:1 on White
+val TextSecondary = Slate600   //  7.58:1 on White, 7.24:1 on Slate50 (replaces Slate400 / Slate300 text)
+
+// ── Blue ──────────────────────────────────────────────────────────────
+// Fill for buttons and bubbles that carry white text: the web portal's --color-primary-solid.
+val PrimaryBlueSolid = Color(0xFF0A79AD)   // white on it 4.83:1; also 4.83:1 on White as a focus ring / border
+// Blue text, links, selected navigation, small icons that carry meaning.
+val PrimaryBlueText = Color(0xFF08628D)    // 6.68:1 on White, 6.14:1 on Blue50
+
+// ── Solid fills under white text, and bars / graphics (3:1 on White) ──
+val SuccessGreenSolid = Color(0xFF047857)  // white on it 5.48:1
+val WarningOrangeSolid = Color(0xFFB45309) // white on it 5.02:1
+val ErrorRedSolid = Color(0xFFB91C1C)      // white on it 6.47:1
+
+// ── Info (status chips) ───────────────────────────────────────────────
+val InfoBackground = Blue100
+val InfoText = Color(0xFF1E40AF)           // 7.15:1 on InfoBackground
+
+// ── Material container-on colour for the teal secondary role ──────────
+val TealOnContainer = Color(0xFF115E59)    // 6.73:1 on Teal100
+
+// ── Dark control panel (exercise session) ─────────────────────────────
+val PanelDark = Slate900
+// A disabled button on the panel: a flat mid-grey fill (3.75:1 against the panel, so its outline is
+// visible) with a white label (4.76:1 on the fill). Grey beside the saturated enabled blue and green
+// is what makes it read as disabled; Material's own disabled colours were nearly invisible here.
+val PanelDisabledContainer = Slate500
+val PanelDisabledContent = White

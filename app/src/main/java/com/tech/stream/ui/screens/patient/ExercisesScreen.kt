@@ -54,9 +54,12 @@ import com.tech.stream.ui.theme.Slate400
 import com.tech.stream.ui.theme.Slate500
 import com.tech.stream.ui.theme.Slate50
 import com.tech.stream.ui.theme.Slate900
-import com.tech.stream.ui.theme.SuccessGreen
 import com.tech.stream.ui.theme.SuccessGreenLight
 import com.tech.stream.ui.theme.White
+import com.tech.stream.ui.theme.PrimaryBlueSolid
+import com.tech.stream.ui.theme.PrimaryBlueText
+import com.tech.stream.ui.theme.SuccessGreenText
+import com.tech.stream.ui.theme.TextSecondary
 import com.tech.stream.viewmodel.PatientViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -112,7 +115,7 @@ fun ExercisesScreen(
                         .padding(padding),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = PrimaryBlue)
+                    CircularProgressIndicator(color = PrimaryBlueSolid)
                 }
             }
 
@@ -152,7 +155,7 @@ fun ExercisesScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(Icons.Default.FitnessCenter, contentDescription = null, tint = Slate400)
-                        Text("No exercises assigned", color = Slate400)
+                        Text("No exercises assigned", color = TextSecondary)
                     }
                 }
             }
@@ -221,7 +224,7 @@ private fun AssignedExerciseCard(
                     Text(
                         text = buildExerciseCardSummary(exercise),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Slate400
+                        color = TextSecondary
                     )
                 }
                 Card(
@@ -232,7 +235,7 @@ private fun AssignedExerciseCard(
                     Text(
                         text = if (isDone) "Done" else "Assigned",
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                        color = if (isDone) SuccessGreen else PrimaryBlue,
+                        color = if (isDone) SuccessGreenText else PrimaryBlueText,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -284,7 +287,7 @@ private fun AssignedExerciseCard(
             Button(
                 onClick = { onOpenExercise(exercise) },
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue),
+                colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlueSolid),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Icon(Icons.Default.PlayArrow, contentDescription = null)

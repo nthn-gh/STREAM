@@ -57,16 +57,19 @@ import com.tech.stream.ui.theme.ErrorRedLight
 import com.tech.stream.ui.theme.ErrorRedText
 import com.tech.stream.ui.theme.PrimaryBlue
 import com.tech.stream.ui.theme.PrimaryBlueDark
-import com.tech.stream.ui.theme.Slate400
 import com.tech.stream.ui.theme.Slate500
 import com.tech.stream.ui.theme.Slate50
 import com.tech.stream.ui.theme.Slate700
 import com.tech.stream.ui.theme.Slate900
-import com.tech.stream.ui.theme.SuccessGreen
 import com.tech.stream.ui.theme.SuccessGreenLight
 import com.tech.stream.ui.theme.WarningOrange
 import com.tech.stream.ui.theme.WarningOrangeLight
 import com.tech.stream.ui.theme.White
+import com.tech.stream.ui.theme.PrimaryBlueSolid
+import com.tech.stream.ui.theme.PrimaryBlueText
+import com.tech.stream.ui.theme.SuccessGreenText
+import com.tech.stream.ui.theme.TextSecondary
+import com.tech.stream.ui.theme.WarningOrangeText
 import com.tech.stream.viewmodel.PatientViewModel
 
 @Composable
@@ -186,7 +189,7 @@ private fun ExerciseDetailContent(
                 value = "${exercise.sets}",
                 icon = Icons.Default.FitnessCenter,
                 bg = Blue50,
-                color = PrimaryBlue
+                color = PrimaryBlueText
             )
             ExerciseStatChip(
                 modifier = Modifier.weight(1f),
@@ -194,7 +197,7 @@ private fun ExerciseDetailContent(
                 value = "${exercise.reps}",
                 icon = Icons.Default.TrackChanges,
                 bg = SuccessGreenLight,
-                color = SuccessGreen
+                color = SuccessGreenText
             )
             ExerciseStatChip(
                 modifier = Modifier.weight(1f),
@@ -202,7 +205,7 @@ private fun ExerciseDetailContent(
                 value = formatExerciseDuration(exercise.durationSeconds),
                 icon = Icons.Default.Timer,
                 bg = WarningOrangeLight,
-                color = WarningOrange
+                color = WarningOrangeText
             )
         }
 
@@ -285,7 +288,7 @@ private fun ExerciseDetailContent(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
             shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+            colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlueSolid)
         ) {
             Icon(Icons.Default.PlayArrow, contentDescription = null, tint = White)
             Text("Start Session", color = White)
@@ -322,7 +325,7 @@ private fun ExerciseStatChip(
                 Icon(icon, contentDescription = null, tint = color)
             }
             Text(value, fontWeight = FontWeight.Bold, color = Slate900)
-            Text(title, color = Slate400, style = MaterialTheme.typography.labelSmall)
+            Text(title, color = TextSecondary, style = MaterialTheme.typography.labelSmall)
         }
     }
 }
@@ -336,7 +339,7 @@ private fun DetailCard(title: String, content: @Composable ColumnScope.() -> Uni
     ) {
         Text(
             text = title,
-            color = Slate400,
+            color = TextSecondary,
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(bottom = 8.dp)
         )

@@ -39,7 +39,8 @@ class BaselineRoborazziTest(
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0} @ {1}x")
         fun parameters(): List<Array<Any>> =
             BaselineSamples.all.flatMap { sample ->
-                listOf(1.0f, 1.3f, 2.0f).map { scale -> arrayOf<Any>(sample.name, scale) }
+                val scales = if (sample.atNormalFontOnly) listOf(1.0f) else listOf(1.0f, 1.3f, 2.0f)
+                scales.map { scale -> arrayOf<Any>(sample.name, scale) }
             }
     }
 

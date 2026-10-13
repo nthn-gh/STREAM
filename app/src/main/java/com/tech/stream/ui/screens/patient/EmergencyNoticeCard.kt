@@ -44,14 +44,11 @@ import com.tech.stream.R
 import com.tech.stream.ui.theme.ErrorRedLight
 import com.tech.stream.ui.theme.ErrorRedText
 import com.tech.stream.ui.theme.White
+import com.tech.stream.ui.theme.PrimaryBlueSolid
 import java.util.Locale
 
 // TODO(PENDING CLINICIAN REVIEW): the wording behind every R.string.emergency_* resource (English
 // and Filipino) needs clinician and native-speaker sign-off before release. See values/strings.xml.
-
-// TODO(B3): replace with the PrimaryBlueSolid colour token. #0A79AD is the web portal's
-// --color-primary-solid; white on it is 4.83:1 (WCAG AA), unlike the brand blue #0EA5E9 (2.77:1).
-private val EmergencyActionBlue = Color(0xFF0A79AD)
 
 private const val EMERGENCY_NUMBER = "911"
 
@@ -226,7 +223,7 @@ private fun EmergencyCallButton(
         modifier = modifier.heightIn(min = minHeight),
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = EmergencyActionBlue,
+            containerColor = PrimaryBlueSolid,
             contentColor = White
         )
     ) {

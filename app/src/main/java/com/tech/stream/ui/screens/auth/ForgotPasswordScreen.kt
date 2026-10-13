@@ -124,13 +124,13 @@ fun ForgotPasswordScreen(
                             singleLine = true,
                             isError = errorMessage != null,
                             supportingText = errorMessage?.let {
-                                { Text(it, color = ErrorRed) }
+                                { Text(it, color = ErrorRedText) }
                             },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = PrimaryBlue,
-                                unfocusedBorderColor = Slate200
+                                focusedBorderColor = PrimaryBlueSolid,
+                                unfocusedBorderColor = Slate500
                             )
                         )
                     }
@@ -164,7 +164,7 @@ fun ForgotPasswordScreen(
                         .fillMaxWidth()
                         .height(52.dp),
                     shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlueSolid)
                 ) {
                     if (isLoading) {
                         CircularProgressIndicator(
@@ -225,7 +225,7 @@ fun ForgotPasswordScreen(
                         Text(
                             text = "Didn't receive it? Check your spam folder or try again.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Slate400,
+                            color = TextSecondary,
                             textAlign = TextAlign.Center
                         )
                     }
@@ -237,7 +237,7 @@ fun ForgotPasswordScreen(
                         .fillMaxWidth()
                         .height(52.dp),
                     shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlueSolid)
                 ) {
                     Text("Back to Login", color = White,
                         fontWeight = FontWeight.SemiBold,

@@ -152,7 +152,7 @@ fun CaregiverModeScreen(
             Text(
                 text = "Safety Checklist",
                 style = MaterialTheme.typography.labelMedium,
-                color = Slate400,
+                color = TextSecondary,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
             )
@@ -207,7 +207,7 @@ fun CaregiverModeScreen(
                         color = Slate600)
                     Text("${checkItems.count { it.isChecked }}/${checkItems.size}",
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (allChecked) SuccessGreen else Slate400,
+                        color = if (allChecked) SuccessGreenText else TextSecondary,
                         fontWeight = FontWeight.Bold)
                 }
                 LinearProgressIndicator(
@@ -218,7 +218,7 @@ fun CaregiverModeScreen(
                         .fillMaxWidth()
                         .height(8.dp)
                         .clip(RoundedCornerShape(4.dp)),
-                    color = if (allChecked) SuccessGreen else Purple500,
+                    color = if (allChecked) SuccessGreenSolid else Purple500,
                     trackColor = Slate100
                 )
             }
@@ -236,21 +236,21 @@ fun CaregiverModeScreen(
                 .height(56.dp),
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = if (allChecked) SuccessGreen else Slate200,
+                containerColor = if (allChecked) SuccessGreenSolid else Slate200,
                 disabledContainerColor = Slate200
             )
         ) {
             Icon(
                 if (allChecked) Icons.Default.PlayArrow else Icons.Default.Lock,
                 contentDescription = null,
-                tint = if (allChecked) White else Slate400,
+                tint = if (allChecked) White else TextSecondary,
                 modifier = Modifier.size(22.dp)
             )
             Spacer(Modifier.width(8.dp))
             Text(
                 text = if (allChecked) "Start Supervised Session"
                 else "Complete checklist to continue",
-                color = if (allChecked) White else Slate400,
+                color = if (allChecked) White else TextSecondary,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleSmall
             )
@@ -283,7 +283,7 @@ fun SafetyCheckRow(
             Icon(
                 item.icon,
                 contentDescription = null,
-                tint = if (item.isChecked) SuccessGreen else Slate400,
+                tint = if (item.isChecked) SuccessGreen else TextSecondary,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -297,7 +297,7 @@ fun SafetyCheckRow(
             Text(
                 text = item.description,
                 style = MaterialTheme.typography.labelSmall,
-                color = Slate400
+                color = TextSecondary
             )
         }
         Checkbox(
@@ -305,7 +305,7 @@ fun SafetyCheckRow(
             onCheckedChange = { onToggle() },
             colors = CheckboxDefaults.colors(
                 checkedColor = SuccessGreen,
-                uncheckedColor = Slate300
+                uncheckedColor = Slate500
             )
         )
     }
