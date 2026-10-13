@@ -43,8 +43,8 @@ data class BottomBarItem(val label: String, val icon: ImageVector)
  * "Exercises" and "Progress" get more room than "Home" when the text is larger. While the labels
  * fit in one row (up to about 1.4x text) no label is ever cut.
  *
- * When the labels do not fit in one row any more the items fall back to equal widths, which is the
- * old behaviour; what to do there instead is a pending design decision (see the B5 report).
+ * When the labels cannot all fit whole in one row (about 1.4x text and up) the bar becomes two
+ * rows of two, and one item per row if even that is too narrow. Nothing is hidden or cut.
  */
 @Composable
 fun StreamBottomBar(
@@ -114,8 +114,11 @@ internal fun BottomBarItemContent(
 }
 
 /**
- * A row whose children get equal widths if every child fits in its share; otherwise the wide ones
- * take what they need and the others split the rest. If even that does not fit, equal widths.
+ * The bar's layout, decided by measuring. While every label fits whole in one row the items sit in
+ * one row (equal widths if every label fits its share, otherwise the wide ones take what they need).
+ * When they cannot all fit in one row they go two to a row, and if even that is too narrow for the
+ * longest label, one to a row. The decision follows the labels and the phone width, not a font scale,
+ * so it holds for any language.
  */
 @Composable
 internal fun ContentWidthRow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -125,24 +128,39 @@ internal fun ContentWidthRow(modifier: Modifier = Modifier, content: @Composable
         if (count == 0) return@Layout layout(total, 0) {}
 
         val natural = measurables.map { it.maxIntrinsicWidth(Constraints.Infinity) }
-        val widths = distribute(total, natural)
+        val columns = barColumns(total, natural)
+        val widths = if (columns == count) distribute(total, natural) else IntArray(count) { total / columns }
 
-        val minHeight = constraints.minHeight
-        val height = maxOf(
-            minHeight,
-            measurables.indices.maxOf { measurables[it].minIntrinsicHeight(widths[it]) }
-        )
-        val placeables: List<Placeable> = measurables.mapIndexed { index, measurable ->
-            measurable.measure(Constraints.fixed(widths[index], height))
+        val rows = measurables.indices.chunked(columns)
+        val rowHeights = rows.mapIndexed { rowIndex, indices ->
+            val h = indices.maxOf { measurables[it].minIntrinsicHeight(widths[it]) }
+            // the minimum height is for the bar as a whole, so it is shared out between the rows
+            maxOf(h, constraints.minHeight / rows.size)
         }
-        layout(total, height) {
-            var x = 0
-            placeables.forEach { placeable ->
-                placeable.placeRelative(x, 0)
-                x += placeable.width
+        val placeables: List<Placeable> = measurables.mapIndexed { index, measurable ->
+            val row = index / columns
+            measurable.measure(Constraints.fixed(widths[index], rowHeights[row]))
+        }
+        layout(total, rowHeights.sum()) {
+            var y = 0
+            rows.forEachIndexed { row, indices ->
+                var x = 0
+                indices.forEach { index ->
+                    placeables[index].placeRelative(x, y)
+                    x += placeables[index].width
+                }
+                y += rowHeights[row]
             }
         }
     }
+}
+
+/** How many items go in each row: all of them while they fit whole, else 2, else 1. */
+internal fun barColumns(total: Int, natural: List<Int>): Int {
+    val count = natural.size
+    if (natural.sum() <= total) return count
+    if (count > 2 && natural.all { it <= total / 2 }) return 2
+    return 1
 }
 
 /** Widths for [natural] content widths in [total] pixels (see [ContentWidthRow]); they always add up to [total]. */

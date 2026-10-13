@@ -166,3 +166,53 @@ Raw landmarks and angles are **not stored**, only the maximum excursion and the 
 ## Appendix: how the numbers were produced
 
 The code-space angle for two limbs at directions `t1` and `t1 + alpha` (math axes, equal-length limbs) is the angle between `(cos t1 x S, sin t1)` and `(cos(t1 + alpha) x S, sin(t1 + alpha))`, where `S = H / W = 1.333`. The error is that angle minus `alpha`. Orientation sweeps used 0.5 degree steps; the exercise rows sweep the stated orientation range in 1 degree steps, both sides of the body, and the listed angle values. Limb lengths do not matter for the angle (equal lengths used). Rerun by changing `S` for other frame shapes: `S = 1.778` for 9:16.
+
+## 7. Workstream, preconditions and cross-repo plan (approved in principle 2026-10-13, not started)
+
+This is a **separate workstream after the UI audit**. No code, schema or threshold changes until it is scheduled.
+
+### 7.1 Precondition: the real frame resolution
+Section 1 rests on CameraX's default (640 x 480, rotated to 480 x 640 in portrait). Before any fix is designed in detail, confirm it **on your device with a debug build**: read the `session ... res=WxH rot=...` line from the calibration telemetry (see `CALIBRATION_PHONE_TEST_PROTOCOL.md`). If it is not 3:4 after rotation, section 2's numbers must be redone for that shape. Record the device, Android version and the line here: ______
+
+### 7.2 One release, three parts
+The Android calculation, the `algorithm_version` migration and the portal's chart marker **land together**:
+1. **stream-frontend `supabase/migrations/`**: add `algorithm_version smallint not null default 1` to `session_logs` (a dated file, like `20261006_add_get_my_therapist_rpc.sql`). Existing rows, and rows written by older Android builds that do not send the column, stay `1`.
+2. **Android** (this repo): send `2` from one constant; read it in `SessionLog`.
+3. **Portal** (stream-frontend): `patientStore.fetchPatientSessions` selects `algorithm_version`; `PatientProfileView` marks the change on the accuracy chart and the session log list (section 5.4); `reportStore` handles mixed versions (7.3).
+Order of rollout: migration first (harmless on its own), then the portal (reads the column, no marker until a `2` row exists), then the Android build.
+
+### 7.3 What in stream-frontend reads or aggregates `session_logs`
+Checked in `supabase/migrations/` and the portal source on 2026-10-13.
+
+**Database triggers, functions and views.** None in the repo's migrations touches `session_logs`. The only functions and triggers are `handle_new_user`, `mark_role_claimed` / `before_users_role_change`, `role_unclaimed`, `is_admin`, `stored_role`, `claim_patient_record`, `get_my_therapist`. `patients.avg_accuracy`, `adherence_rate`, `total_sessions` and `current_streak` are plain columns (created in `DATABASE_SETUP.md`), and **nothing in the repo updates them from `session_logs`**; the portal and the Android app only read them (the portal sets them to 0 when it creates a patient, `patientStore.ts:298-300`).
+**Limit of this check:** the repo's migrations do not contain the base schema, so a trigger, view or `pg_cron` job created in the Supabase SQL editor would not show up here. Run this once on the live database and list the result in this file before release:
+```sql
+select tgname, tgrelid::regclass from pg_trigger where not tgisinternal;
+select proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public';
+select table_name from information_schema.views where table_schema = 'public';
+select matviewname from pg_matviews;
+select jobname, command from cron.job;  -- if pg_cron is enabled
+```
+
+**Client-side aggregation (these are the places mixed versions matter):**
+
+| Where | What it does | Effect of mixed versions |
+|---|---|---|
+| `reportStore.ts:53-105` (`generateReport`) | Average of every `session_logs.accuracy_score` in the date range becomes `avg_accuracy` | A range that spans the change averages two calculations. Accuracy is scored from excursion against the therapist's ROM window, so individual sessions move by up to about 15 percent of the target, with no consistent direction; the average of a long range changes little, a short range around the date can change visibly. |
+| `reportStore.ts:210-235` | Per-exercise average accuracy | Same. |
+| `PatientProfileView.vue:411-425` | Accuracy bar chart, one bar per session | Bars before and after the change are not like for like: needs the marker. |
+| `PatientProfileView.vue:571-580` | Per-session summary line (average of that session's logs) | Single session: unaffected. |
+| `PatientProfileView.vue:171` | Log row shows reps, accuracy and **ROM** (degrees) | ROM is the most visible number: up to about 15 degrees different; tag the row. |
+| `DashboardView` / `PatientsView` / `ReportsView` | Use `patients.adherence_rate` (a column, not derived from logs) | Unaffected. |
+| Android `ProfileScreen` / Progress (`patients.avg_accuracy`, `SessionHistoryItem`) | Shows the patient column and per-session values | Per-session values affected as above; the column is not computed from logs. |
+
+Handling: `reportStore` groups its averages by `algorithm_version` and, when a range holds both, shows the report with a one-line note ("this range includes sessions measured with the earlier angle calculation") instead of a single silent average. No stored value needs rewriting.
+
+### 7.4 Therapist communication before release
+- A short note to every therapist account before the release reaches patients: what changes (angles are now measured on the true shape of the image), what they will see (ROM and accuracy for the same movement can differ by a few degrees, up to about 15 in the worst case, once), and that sessions before the date are kept as they were and marked.
+- The same text appears in the portal the first time a therapist opens a patient with a version-2 session (dismissible, shown once).
+- A clinician reviews and signs off the wording (the same rule as the emergency text); patients get no message.
+- Therapists who set ROM targets from the app's earlier readings should be told the targets are meant as true degrees, and that nothing needs changing.
+
+### 7.5 Done when
+The device resolution is recorded (7.1); the live-database query result is listed (7.3); migration, Android and portal are merged together; the protocol cases and a 3-device recording pass (section 5.3); the therapist note is approved and sent.

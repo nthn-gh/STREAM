@@ -268,10 +268,10 @@ For each of Home, Exercises, Progress, Messages, Notifications, Settings, Help a
 
 **Expected:** all four labels fully visible ("Exercises" and "Progress" a little wider than "Home"); the selected tab has the blue pill and blue label; the bar sits above the phone's gesture bar or buttons (white all the way to the bottom of the screen). With TalkBack: "Home, tab, selected" and "Exercises, tab, not selected" style announcements.
 
-### NAV-2 Bottom bar above 1.4 (decision pending)
-1. At font size 2.0, look at the bar on Home.
+### NAV-2 Bottom bar in two rows (largest text)
+1. At font size 2.0 (and, if your phone allows it, 1.5), look at the bar on Home. Tap each of the four tabs. Then go back to 1.3 and 1.0.
 
-**Expected today:** labels are cut in the middle ("Exerci / ses"). That is the known problem; the fix waits for the design pick in the B5 report. Tell me what you see on a real phone: ______
+**Expected:** from about 1.4 up the bar is two rows of two (Home, Exercises on the first row; Progress, Profile on the second), every label full size and whole, about twice as tall as before. Each tab still works and shows the blue pill when selected. At 1.3 and below it is one row again. The switch happens when the labels stop fitting, so on a narrower phone it can happen at a slightly smaller size. Does the two-row bar feel too tall or hide too much of the screen? ______
 
 ### STAT-1 Stat cards
 1. Check Home (Adherence, Sessions, Day Streak), Progress (Sessions, Avg Score, Total Reps), Profile (Sessions, Adherence, Avg Accuracy), an exercise Detail screen (Sets, Reps, Time) and a finished-session summary (Reps, Time, Score). At font size 1.0, 1.3 and 2.0.

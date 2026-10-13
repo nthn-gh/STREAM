@@ -41,6 +41,28 @@ class ComponentsContractTest {
         }
     }
 
+    @Test
+    fun theBarStaysOneRowWhileEveryLabelFitsWhole() {
+        assertEquals(4, barColumns(360, listOf(72, 107, 95, 73)))
+    }
+
+    @Test
+    fun theBarGoesToTwoRowsOfTwoWhenOneRowIsTooNarrow() {
+        // 2.0x text: 88 + 168 + 148 + 114 does not fit 360, but each label fits half the width (180).
+        assertEquals(2, barColumns(360, listOf(88, 168, 148, 114)))
+    }
+
+    @Test
+    fun theBarGoesToOneItemPerRowWhenEvenHalfTheWidthIsTooNarrow() {
+        assertEquals(1, barColumns(360, listOf(88, 200, 148, 114)))
+    }
+
+    @Test
+    fun aLongerLabelMovesTheBarToTwoRowsSoTheDecisionFollowsTheLabelsNotTheFontScale() {
+        assertEquals(4, barColumns(360, listOf(72, 90, 90, 73)))
+        assertEquals(2, barColumns(360, listOf(72, 140, 90, 73)))
+    }
+
     // ------------------------------------------------------------------ chip colours are approved pairs
 
     @Test

@@ -67,21 +67,9 @@ import com.tech.stream.ui.theme.WarningOrange
  */
 object BaselineSamples {
 
-    /**
-     * [atNormalFontOnly]: samples where font scale adds nothing (a colour reference) are rendered once.
-     * [onlyAtScales]: render at exactly these font scales (used by design options that matter at one size).
-     * [excludeFromSweep]: a sample that shows a problem on purpose (a design option being compared), so the
-     * wrapping sweep must not count it.
-     */
-    class Sample(
-        val name: String,
-        val atNormalFontOnly: Boolean = false,
-        val onlyAtScales: List<Float>? = null,
-        val excludeFromSweep: Boolean = false,
-        val content: @Composable () -> Unit
-    ) {
-        val scales: List<Float>
-            get() = onlyAtScales ?: if (atNormalFontOnly) listOf(1.0f) else listOf(1.0f, 1.3f, 2.0f)
+    /** [atNormalFontOnly]: samples where font scale adds nothing (a colour reference) are rendered once. */
+    class Sample(val name: String, val atNormalFontOnly: Boolean = false, val content: @Composable () -> Unit) {
+        val scales: List<Float> get() = if (atNormalFontOnly) listOf(1.0f) else listOf(1.0f, 1.3f, 2.0f)
     }
 
     private val sessions = listOf(
@@ -324,8 +312,8 @@ object BaselineSamples {
         }
     )
 
-    /** Everything that is rendered: the baseline gallery, the shared components and any open design options. */
-    val all: List<Sample> = base + ComponentSamples.all + BottomNavOptions.all
+    /** Everything that is rendered: the baseline gallery, the shared components. */
+    val all: List<Sample> = base + ComponentSamples.all
 
     /** Wraps a sample the same way the app does (theme + app background). */
     @Composable

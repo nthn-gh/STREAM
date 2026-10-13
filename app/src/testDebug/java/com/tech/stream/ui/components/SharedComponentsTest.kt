@@ -37,6 +37,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runAndroidComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
@@ -228,11 +229,30 @@ class SharedComponentsTest {
     )
 
     @Test
-    fun noBottomBarLabelIsCutUpTo1_3xText() {
-        listOf(1.0f, 1.15f, 1.3f).forEach { scale ->
+    fun noBottomBarLabelIsCutAtAnySize() {
+        listOf(1.0f, 1.15f, 1.3f, 1.5f, 2.0f).forEach { scale ->
             run(scale, { StreamBottomBar(tabs, selectedIndex = 0, onSelect = {}) }) {
                 tabs.forEach { onNodeWithText(it.label).also { node -> assertEquals("${it.label} at ${scale}x", 1, node.lineCount()) } }
             }
+        }
+    }
+
+    @Test
+    fun theBottomBarIsOneRowAt1_3xAndTwoRowsOfTwoAt2xAndTapsStillWork() {
+        fun AndroidComposeUiTest<ComponentActivity>.tops(): List<Dp> = tabs.map { onNodeWithText(it.label).getBoundsInRoot().top }
+        run(1.3f, { StreamBottomBar(tabs, selectedIndex = 0, onSelect = {}) }) {
+            assertEquals("one row at 1.3x", 1, tops().toSet().size)
+        }
+        var tapped = -1
+        run(2.0f, { StreamBottomBar(tabs, selectedIndex = 0, onSelect = { tapped = it }) }) {
+            val t = tops()
+            assertEquals("two rows at 2.0x", 2, t.toSet().size)
+            assertEquals("Home and Exercises share the first row", t[0], t[1])
+            assertEquals("Progress and Profile share the second row", t[2], t[3])
+            assertTrue(t[2] > t[0])
+            onNodeWithText("Profile").performClick()
+            assertEquals(3, tapped)
+            onNodeWithText("Home").assertIsSelected()
         }
     }
 

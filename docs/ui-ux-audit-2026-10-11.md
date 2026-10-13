@@ -201,6 +201,8 @@ Standing rules: style only (no ViewModel, Supabase, state or navigation changes 
 
 - **Product (not for this audit): an in-app language setting (EN/FIL), independent of the phone's language.** Today the app follows the phone's language (and the emergency card shows both). A patient who uses an English phone but reads Filipino best, or the reverse, cannot choose. Needs a setting, persistence and a decision about where it lives (profile vs device).
 - **Build tooling:** `libs.versions.toml` declares AGP 9.1.0 / Kotlin 2.1.10, but the build resolves AGP 8.7.3 / Kotlin 2.1.0 / Gradle 9.3.1. Reconcile in a dedicated build-tooling batch. (This mismatch is also what blocks Paparazzi, see section 5.)
+- **App size (not for now):** the release APK is **58.8 MiB** (debug 80.7 MiB), almost all of it MediaPipe: native libraries for three ABIs (x86 21 MB, arm64 14 MB, armeabi-v7a 8 MB) and the two model files (`hand_landmarker.task` 7.8 MB, `pose_landmarker_lite.task` 5.8 MB). Investigate publishing an App Bundle (so each phone gets one ABI) or ABI splits, and whether the model files can be smaller or downloaded after install. Check the effect on cold start and on the first session.
+- **Angle calculation (separate workstream after this audit):** see `docs/angle-aspect-investigation.md`, section 7 (preconditions, cross-repo plan with the stream-frontend migration, therapist communication).
 
 ## 8. Batch log
 
@@ -369,11 +371,11 @@ Unchanged elsewhere: the dead-end screens, the session panel, and every other sa
 | `StatusChip`, `ChipColors`, `scoreChipColors` | 4 hand-built chips and 2 score-colour mappers (Home and Progress) | One mapping from score band to chip colours; every pair is a 4.5:1 pair in `ColorPairs`. "Done" now has a check icon. |
 | `InlineMessage` (Error / Warning / Info / Success) | `InlineMessageCard` and its 4 call sites | A polite live region, so TalkBack reads it when it appears. |
 
-**Wrapping sweep** (`MidWordBreakSweepTest`): **20 known breaks before B5, 7 after.**
+**Wrapping sweep** (`MidWordBreakSweepTest`): **20 known breaks before B5, 4 after.**
 
 | Group | Before | After |
 |---|---|---|
-| Bottom navigation | 6 (2 at 1.3x, 4 at 2.0x) | **3** (all at 2.0x; the 1.3x ones are fixed, "Home" now fits at 2.0x) |
+| Bottom navigation | 6 (2 at 1.3x, 4 at 2.0x) | **0** (one row up to about 1.4x, two rows beyond) |
 | Home stat cards | 3 | **0** |
 | Home header | 3 | **0** |
 | Progress legend | 3 | **0** |
@@ -381,22 +383,11 @@ Unchanged elsewhere: the dead-end screens, the session panel, and every other sa
 | Notifications cards | 2 | 2 (B8) |
 | Message timestamp | 1 | 1 (B8) |
 | Camera "blocked" steps | 1 | 1 (unchanged) |
-| **Total** | **20** | **7** |
+| **Total** | **20** | **4** |
 
 Two new problems the new header samples found at once, both fixed in B5: "Notifications" was cut at 1.0x when "Mark all read" shared its row, and the Home name wrapped mid-word at 1.0x once the streak chip was widened. New samples added so they cannot come back: `screen_header_*`, `stat_cards_*`, `buttons_all_variants`, `status_chips`, `inline_message_kinds`.
 
-**Bottom bar decision (pending).** Up to about 1.4x text the bar now fits all four labels with no cut. Beyond that the four labels cannot fit in one row at any 16sp-or-larger size (at 2.0x they need about 468dp of 360), so something has to give. Renders at 2.0x (each 360dp wide):
-
-| Option | Bar height at 2.0x | Labels | Trade-off |
-|---|---|---|---|
-| 0. Today | 130dp, cut words | "Exerci / ses" | The problem. |
-| **A. Two rows of two** (recommended) | 177dp (22% of an 800dp screen; normal bar is 80dp) | Full size, whole words | Costs vertical space only for people who chose the largest text; no wording change; each tab is a big target. |
-| B. Cap the bar's text at 1.3x | 80dp | Whole words, but 1.3x-sized, not 2.0x | Smallest; the bar's labels stop following the system size, which is the thing large-text users asked for. |
-| C. Shorter words (Home, Plan, Stats, Me) | 88dp | Whole words at full size | Changes the app's vocabulary and needs Filipino labels; "Me" and "Stats" are less clear for the target users. |
-| (not drawn) Word-boundary wrapping | | | Does not help: all four labels are single words ("Exercises" is 154dp at 2.0x, a column is 90dp). It would help only labels of two words, such as "Mga Ehersisyo". |
-| (not drawn) Hide labels / icon-only | | | Ruled out (labels must stay). |
-
-The renders are `bottom_nav_option_*@2.0x.png` in `app/src/test/snapshots/roborazzi`. The mocks live only in the debug source set (`BottomNavOptions.kt`) and are deleted when the option is picked; `StreamBottomBar` today falls back to equal widths past the point where nothing fits, which is the unchanged-from-before behaviour.
+**Bottom bar decision (decided: option A).** Up to about 1.4x text the four labels fit whole in one row. Beyond that they cannot at any 16sp-or-larger size (at 2.0x they need about 468dp of 360), so the bar becomes **two rows of two**, decided by measuring the labels against the phone width (like the stat cards), not by a font scale; if even half the width is too narrow for the longest label it becomes one item per row. Options considered, bar height at 2.0x: today 130dp with words cut; **A two rows 177dp (22% of an 800dp screen; the normal bar is 80dp)**; B cap the text at 1.3x 80dp (labels stop following the system size); C shorter words (Home, Plan, Stats, Me) 88dp (changes the vocabulary, needs FIL labels). Word-boundary wrapping cannot help single-word labels; hiding labels is ruled out. The mocks were deleted when A was applied. Result: **bottom nav breaks 3 to 0; the sweep baseline is now 4 entries** (Notifications 2, message timestamp 1, camera "blocked" 1).
 
 **Not migrated yet, on purpose** (each needs a design decision that belongs to its screen batch): Summary's three buttons (two filled primaries compete; B7), Profile's Sign Out button and Caregiver's Start button (their own colours and disabled logic; B9), Messages and Conversation "Retry" / "Open Help" buttons (B8), `SectionLabel` and `ToggleRow` (the toggles are hidden in B9). Auth, Onboarding and the therapist screens are untouched except for the dp/radius cleanup.
 

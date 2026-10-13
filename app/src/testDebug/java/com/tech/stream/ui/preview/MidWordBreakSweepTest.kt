@@ -64,7 +64,7 @@ class MidWordBreakSweepTest {
 
     private fun sweep(): Set<String> {
         val found = sortedSetOf<String>()
-        BaselineSamples.all.filterNot { it.excludeFromSweep }.forEach { sample ->
+        BaselineSamples.all.forEach { sample ->
             sample.scales.forEach { fontScale ->
                 runAndroidComposeUiTest<ComponentActivity> {
                     setContent {

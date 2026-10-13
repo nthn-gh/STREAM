@@ -1,6 +1,3 @@
-bottom_nav@2.0x | Exerci|ses
-bottom_nav@2.0x | Profil|e
-bottom_nav@2.0x | Progr|ess
 camera_permission_blocked@2.0x | (someti|mes
 message_bubbles@2.0x | 2026-10-10T08:17:05.456+0|0:00
 notification_cards@2.0x | exerc|ises
