@@ -85,7 +85,7 @@ fun RoleSelectorScreen(
                     ) {
                         Text(
                             "1",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelMedium,
                             color = PrimaryBlueText,
                             fontWeight = FontWeight.Bold
                         )
@@ -105,7 +105,7 @@ fun RoleSelectorScreen(
                     ) {
                         Text(
                             "2",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelMedium,
                             color = White,
                             fontWeight = FontWeight.Bold
                         )
@@ -218,7 +218,7 @@ fun RoleSelectorScreen(
 
             Text(
                 text = "You can update this later in your profile",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
                 color = TextSecondary,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
@@ -303,7 +303,6 @@ fun RolePickerCard(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,
                     color = Slate600,
-                    lineHeight = 18.sp
                 )
             }
 

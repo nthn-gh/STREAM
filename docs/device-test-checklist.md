@@ -226,6 +226,31 @@ Do these on a real screen, indoors and (for COL-1) near a window or outdoors, be
 
 ---
 
+## Type and font (B4)
+
+### TYP-1 DM Sans is on screen
+1. Open Login, Home, Exercises and a session.
+
+**Expected:** the text is DM Sans: round, geometric letters (the "a" and "g" are single-storey in headings, the numbers are even). Weights are visibly different: titles bold, labels medium, body regular. If every screen still looks like the phone's default font (Roboto), tell me which phone and Android version: ______
+
+### TYP-2 Nothing is too small
+1. Look at every main screen: Home, Exercises, Detail, Progress, Messages, Notifications, Profile, Settings, Help.
+
+**Expected:** all the text you need to read (names, numbers, labels, the lines under titles, buttons) is comfortably readable at arm's length. Only timestamps and the chart's small numbers are smaller.
+
+### TYP-3 Large text, screen by screen (font 1.3 and 2.0)
+For each of Home, Exercises, Progress, Messages, Notifications, Settings, Help and Caregiver mode:
+1. Set the font size (see Setup) and scroll the whole screen.
+
+**Expected:** no word is cut in half ("Adhere / nce") and no button label is cut off. **Known breaks that are still there** (fixed with the shared components in B5, so just note whether you see them and whether there are others): the bottom bar labels ("Exercises", "Progress") at 1.3 and 2.0; "Adherence" in the Home stat cards at 1.3 and 2.0; the Home header ("3 day streak", "exercises") at 2.0; "Try Again" in the Progress legend at 2.0; notification text and score chips at 2.0; the raw date text in messages at 2.0. List any others: ______
+
+### TYP-4 Filipino text
+1. Switch the phone to Filipino and look at the screens that have Filipino text (Home entry cards, Help emergency card, camera permission, "can't show this exercise").
+
+**Expected:** letters such as ñ and the longer Filipino words display correctly in DM Sans and wrap at word breaks, not in the middle of a word.
+
+---
+
 ## Whole app
 
 ### GEN-1 Phone without a dialer (B1)

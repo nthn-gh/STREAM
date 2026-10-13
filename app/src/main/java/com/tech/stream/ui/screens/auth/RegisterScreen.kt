@@ -164,7 +164,7 @@ fun RegisterScreen(
                     ) {
                         Text(
                             "2",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelMedium,
                             color = PrimaryBlueText,
                             fontWeight = FontWeight.Bold
                         )
@@ -196,7 +196,7 @@ fun RegisterScreen(
                     ) {
                         Text(
                             text = roleLabel,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelMedium,
                             color = White,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(
@@ -364,7 +364,7 @@ fun RegisterScreen(
                 HorizontalDivider(modifier = Modifier.weight(1f), color = Slate200)
                 Text(
                     text = "$roleLabel Profile",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelMedium,
                     color = TextSecondary,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -422,9 +422,8 @@ fun RegisterScreen(
                                     else ->
                                         "All fields are optional."
                                 },
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.bodySmall,
                                 color = Slate500,
-                                lineHeight = 16.sp
                             )
                         }
                     }
@@ -561,7 +560,7 @@ fun RegisterScreen(
 
         Text(
             text = "Already have an account? Go back and sign in.",
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelMedium,
             color = TextSecondary,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth()

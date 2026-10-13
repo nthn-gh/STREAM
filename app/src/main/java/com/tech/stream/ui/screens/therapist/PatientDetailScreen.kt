@@ -497,7 +497,6 @@ fun QuickStatChip(label: String, value: String) {
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 color = White.copy(alpha = 0.8f),
-                fontSize = 10.sp
             )
         }
     }
@@ -550,7 +549,6 @@ fun PerformanceMetricCard(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 color = color.copy(alpha = 0.8f),
-                fontSize = 10.sp
             )
         }
     }
@@ -569,7 +567,6 @@ fun SessionMetric(label: String, value: String) {
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = Slate400,
-            fontSize = 10.sp
         )
     }
 }

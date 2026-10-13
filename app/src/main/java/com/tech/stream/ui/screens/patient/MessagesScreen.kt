@@ -347,13 +347,12 @@ fun MessageBubble(                                   // ✅ fixed — uses Messa
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (isFromCurrentUser) White else Slate900,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                        lineHeight = 20.sp
                     )
                 }
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = message.createdAt,        // ✅ was message.timestamp
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall, // caption
                     color = TextSecondary
                 )
             }

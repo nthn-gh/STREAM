@@ -236,7 +236,7 @@ private fun AssignedExerciseCard(
                         text = if (isDone) "Done" else "Assigned",
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                         color = if (isDone) SuccessGreenText else PrimaryBlueText,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold
                     )
                 }

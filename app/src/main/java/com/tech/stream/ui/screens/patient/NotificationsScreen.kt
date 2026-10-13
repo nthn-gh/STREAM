@@ -208,7 +208,7 @@ fun NotificationCard(
                     )
                     Text(
                         text = notification.createdAt.take(10),  // show date portion only
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall, // caption
                         color = TextSecondary
                     )
                 }

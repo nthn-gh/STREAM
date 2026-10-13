@@ -325,7 +325,7 @@ private fun ExerciseStatChip(
                 Icon(icon, contentDescription = null, tint = color)
             }
             Text(value, fontWeight = FontWeight.Bold, color = Slate900)
-            Text(title, color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+            Text(title, color = TextSecondary, style = MaterialTheme.typography.labelMedium)
         }
     }
 }

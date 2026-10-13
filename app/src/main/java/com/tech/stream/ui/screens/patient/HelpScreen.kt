@@ -241,7 +241,6 @@ fun FaqRow(faq: FaqItem) {
                 style = MaterialTheme.typography.bodySmall,
                 color = Slate600,
                 modifier = Modifier.padding(top = 8.dp),
-                lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified
             )
         }
     }
@@ -286,7 +285,7 @@ fun QuickHelpCard(
             }
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
                 color = Slate700,
                 fontWeight = FontWeight.Medium,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -294,9 +293,8 @@ fun QuickHelpCard(
             if (subtitle != null) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall, // caption
                     color = TextSecondary,
-                    fontSize = 10.sp,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
             }

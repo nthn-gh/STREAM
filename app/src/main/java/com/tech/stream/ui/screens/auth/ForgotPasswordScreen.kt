@@ -104,7 +104,6 @@ fun ForgotPasswordScreen(
                             text = "Enter your account email and we'll send you a link to reset your password.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = Slate600,
-                            lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified
                         )
 
                         OutlinedTextField(
@@ -220,7 +219,6 @@ fun ForgotPasswordScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = Slate600,
                             textAlign = TextAlign.Center,
-                            lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified
                         )
                         Text(
                             text = "Didn't receive it? Check your spam folder or try again.",

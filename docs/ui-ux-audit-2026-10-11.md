@@ -309,3 +309,47 @@ Left for later batches:
   - `imageWidth` and `imageHeight` reach only `PoseOverlayCanvas`, which draws. A search of `ml/` and the ViewModel for canvas, screen, density, dp, px and size terms finds nothing.
   - **Separate observation, not a screen-coordinate issue and not changed:** angles are computed on the normalized x and y without correcting for the frame's aspect ratio (3:4), so they are slightly off from true angles. The error is the same on every screen, font size and camera-area size, because it depends only on the camera frame. Worth a look when rep thresholds are next tuned.
 - **Pose overlay mapping (scheduled for B6, display-only):** draw landmarks with the same `FILL_CENTER` scale and crop offset the preview uses, including the front-camera mirror, and unit-test the transform for 3:4, taller and wider camera areas. **This affects non-3:4 camera areas at any font scale**, not only at large fonts: the camera area is 3:4 only on some screens at font 1.0 (a 360 x 800 dp phone gives 360 x 483 dp, almost 3:4; taller phones, split screen and tablets do not), and large fonts make it wider and shorter.
+
+### B4: type scale and DM Sans (F-13, F-14, F-31, F-32 typography)
+- **DM Sans bundled**, no runtime provider: `app/src/main/res/font/dm_sans.ttf` (the official variable font, weight 100-1000 and optical size 9-40, unmodified, 240 KB) and its licence `app/src/main/assets/licenses/DMSans-OFL.txt` (ships inside the app). Source, upstream commit, version and SHA-256 are in `docs/third-party.md`. Each text style asks for the optical size it is set in (the file's default is the loose 9pt cut). Every special character the screens show (x, em dash, bullet, ellipsis, arrow) is in the font.
+- **Type scale** (`ui/theme/Typography.kt`), all 15 Material slots defined by us:
+
+| Style | Size / line height | Use |
+|---|---|---|
+| displayLarge / Medium / Small | 48/58, 40/48, 32/40 | brand, large numbers |
+| headlineLarge / Medium / Small | 36/47, 30/42, 24/34 | headings (locked spec ratios) |
+| titleLarge / Medium / Small | 22/31, 20/30, 18/27 | titles |
+| bodyLarge / Medium / Small | 18/27, 16/24, 16/24 | reading text (bodySmall was 14sp) |
+| labelLarge / Medium | 16/24, 16/24 | buttons, chips, nav labels (labelMedium was a 12sp Material default) |
+| labelSmall (caption) | 12/18 | timestamps and chart axes only |
+
+- **Rules, enforced**: reading text is never below 16sp; body, label and the smaller title styles have a 1.5 line height; the 12sp caption is the only style below 16sp. `TypographyTest` asserts the scale, the font family on every slot, and that the font file and licence are present. `NoSmallTextInSourceTest` fails the build if a patient-facing screen sets its own `fontSize` or `lineHeight`, or uses `labelSmall` without a `// caption` comment.
+- **Call sites**: 31 `labelSmall` uses became `labelMedium` (16sp), because they were essential text (stat labels, chips, navigation labels, exercise summaries, subtitles). Kept as 12sp captions, each marked: message and notification timestamps, the login footer, the three chart labels, the "Coming soon" tag. The seven 10sp labels (three patient, four therapist), four `lineHeight = Unspecified` overrides and three literal line heights are gone. Settings toggle subtitles and the field helper text use `bodySmall`.
+- **One layout tweak, to avoid a regression at the default font size**: the three identical 3-up stat cards (Home, Progress, Profile) had 12dp side padding, which left "Adherence" too wide at 16sp (it broke as "Adherenc / e" at 1.0x). They now have 4dp side padding.
+- **Bug found by the new test and fixed before it shipped**: building the font with the weight axis set twice throws at start-up ("'wght' must be unique"). `TypographyTest` instantiates the scale, so it would have failed the build, not the first launch.
+
+**Pass conditions** (carried over from B3a, 12 cases, all pass; camera area on the 360 x 800 dp viewport):
+
+| State | 1.0x before to after | 1.3x before to after | 2.0x before to after |
+|---|---|---|---|
+| Normal | 483 to **446** dp (56%) | 334 to **320** dp (40%) | 320 to **345** dp (43%) |
+| Not tracked | 431 to **385** dp (48%) | 320 to **320** dp (40%) | 320 to **320** dp (40%) |
+| Saving + error | 483 to **446** dp (56%) | 334 to **320** dp (40%) | 320 to **345** dp (43%) |
+| Worst case | 431 to **385** dp (48%) | 320 to **320** dp (40%) | 320 to **320** dp (40%) |
+
+Pause and Finish fully visible, Call 911 fully visible, camera at least 40%, rep counter visible without scrolling: all hold. At 1.3x the panel now sits exactly at its 60% cap in every state (the camera is exactly 40%); that is the margin.
+
+**Wrapping sweep** (`MidWordBreakSweepTest`, new): renders every sample at 1.0, 1.3 and 2.0 and finds words broken in the middle. Known breaks are kept in `app/src/testDebug/midword-breaks-baseline.txt`; a new break fails the build and a fixed one makes its line stale, so the list only shrinks. Before B4: 7 breaks (all at 2.0x). After B4: **20 breaks: 0 at 1.0x, 3 at 1.3x, 17 at 2.0x.** Caused by the 16sp floor in fixed-width layouts, fixed in B5 (shared components) and B8:
+
+| Where | Breaks (font scale) |
+|---|---|
+| Bottom navigation | "Exercis / es", "Progres / s" (1.3x, 2.0x); "Home", "Profile", "Exercises", "Progress" (2.0x) |
+| Home stat cards | "Adherenc / e" (1.3x), "Adher / ence", "Sessio / ns" (2.0x) |
+| Home header | "da / y", "str / eak", "exerci / ses" (2.0x) |
+| Progress legend | "Try Again" in single letters (2.0x) |
+| Notifications | "exerc / ises", "update / d" (2.0x) |
+| Score chips row | "relea / se" (2.0x) |
+| Message timestamp | the raw date text "2026-10-10T08:17:05..." (2.0x; formatted in B8) |
+| Camera "blocked" steps | "(someti / mes" (2.0x, unchanged from before) |
+
+Unchanged elsewhere: the dead-end screens, the session panel, and every other sample have no mid-word breaks at any size.

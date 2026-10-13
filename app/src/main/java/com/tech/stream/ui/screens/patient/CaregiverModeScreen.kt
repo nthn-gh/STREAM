@@ -127,7 +127,6 @@ fun CaregiverModeScreen(
                     text = "Complete the safety checklist before starting. All items must be confirmed to proceed with the supervised session.",
                     style = MaterialTheme.typography.bodySmall,
                     color = PurpleText,
-                    lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified
                 )
             }
         }
@@ -296,7 +295,7 @@ fun SafetyCheckRow(
             )
             Text(
                 text = item.description,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
                 color = TextSecondary
             )
         }

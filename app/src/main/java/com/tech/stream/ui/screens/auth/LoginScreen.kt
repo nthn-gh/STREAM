@@ -231,7 +231,7 @@ fun LoginScreen(
 
             Text(
                 text = "STREAM • AI Telerehabilitation Platform",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall, // caption
                 color = TextSecondary,
                 textAlign = TextAlign.Center
             )

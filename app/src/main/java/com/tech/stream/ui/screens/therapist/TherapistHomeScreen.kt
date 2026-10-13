@@ -601,7 +601,7 @@ fun TherapistStatCard(
             Text(text = value, style = MaterialTheme.typography.titleMedium,
                 color = Slate900, fontWeight = FontWeight.Bold)
             Text(text = label, style = MaterialTheme.typography.labelSmall,
-                color = Slate400, fontSize = 10.sp)
+                color = Slate400)
         }
     }
 }

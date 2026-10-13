@@ -182,7 +182,7 @@ fun ProfileScreen(
                 ) {
                     Text(
                         text = "Patient",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelMedium,
                         color = White,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
@@ -469,7 +469,8 @@ fun ProfileStatCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            // 4dp at the sides: three of these share a 360dp row and their 16sp labels ("Adherence") need the room
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -495,7 +496,7 @@ fun ProfileStatCard(
             )
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
                 color = TextSecondary
             )
         }

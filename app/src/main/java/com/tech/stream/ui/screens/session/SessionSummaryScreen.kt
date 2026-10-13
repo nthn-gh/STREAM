@@ -215,7 +215,7 @@ private fun SummaryStatCard(
                 Icon(icon, contentDescription = null, tint = iconColor)
             }
             Text(value, fontWeight = FontWeight.Bold, color = Slate900)
-            Text(title, color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+            Text(title, color = TextSecondary, style = MaterialTheme.typography.labelMedium)
         }
     }
 }

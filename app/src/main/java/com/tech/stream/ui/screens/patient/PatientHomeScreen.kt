@@ -248,7 +248,7 @@ fun HeaderSection(
                             )
                             Text(
                                 text = "$streakDisplay day streak",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelMedium,
                                 color = White,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -363,7 +363,8 @@ fun StatCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            // 4dp at the sides: three of these share a 360dp row and their 16sp labels ("Adherence") need the room
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -389,7 +390,7 @@ fun StatCard(
             )
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
                 color = TextSecondary
             )
         }
@@ -428,7 +429,7 @@ fun TodaysPlanCard(
                 ) {
                     Text(
                         text = "${assignedExercises.size} exercises",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelMedium,
                         color = PrimaryBlueText,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         fontWeight = FontWeight.SemiBold
@@ -493,20 +494,20 @@ fun AssignedExerciseItem(
             )
             Text(
                 text = buildExerciseLoadSummary(exercise),
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
                 color = TextSecondary
             )
             buildExerciseAssignmentDetails(exercise)?.let { detailSummary ->
                 Text(
                     text = detailSummary,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelMedium,
                     color = Slate500
                 )
             }
             exercise.specialInstructions?.takeIf { it.isNotBlank() }?.let { instructions ->
                 Text(
                     text = instructions,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelMedium,
                     color = Slate500
                 )
             }
@@ -518,7 +519,7 @@ fun AssignedExerciseItem(
             ) {
                 Text(
                     text = "Done",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelMedium,
                     color = SuccessGreenText,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                     fontWeight = FontWeight.SemiBold
@@ -673,7 +674,7 @@ fun RecentActivityCard(recentSessions: List<SessionHistoryItem>) {
                             )
                             Text(
                                 text = "${session.exerciseName} • ${session.repsCompleted}/${session.targetReps} reps",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelMedium,
                                 color = TextSecondary
                             )
                         }
@@ -685,7 +686,7 @@ fun RecentActivityCard(recentSessions: List<SessionHistoryItem>) {
                         ) {
                             Text(
                                 text = "${session.completionPercent.toInt()}%",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelMedium,
                                 color = scoreColor(session.score),
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                 fontWeight = FontWeight.Bold
@@ -873,7 +874,7 @@ fun BottomNavBar(
             selected = selectedTab == 0,
             onClick = { onTabSelected(0) },
             icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
-            label = { Text("Home", style = MaterialTheme.typography.labelSmall) },
+            label = { Text("Home", style = MaterialTheme.typography.labelMedium) },
             colors = NavigationBarItemDefaults.colors(
                 selectedIconColor = PrimaryBlueText,
                 selectedTextColor = PrimaryBlueText,
@@ -886,7 +887,7 @@ fun BottomNavBar(
             selected = selectedTab == 1,
             onClick = { onTabSelected(1) },
             icon = { Icon(Icons.Default.FitnessCenter, contentDescription = "Exercises") },
-            label = { Text("Exercises", style = MaterialTheme.typography.labelSmall) },
+            label = { Text("Exercises", style = MaterialTheme.typography.labelMedium) },
             colors = NavigationBarItemDefaults.colors(
                 selectedIconColor = PrimaryBlueText,
                 selectedTextColor = PrimaryBlueText,
@@ -899,7 +900,7 @@ fun BottomNavBar(
             selected = selectedTab == 2,
             onClick = { onTabSelected(2) },
             icon = { Icon(Icons.Default.BarChart, contentDescription = "Progress") },
-            label = { Text("Progress", style = MaterialTheme.typography.labelSmall) },
+            label = { Text("Progress", style = MaterialTheme.typography.labelMedium) },
             colors = NavigationBarItemDefaults.colors(
                 selectedIconColor = PrimaryBlueText,
                 selectedTextColor = PrimaryBlueText,
@@ -912,7 +913,7 @@ fun BottomNavBar(
             selected = selectedTab == 3,
             onClick = { onTabSelected(3) },
             icon = { Icon(Icons.Default.Person, contentDescription = "Profile") },
-            label = { Text("Profile", style = MaterialTheme.typography.labelSmall) },
+            label = { Text("Profile", style = MaterialTheme.typography.labelMedium) },
             colors = NavigationBarItemDefaults.colors(
                 selectedIconColor = PrimaryBlueText,
                 selectedTextColor = PrimaryBlueText,

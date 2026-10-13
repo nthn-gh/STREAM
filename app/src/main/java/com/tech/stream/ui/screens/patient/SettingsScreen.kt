@@ -260,7 +260,7 @@ fun SettingsToggleRow(
                 style = MaterialTheme.typography.bodyMedium,
                 color = Slate900, fontWeight = FontWeight.Medium)
             Text(text = subtitle,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary)
         }
         Switch(
