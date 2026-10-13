@@ -25,6 +25,12 @@
     <string name="detail_loading_title">Kinukuha ang iyong exercise…</string>
     <string name="detail_unavailable_title">Hindi namin maipakita ang exercise na ito ngayon</string>
     <string name="detail_unavailable_message">Tingnan ang iyong koneksyon at subukan muli. Kung patuloy itong mangyari, magpadala ng mensahe sa iyong therapist.</string>
+    <!--
+        TODO(REVIEWER): two endings for camera_ask_message; pick one, then delete this comment.
+        A (in the app now):  "...ay sine-save para sa iyong therapist."
+        B (alternative):     "...ay sine-save at makikita ng iyong therapist."
+        B says outright that the therapist can see the results.
+    -->
     <string name="camera_ask_title">Payagan ang camera para makapag-exercise</string>
     <string name="camera_ask_message">Ginagamit ng STREAM ang front camera para makita ang iyong galaw at mabilang ang iyong reps. Hindi sine-save o ibinabahagi ang iyong video. Ang mga resulta ng iyong exercise, tulad ng reps at kung gaano kahusay ang iyong galaw, ay sine-save para sa iyong therapist.</string>
     <string name="camera_ask_button">Payagan ang camera</string>

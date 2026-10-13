@@ -36,7 +36,7 @@ For each of font 1.0, 1.3 and 2.0 (see Setup), with a normal exercise and, if yo
 **Expected (B3a):**
 - **Pause** and **Finish** are always fully visible at the bottom, never cut off, and their words are never split across two lines ("Savin / g..."). At font 1.3 and 2.0 they are stacked: Pause above Finish, each full width.
 - The camera takes **at least 40%** of the screen height (the panel never takes more than 60%).
-- At font 1.0 the red strip shows the sentence in English **and** Filipino. At font 1.3 and 2.0 it shows **one** sentence (in the phone's language) plus the **Call 911** button; the button is never hidden.
+- At font 1.0 and 1.3 the red strip shows the sentence in English **and** Filipino. At font 2.0 it shows **one** sentence (in the phone's language). At every size it has the **Call 911** button, fully visible.
 - Anything that does not fit above the buttons can be scrolled (drag up and down inside the dark panel).
 
 ### SES-2b Panel scrolling at 2.0 (B3a)

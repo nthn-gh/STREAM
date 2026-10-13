@@ -133,14 +133,15 @@ class SessionPanelHeadroomTest(
             }
         }
 
-        // At 1.3x and up the strip shows its sentence once (English on this English phone).
+        // Both languages up to (not including) 2.0x; from 2.0x the sentence is shown once (English on
+        // this English phone).
         val englishLine = rule.onNodeWithText("Stop if you feel pain or dizziness.")
         val filipinoLine = rule.onNodeWithText("Huminto kung may nararamdamang pananakit o pagkahilo.")
         englishLine.assertIsDisplayed()
         rule.onNodeWithText("Call 911", useUnmergedTree = true).assertOneLine("Call 911 label")
         // The emergency button must be fully on screen, not partly scrolled out of the panel.
         rule.onNodeWithText("Call 911").assertFullyVisible("Call 911 button")
-        if (fontScale >= 1.3f) filipinoLine.assertDoesNotExist() else filipinoLine.assertIsDisplayed()
+        if (fontScale >= 2.0f) filipinoLine.assertDoesNotExist() else filipinoLine.assertIsDisplayed()
 
         // Information only (not a pass condition): is the main figure visible without scrolling?
         val mainFigure = if (state.isTrackingSupported) "${state.repsCompleted} / ${state.targetReps} reps"

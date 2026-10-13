@@ -52,8 +52,15 @@ import java.util.Locale
 
 private const val EMERGENCY_NUMBER = "911"
 
-/** From this font scale up, compact cards that opt in show their sentence once instead of twice. */
+/** From this font scale up, buttons and other fixed rows switch to their large-text layout. */
 const val LARGE_FONT_SCALE = 1.3f
+
+/**
+ * From this font scale up, a compact card that opts in shows its sentence once (in the phone's
+ * language) instead of in both languages: at 2.0x the bilingual strip no longer fits above the
+ * pinned buttons without clipping the Call 911 button (measured in B3a follow-up).
+ */
+const val STRIP_COLLAPSE_FONT_SCALE = 2.0f
 
 private val English: Locale = Locale.forLanguageTag("en")
 private val Filipino: Locale = Locale.forLanguageTag("fil")
@@ -86,9 +93,10 @@ enum class EmergencyCompactMessage(@StringRes val textRes: Int) {
  * [compact] drops the long paragraphs and keeps one short sentence plus the call button, for screens
  * where space is tight.
  *
- * [collapseAtLargeFonts] (compact only): when the font scale is [LARGE_FONT_SCALE] or more, the
- * sentence is shown once, in the phone's language (Filipino on a Filipino phone, English otherwise),
- * instead of in both languages. The Call 911 button stays bilingual and is never hidden.
+ * [collapseAtLargeFonts] (compact only): at font scales below [STRIP_COLLAPSE_FONT_SCALE] the
+ * sentence is shown in both languages; from there up it is shown once, in the phone's language
+ * (Filipino on a Filipino phone, English otherwise). The Call 911 button stays bilingual and is
+ * never hidden.
  */
 @Composable
 fun EmergencyNoticeCard(
@@ -106,7 +114,7 @@ fun EmergencyNoticeCard(
         if (compact) {
             CompactContent(
                 message = compactMessage,
-                collapsed = collapseAtLargeFonts && LocalDensity.current.fontScale >= LARGE_FONT_SCALE
+                collapsed = collapseAtLargeFonts && LocalDensity.current.fontScale >= STRIP_COLLAPSE_FONT_SCALE
             )
         } else {
             FullContent()

@@ -2,6 +2,9 @@ package com.tech.stream.ui.screens.patient
 
 import android.content.Intent
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -60,6 +63,45 @@ class EmergencyNoticeCardTest {
         rule.onNodeWithText("Call 911").assertIsDisplayed()
         // The long paragraphs belong to the full card only.
         rule.onNodeWithText("STREAM is a rehabilitation support tool", substring = true).assertDoesNotExist()
+    }
+
+    private fun collapsibleStripAt(fontScale: Float) {
+        rule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                StreamTheme {
+                    EmergencyNoticeCard(
+                        compact = true,
+                        compactMessage = EmergencyCompactMessage.PAIN,
+                        collapseAtLargeFonts = true
+                    )
+                }
+            }
+        }
+    }
+
+    private fun assertBothLanguagesAt(fontScale: Float) {
+        collapsibleStripAt(fontScale)
+        rule.onNodeWithText("Stop if you feel pain or dizziness.").assertIsDisplayed()
+        rule.onNodeWithText("Huminto kung may nararamdamang pananakit o pagkahilo.").assertIsDisplayed()
+        rule.onNodeWithText("Call 911").assertIsDisplayed()
+    }
+
+    @Test
+    fun collapsibleStripShowsBothLanguagesAtNormalFontSize() = assertBothLanguagesAt(1.0f)
+
+    @Test
+    fun collapsibleStripShowsBothLanguagesAtFontScale1_3() = assertBothLanguagesAt(1.3f)
+
+    @Test
+    fun collapsibleStripShowsBothLanguagesJustBelow2x() = assertBothLanguagesAt(1.99f)
+
+    @Test
+    fun collapsibleStripShowsOneSentenceFrom2x() {
+        collapsibleStripAt(2.0f)
+        rule.onNodeWithText("Stop if you feel pain or dizziness.").assertIsDisplayed()
+        rule.onNodeWithText("Huminto kung may nararamdamang pananakit o pagkahilo.").assertDoesNotExist()
+        rule.onNodeWithText("Call 911").assertIsDisplayed()
     }
 
     @Test

@@ -188,7 +188,7 @@ Each batch ends with `assembleDebug`, unit tests (incl. the render tests), re-re
 | **B3** | Colour tokens: `PrimaryBlueSolid`, `TextSecondary`, success fill, status pairs, full Material colour mapping, replaces B1's direct `#0A79AD`. New JVM test asserts every text/background pair is at least 4.5:1. | F-05, 06, 07, 32 |
 | **B4** | Type scale (16sp floor, 1.5 line height, no 10sp, missing styles) + DM Sans in `res/font`. | F-13, 14, 31 |
 | **B5** | Shared components + `Spacing`/`Shapes` tokens (spec scale, remove 59 off-scale values). | F-08, 12, 28, 30, 33, 35 |
-| **B6** | Session screen: overlay contrast, form-status pill, large live-region rep counter, jargon, Back/Finish confirm dialogs. Also (added after B3a): a scroll hint (fade edge) on the camera banner when its text overflows; the exercise-info card covering the camera at 2.0x; and the pose overlay mapping (see below). | F-09, 10, 16, 24 |
+| **B6** | Session screen: overlay contrast, form-status pill, large live-region rep counter, jargon, Back/Finish confirm dialogs. Also (added after B3a): a scroll hint (fade edge) on the camera banner when its text overflows; the exercise-info card covering the camera at 2.0x; and the pose overlay mapping (approved as a display-only fix; see the B3 follow-up note below). | F-09, 10, 16, 24 |
 | **B7** | Home, Exercises, Detail, Summary: components, primary-action order, copy, strings + FIL, Home Sign Out confirm. | F-16, 17, 20, 23, 25 |
 | **B8** | Progress, Notifications, Messages, Conversation (insets, bubbles, chart description). | F-17, 19, 20 |
 | **B9** | Profile, Settings (hide the 4 toggles), Help, Caregiver (fallback data, dead rows, toggle rows). | F-18, 21, 22, 29, 30 |
@@ -199,6 +199,7 @@ Standing rules: style only (no ViewModel, Supabase, state or navigation changes 
 
 ## 7. Follow-ups (no code change now)
 
+- **Product (not for this audit): an in-app language setting (EN/FIL), independent of the phone's language.** Today the app follows the phone's language (and the emergency card shows both). A patient who uses an English phone but reads Filipino best, or the reverse, cannot choose. Needs a setting, persistence and a decision about where it lives (profile vs device).
 - **Build tooling:** `libs.versions.toml` declares AGP 9.1.0 / Kotlin 2.1.10, but the build resolves AGP 8.7.3 / Kotlin 2.1.0 / Gradle 9.3.1. Reconcile in a dedicated build-tooling batch. (This mismatch is also what blocks Paparazzi, see section 5.)
 
 ## 8. Batch log
@@ -294,3 +295,17 @@ Left for later batches:
 - Decorative icon tints keep the brand colours (they sit beside text in a tinted circle). Chip and card borders (Slate200) are decorative and unchanged.
 - Camera overlay text opacity (55 to 85% white on the 55% scrim) is B6.
 - The Caregiver, Register and Role-selector disabled buttons keep their light-grey disabled fill but their labels are now `TextSecondary` on Slate200 (6.0:1); a shared disabled style comes with `StreamButton` in B5.
+
+### B3 follow-up (2026-10-13)
+- **Session emergency strip** is now bilingual from font scale 1.3 up to (not including) 2.0, and one sentence (the phone's language) from 2.0, as before. It uses the already-approved Filipino sentence, so there is no new clinical wording. The stricter check (Call 911 fully on screen) passes in all 12 cases. Camera area, normal state: 483 / **334** / 320 dp at 1.0 / 1.3 / 2.0 (60 / 42 / 40%); not tracked and worst case: 431 / 320 / 320 dp. The rep counter is visible without scrolling in all 12 cases.
+- **`camera_ask_message` (FIL), two endings for the reviewer** (also noted as a `TODO(REVIEWER)` in `values-fil/strings.xml`). Both are drafts:
+  - **A (in the app now):** "...Ang mga resulta ng iyong exercise, tulad ng reps at kung gaano kahusay ang iyong galaw, ay sine-save para sa iyong therapist."
+  - **B (alternative):** "...Ang mga resulta ng iyong exercise, tulad ng reps at kung gaano kahusay ang iyong galaw, ay sine-save at makikita ng iyong therapist." B says outright that the therapist can see the results.
+- **Pose overlay: check before any change (read-only, 2026-10-13).** Confirmed that **no accuracy, range-of-motion or angle calculation uses canvas or screen coordinates**:
+  - `JointAngleCalculator.calculateAngle` takes `NormalizedLandmark` and uses only `x()` and `y()` (0 to 1, relative to the analysed camera frame).
+  - `RepCounter` measures distances and thresholds in the same normalized space.
+  - `AccuracyScorer` takes degrees of excursion, not positions.
+  - `ExerciseSessionViewModel.processLandmarks` passes `List<NormalizedLandmark>` straight to those.
+  - `imageWidth` and `imageHeight` reach only `PoseOverlayCanvas`, which draws. A search of `ml/` and the ViewModel for canvas, screen, density, dp, px and size terms finds nothing.
+  - **Separate observation, not a screen-coordinate issue and not changed:** angles are computed on the normalized x and y without correcting for the frame's aspect ratio (3:4), so they are slightly off from true angles. The error is the same on every screen, font size and camera-area size, because it depends only on the camera frame. Worth a look when rep thresholds are next tuned.
+- **Pose overlay mapping (scheduled for B6, display-only):** draw landmarks with the same `FILL_CENTER` scale and crop offset the preview uses, including the front-camera mirror, and unit-test the transform for 3:4, taller and wider camera areas. **This affects non-3:4 camera areas at any font scale**, not only at large fonts: the camera area is 3:4 only on some screens at font 1.0 (a 360 x 800 dp phone gives 360 x 483 dp, almost 3:4; taller phones, split screen and tablets do not), and large fonts make it wider and shorter.
