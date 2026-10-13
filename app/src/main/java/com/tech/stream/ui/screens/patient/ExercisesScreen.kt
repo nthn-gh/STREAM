@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.FitnessCenter
@@ -19,8 +18,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.TrackChanges
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -46,21 +43,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.data.model.AssignedExercise
 import com.tech.stream.ui.components.RefreshOnResume
-import com.tech.stream.ui.theme.Blue50
-import com.tech.stream.ui.theme.ErrorRedLight
-import com.tech.stream.ui.theme.ErrorRedText
 import com.tech.stream.ui.theme.PrimaryBlue
 import com.tech.stream.ui.theme.Slate400
 import com.tech.stream.ui.theme.Slate500
 import com.tech.stream.ui.theme.Slate50
 import com.tech.stream.ui.theme.Slate900
-import com.tech.stream.ui.theme.SuccessGreenLight
 import com.tech.stream.ui.theme.White
 import com.tech.stream.ui.theme.PrimaryBlueSolid
-import com.tech.stream.ui.theme.PrimaryBlueText
-import com.tech.stream.ui.theme.SuccessGreenText
 import com.tech.stream.ui.theme.TextSecondary
 import com.tech.stream.viewmodel.PatientViewModel
+import com.tech.stream.ui.theme.StreamShapes
+import com.tech.stream.ui.components.StatusChip
+import com.tech.stream.ui.components.ChipColors
+import com.tech.stream.ui.components.StreamButton
+import com.tech.stream.ui.components.InlineMessage
+import androidx.compose.material.icons.filled.Check
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -132,11 +129,9 @@ fun ExercisesScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        InlineMessageCard(
+                        InlineMessage(
                             message = state.error ?: "Unable to load assigned exercises",
-                            icon = Icons.Default.TrackChanges,
-                            containerColor = ErrorRedLight,
-                            contentColor = ErrorRedText
+                            icon = Icons.Default.TrackChanges
                         )
                     }
                 }
@@ -171,12 +166,7 @@ fun ExercisesScreen(
                 ) {
                     state.error?.let { error ->
                         item {
-                            InlineMessageCard(
-                                message = error,
-                                icon = Icons.Default.TrackChanges,
-                                containerColor = ErrorRedLight,
-                                contentColor = ErrorRedText
-                            )
+                            InlineMessage(message = error, icon = Icons.Default.TrackChanges)
                         }
                     }
                     items(assignedExercises, key = { it.planExerciseId }) { exercise ->
@@ -201,13 +191,13 @@ private fun AssignedExerciseCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = StreamShapes.Large,
         colors = CardDefaults.cardColors(containerColor = White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -227,19 +217,11 @@ private fun AssignedExerciseCard(
                         color = TextSecondary
                     )
                 }
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (isDone) SuccessGreenLight else Blue50
-                    )
-                ) {
-                    Text(
-                        text = if (isDone) "Done" else "Assigned",
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                        color = if (isDone) SuccessGreenText else PrimaryBlueText,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
+                StatusChip(
+                    text = if (isDone) "Done" else "Assigned",
+                    colors = if (isDone) ChipColors.Success else ChipColors.Info,
+                    icon = if (isDone) Icons.Default.Check else null
+                )
             }
 
             buildExerciseCardRom(exercise)?.let { romSummary ->
@@ -284,15 +266,12 @@ private fun AssignedExerciseCard(
                 }
             }
 
-            Button(
+            StreamButton(
+                text = "Open Details",
                 onClick = { onOpenExercise(exercise) },
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlueSolid),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Icon(Icons.Default.PlayArrow, contentDescription = null)
-                Text("Open Details")
-            }
+                icon = Icons.Default.PlayArrow
+            )
         }
     }
 }

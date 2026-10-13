@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
@@ -23,13 +22,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.data.model.Alert
 import com.tech.stream.data.model.PatientProfile
 import com.tech.stream.ui.theme.*
 import com.tech.stream.viewmodel.TherapistViewModel
+import com.tech.stream.ui.theme.StreamShapes
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -362,7 +361,7 @@ fun TherapistProfileTab(
         )
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            shape = StreamShapes.Large,
             colors = CardDefaults.cardColors(containerColor = White),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
@@ -393,14 +392,14 @@ fun TherapistProfileTab(
         Button(
             onClick = onSignOut,
             modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = RoundedCornerShape(14.dp),
+            shape = StreamShapes.Medium,
             colors = ButtonDefaults.buttonColors(containerColor = ErrorRed)
         ) {
             Icon(
                 Icons.AutoMirrored.Filled.Logout,
                 contentDescription = null,
                 tint = White,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(20.dp)
             )
             Spacer(Modifier.width(8.dp))
             Text("Sign Out", color = White, fontWeight = FontWeight.Bold)
@@ -430,7 +429,7 @@ fun PatientRowCard(
         modifier = modifier
             .fillMaxWidth()
             .clickable { onClick() },
-        shape = RoundedCornerShape(16.dp),
+        shape = StreamShapes.Medium,
         colors = CardDefaults.cardColors(containerColor = White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
@@ -468,7 +467,7 @@ fun PatientRowCard(
             }
             Column(horizontalAlignment = Alignment.End) {
                 Card(
-                    shape = RoundedCornerShape(6.dp),
+                    shape = StreamShapes.XSmall,
                     colors = CardDefaults.cardColors(containerColor = statusBg)
                 ) {
                     Text(
@@ -477,7 +476,7 @@ fun PatientRowCard(
                         style = MaterialTheme.typography.labelSmall,
                         color = statusColor,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
                 Text(
@@ -515,7 +514,7 @@ fun AlertCard(
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = StreamShapes.Medium,
         colors = CardDefaults.cardColors(containerColor = White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
@@ -536,11 +535,11 @@ fun AlertCard(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Card(
-                        shape = RoundedCornerShape(4.dp),
+                        shape = StreamShapes.XSmall,
                         colors = CardDefaults.cardColors(containerColor = priorityBg)
                     ) {
                         Text(
@@ -548,7 +547,7 @@ fun AlertCard(
                             style = MaterialTheme.typography.labelSmall,
                             color = priorityColor,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
                 }
@@ -582,21 +581,21 @@ fun TherapistStatCard(
 ) {
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = StreamShapes.Medium,
         colors = CardDefaults.cardColors(containerColor = White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Box(
                 modifier = Modifier.size(36.dp).clip(CircleShape).background(bgColor),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(icon, contentDescription = null, tint = iconColor,
-                    modifier = Modifier.size(18.dp))
+                    modifier = Modifier.size(20.dp))
             }
             Text(text = value, style = MaterialTheme.typography.titleMedium,
                 color = Slate900, fontWeight = FontWeight.Bold)
@@ -627,7 +626,7 @@ fun ProfileInfoRow(label: String, value: String, icon: ImageVector) {
 fun EmptyStateCard(message: String, icon: ImageVector) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = StreamShapes.Medium,
         colors = CardDefaults.cardColors(containerColor = White)
     ) {
         Column(

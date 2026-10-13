@@ -10,7 +10,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -18,12 +17,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.data.model.Message
@@ -32,6 +28,9 @@ import com.tech.stream.viewmodel.DEFAULT_THERAPIST_LABEL
 import com.tech.stream.viewmodel.MESSAGES_LOAD_ERROR
 import com.tech.stream.viewmodel.MessagesViewModel
 import com.tech.stream.viewmodel.canSendMessage
+import com.tech.stream.ui.theme.StreamShapes
+import com.tech.stream.ui.components.HeaderSurface
+import com.tech.stream.ui.components.HeaderBackButton
 
 @Composable
 fun MessagesScreen(
@@ -199,7 +198,7 @@ fun MessagesScreen(
                     placeholder = { Text("Type a message...", color = TextSecondary) },
                     modifier = Modifier.weight(1f),
                     enabled = otherUserId.isNotBlank(),
-                    shape = RoundedCornerShape(24.dp),
+                    shape = StreamShapes.Large,
                     maxLines = 3,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(
@@ -238,32 +237,12 @@ internal fun MessagesHeader(
     title: String,
     onNavigateBack: () -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(PrimaryBlue, PrimaryBlueDark)
-                )
-            )
-            .padding(24.dp)
-    ) {
+    HeaderSurface {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            IconButton(
-                onClick = onNavigateBack,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(White.copy(alpha = 0.2f))
-            ) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
-                    tint = White
-                )
-            }
+            HeaderBackButton(onClick = onNavigateBack)
 
             Box(
                 modifier = Modifier
@@ -276,7 +255,7 @@ internal fun MessagesHeader(
                     Icons.Default.Person,
                     contentDescription = null,
                     tint = White,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(24.dp)
                 )
             }
 
@@ -346,7 +325,7 @@ fun MessageBubble(                                   // ✅ fixed — uses Messa
                         text = message.content,      // ✅ was message.text
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (isFromCurrentUser) White else Slate900,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                     )
                 }
                 Spacer(Modifier.height(2.dp))

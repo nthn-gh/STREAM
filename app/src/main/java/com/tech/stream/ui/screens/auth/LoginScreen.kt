@@ -3,7 +3,6 @@ package com.tech.stream.ui.screens.auth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -25,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.ui.theme.*
 import com.tech.stream.viewmodel.AuthViewModel
+import com.tech.stream.ui.theme.StreamShapes
 
 @Composable
 fun LoginScreen(
@@ -77,7 +77,7 @@ fun LoginScreen(
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
+                shape = StreamShapes.Large,
                 colors = CardDefaults.cardColors(containerColor = White),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
@@ -110,7 +110,7 @@ fun LoginScreen(
                             keyboardType = KeyboardType.Email
                         ),
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = StreamShapes.Small,
                         singleLine = true
                     )
 
@@ -139,7 +139,7 @@ fun LoginScreen(
                             keyboardType = KeyboardType.Password
                         ),
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = StreamShapes.Small,
                         singleLine = true
                     )
 
@@ -148,7 +148,7 @@ fun LoginScreen(
                             colors = CardDefaults.cardColors(
                                 containerColor = ErrorRedLight
                             ),
-                            shape = RoundedCornerShape(8.dp)
+                            shape = StreamShapes.Chip
                         ) {
                             Text(
                                 text = error,
@@ -170,7 +170,7 @@ fun LoginScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = StreamShapes.Small,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = PrimaryBlueSolid
                         )

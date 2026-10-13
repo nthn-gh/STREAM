@@ -40,6 +40,8 @@ object ColorPairs {
         ContrastPair("TextSecondary on Slate100", TextSecondary, Slate100, text),
         ContrastPair("TextSecondary on Slate200 (disabled caregiver button)", TextSecondary, Slate200, text),
         ContrastPair("Slate700 body text on Slate50 (dead-end screens)", Slate700, Slate50, text),
+        ContrastPair("DisabledContent on DisabledContainer (disabled StreamButton)", DisabledContent, DisabledContainer, text),
+        ContrastPair("DisabledContent on White (disabled outlined and text buttons)", DisabledContent, White, text),
 
         // ── Blue ──
         ContrastPair("White on PrimaryBlueSolid (buttons, message bubbles)", White, PrimaryBlueSolid, text),
@@ -53,6 +55,7 @@ object ColorPairs {
         ContrastPair("White on ErrorRedSolid", White, ErrorRedSolid, text),
         ContrastPair("White on WarningOrangeSolid", White, WarningOrangeSolid, text),
         ContrastPair("White on PurpleText (caregiver header)", White, PurpleText, text),
+        ContrastPair("White on the chip scrim over PrimaryBlueSolid (header streak chip)", White, OnHeaderScrim, text, behind = PrimaryBlueSolid),
 
         // ── Bars and graphics on White ──
         ContrastPair("SuccessGreenSolid bar on White", SuccessGreenSolid, White, graphic),

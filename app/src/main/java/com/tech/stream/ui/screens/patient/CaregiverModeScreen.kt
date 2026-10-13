@@ -4,22 +4,21 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tech.stream.ui.theme.*
+import com.tech.stream.ui.theme.StreamShapes
+import com.tech.stream.ui.components.HeaderSurface
+import com.tech.stream.ui.components.HeaderBackButton
 
 data class SafetyCheckItem(
     val id: String,
@@ -53,26 +52,9 @@ fun CaregiverModeScreen(
             .verticalScroll(rememberScrollState())
     ) {
         // ── Header ─────────────────────────────────────────────
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(Purple500, PurpleText)
-                    )
-                )
-                .padding(24.dp)
-        ) {
+        HeaderSurface(containerColor = PurpleText) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                IconButton(
-                    onClick = onNavigateBack,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(White.copy(alpha = 0.2f))
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back", tint = White)
-                }
+                HeaderBackButton(onClick = onNavigateBack)
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -98,7 +80,7 @@ fun CaregiverModeScreen(
                         Text(
                             text = "Supervised exercise session",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = White.copy(alpha = 0.8f)
+                            color = White
                         )
                     }
                 }
@@ -112,7 +94,7 @@ fun CaregiverModeScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
-            shape = RoundedCornerShape(20.dp),
+            shape = StreamShapes.Large,
             colors = CardDefaults.cardColors(containerColor = Purple100),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
@@ -157,7 +139,7 @@ fun CaregiverModeScreen(
             )
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
+                shape = StreamShapes.Large,
                 colors = CardDefaults.cardColors(containerColor = White),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
@@ -189,7 +171,7 @@ fun CaregiverModeScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
-            shape = RoundedCornerShape(20.dp),
+            shape = StreamShapes.Large,
             colors = CardDefaults.cardColors(containerColor = White),
             elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
         ) {
@@ -216,7 +198,7 @@ fun CaregiverModeScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(8.dp)
-                        .clip(RoundedCornerShape(4.dp)),
+                        .clip(StreamShapes.XSmall),
                     color = if (allChecked) SuccessGreenSolid else Purple500,
                     trackColor = Slate100
                 )
@@ -233,7 +215,7 @@ fun CaregiverModeScreen(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .height(56.dp),
-            shape = RoundedCornerShape(16.dp),
+            shape = StreamShapes.Medium,
             colors = ButtonDefaults.buttonColors(
                 containerColor = if (allChecked) SuccessGreenSolid else Slate200,
                 disabledContainerColor = Slate200
@@ -243,7 +225,7 @@ fun CaregiverModeScreen(
                 if (allChecked) Icons.Default.PlayArrow else Icons.Default.Lock,
                 contentDescription = null,
                 tint = if (allChecked) White else TextSecondary,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(24.dp)
             )
             Spacer(Modifier.width(8.dp))
             Text(

@@ -3,7 +3,6 @@ package com.tech.stream.ui.screens.auth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -24,6 +23,7 @@ import com.tech.stream.ui.theme.*
 import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.automirrored.filled.Send
+import com.tech.stream.ui.theme.StreamShapes
 
 @Composable
 fun ForgotPasswordScreen(
@@ -92,7 +92,7 @@ fun ForgotPasswordScreen(
                 // ── Email Input ────────────────────────────────
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
+                    shape = StreamShapes.Large,
                     colors = CardDefaults.cardColors(containerColor = White),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                 ) {
@@ -126,7 +126,7 @@ fun ForgotPasswordScreen(
                                 { Text(it, color = ErrorRedText) }
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = StreamShapes.Small,
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = PrimaryBlueSolid,
                                 unfocusedBorderColor = Slate500
@@ -162,7 +162,7 @@ fun ForgotPasswordScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = StreamShapes.Medium,
                     colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlueSolid)
                 ) {
                     if (isLoading) {
@@ -173,7 +173,7 @@ fun ForgotPasswordScreen(
                         )
                     } else {
                         Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null,
-                            tint = White, modifier = Modifier.size(18.dp))
+                            tint = White, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         Text("Send Reset Link", color = White,
                             fontWeight = FontWeight.SemiBold,
@@ -185,7 +185,7 @@ fun ForgotPasswordScreen(
                 // ── Success State ──────────────────────────────
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
+                    shape = StreamShapes.Large,
                     colors = CardDefaults.cardColors(containerColor = White),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                 ) {
@@ -234,7 +234,7 @@ fun ForgotPasswordScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = StreamShapes.Medium,
                     colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlueSolid)
                 ) {
                     Text("Back to Login", color = White,

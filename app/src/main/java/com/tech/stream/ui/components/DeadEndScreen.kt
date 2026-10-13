@@ -7,16 +7,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,7 +27,6 @@ import com.tech.stream.ui.theme.PrimaryBlueSolid
 import com.tech.stream.ui.theme.Slate50
 import com.tech.stream.ui.theme.Slate700
 import com.tech.stream.ui.theme.Slate900
-import com.tech.stream.ui.theme.White
 
 /**
  * A full-screen state with no content to show (nothing loaded, nothing to do, permission missing).
@@ -86,45 +80,27 @@ fun DeadEndScreen(
             extra()
 
             if (primaryLabel != null && onPrimary != null) {
-                FilledAction(label = primaryLabel, onClick = onPrimary)
-                OutlinedAction(label = stringResource(R.string.action_go_back), onClick = onBack)
+                StreamButton(text = primaryLabel, onClick = onPrimary, modifier = Modifier.fillMaxWidth())
+                StreamButton(
+                    text = stringResource(R.string.action_go_back),
+                    onClick = onBack,
+                    modifier = Modifier.fillMaxWidth(),
+                    variant = ButtonVariant.Secondary
+                )
             } else if (!loading) {
-                FilledAction(label = stringResource(R.string.action_go_back), onClick = onBack)
+                StreamButton(
+                    text = stringResource(R.string.action_go_back),
+                    onClick = onBack,
+                    modifier = Modifier.fillMaxWidth()
+                )
             } else {
-                OutlinedAction(label = stringResource(R.string.action_go_back), onClick = onBack)
+                StreamButton(
+                    text = stringResource(R.string.action_go_back),
+                    onClick = onBack,
+                    modifier = Modifier.fillMaxWidth(),
+                    variant = ButtonVariant.Secondary
+                )
             }
         }
-    }
-}
-
-@Composable
-private fun FilledAction(label: String, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp),
-        shape = RoundedCornerShape(16.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlueSolid, contentColor = White)
-    ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-    }
-}
-
-@Composable
-private fun OutlinedAction(label: String, onClick: () -> Unit) {
-    OutlinedButton(
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp),
-        shape = RoundedCornerShape(16.dp)
-    ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = Slate900
-        )
     }
 }

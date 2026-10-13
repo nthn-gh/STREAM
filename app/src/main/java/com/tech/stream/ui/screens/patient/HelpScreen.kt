@@ -9,10 +9,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,14 +18,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.tech.stream.ui.theme.*
 import androidx.compose.material.icons.automirrored.filled.Message
+import com.tech.stream.ui.theme.StreamShapes
+import com.tech.stream.ui.components.ScreenHeader
 
 data class FaqItem(
     val question: String,
@@ -81,44 +79,11 @@ fun HelpScreen(
             .verticalScroll(rememberScrollState())
     ) {
         // ── Header ─────────────────────────────────────────────
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(PrimaryBlue, PrimaryBlueDark)
-                    )
-                )
-                .padding(24.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                IconButton(
-                    onClick = onNavigateBack,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(White.copy(alpha = 0.2f))
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back", tint = White)
-                }
-                Column {
-                    Text(
-                        text = "Help & Support",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = White,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Frequently asked questions",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = White.copy(alpha = 0.8f)
-                    )
-                }
-            }
-        }
+        ScreenHeader(
+            title = "Help & Support",
+            subtitle = "Frequently asked questions",
+            onBack = onNavigateBack
+        )
 
         Spacer(Modifier.height(16.dp))
 
@@ -179,7 +144,7 @@ fun HelpScreen(
             )
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
+                shape = StreamShapes.Large,
                 colors = CardDefaults.cardColors(containerColor = White),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
@@ -261,7 +226,7 @@ fun QuickHelpCard(
     val contentAlpha = if (enabled) 1f else 0.45f
     Card(
         modifier = modifier.clickable(enabled = enabled, onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+        shape = StreamShapes.Medium,
         colors = CardDefaults.cardColors(containerColor = White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {

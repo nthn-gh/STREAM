@@ -5,10 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.*
@@ -17,18 +15,23 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.ui.theme.*
 import com.tech.stream.viewmodel.AuthViewModel
 import com.tech.stream.viewmodel.PatientViewModel
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import com.tech.stream.ui.theme.StreamShapes
+import com.tech.stream.ui.components.HeaderSurface
+import com.tech.stream.ui.components.HeaderBackButton
+import com.tech.stream.ui.components.StatCardRow
+import com.tech.stream.ui.components.StatItem
+import com.tech.stream.ui.components.StreamButton
+import com.tech.stream.ui.components.ButtonVariant
 
 @Composable
 fun ProfileScreen(
@@ -70,23 +73,24 @@ fun ProfileScreen(
                 )
             },
             confirmButton = {
-                Button(
+                StreamButton(
+                    text = "Sign Out",
                     onClick = {
                         showSignOutDialog = false
                         onSignOut()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = ErrorRedSolid)
-                ) {
-                    Text("Sign Out", color = White)
-                }
+                    variant = ButtonVariant.Destructive
+                )
             },
             dismissButton = {
-                OutlinedButton(onClick = { showSignOutDialog = false }) {
-                    Text("Cancel", color = Slate600)
-                }
+                StreamButton(
+                    text = "Cancel",
+                    onClick = { showSignOutDialog = false },
+                    variant = ButtonVariant.Secondary
+                )
             },
             containerColor = White,
-            shape = RoundedCornerShape(20.dp)
+            shape = StreamShapes.Large
         )
     }
 
@@ -98,16 +102,7 @@ fun ProfileScreen(
     ) {
 
         // ── Header ────────────────────────────────────────────
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(PrimaryBlue, PrimaryBlueDark)
-                    )
-                )
-                .padding(24.dp)
-        ) {
+        HeaderSurface {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -118,18 +113,7 @@ fun ProfileScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(
-                        onClick = onNavigateBack,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(White.copy(alpha = 0.2f))
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = White
-                        )
-                    }
+                    HeaderBackButton(onClick = onNavigateBack)
                     Text(
                         text = "Profile",
                         style = MaterialTheme.typography.titleMedium,
@@ -169,15 +153,15 @@ fun ProfileScreen(
                     Text(
                         text = authState.userEmail ?: "patient@stream.app",
                         style = MaterialTheme.typography.bodySmall,
-                        color = White.copy(alpha = 0.8f)
+                        color = White
                     )
                 }
 
                 // Role badge
                 Card(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = StreamShapes.Large,
                     colors = CardDefaults.cardColors(
-                        containerColor = White.copy(alpha = 0.2f)
+                        containerColor = OnHeaderScrim
                     )
                 ) {
                     Text(
@@ -185,7 +169,7 @@ fun ProfileScreen(
                         style = MaterialTheme.typography.labelMedium,
                         color = White,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     )
                 }
             }
@@ -194,37 +178,14 @@ fun ProfileScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         // ── Stats Summary ─────────────────────────────────────
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            ProfileStatCard(
-                modifier = Modifier.weight(1f),
-                value = "${profile?.totalSessions ?: 0}",
-                label = "Sessions",
-                icon = Icons.Default.FitnessCenter,
-                iconColor = PrimaryBlue,
-                bgColor = Blue50
-            )
-            ProfileStatCard(
-                modifier = Modifier.weight(1f),
-                value = "${profile?.adherenceRate ?: 0}%",
-                label = "Adherence",
-                icon = Icons.Default.TaskAlt,
-                iconColor = SuccessGreen,
-                bgColor = SuccessGreenLight
-            )
-            ProfileStatCard(
-                modifier = Modifier.weight(1f),
-                value = "${profile?.avgAccuracy?.toInt() ?: 0}%",
-                label = "Avg Accuracy",
-                icon = Icons.AutoMirrored.Filled.TrendingUp,
-                iconColor = WarningOrange,
-                bgColor = WarningOrangeLight
-            )
-        }
+        StatCardRow(
+            items = listOf(
+                StatItem("${profile?.totalSessions ?: 0}", "Sessions", Icons.Default.FitnessCenter, PrimaryBlueText, Blue50),
+                StatItem("${profile?.adherenceRate ?: 0}%", "Adherence", Icons.Default.TaskAlt, SuccessGreenText, SuccessGreenLight),
+                StatItem("${profile?.avgAccuracy?.toInt() ?: 0}%", "Avg Accuracy", Icons.AutoMirrored.Filled.TrendingUp, WarningOrangeText, WarningOrangeLight)
+            ),
+            modifier = Modifier.padding(horizontal = Spacing.lg)
+        )
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -300,7 +261,7 @@ fun ProfileScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
-            shape = RoundedCornerShape(20.dp),
+            shape = StreamShapes.Large,
             colors = CardDefaults.cardColors(containerColor = White),
             elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
         ) {
@@ -310,7 +271,7 @@ fun ProfileScreen(
                     .fillMaxWidth()
                     .padding(16.dp)
                     .height(52.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = StreamShapes.Small,
                 colors = ButtonDefaults.buttonColors(containerColor = ErrorRedLight)
             ) {
                 Icon(
@@ -352,7 +313,7 @@ fun ProfileSection(
         )
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            shape = StreamShapes.Large,
             colors = CardDefaults.cardColors(containerColor = White),
             elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
         ) {
@@ -389,7 +350,7 @@ fun ProfileInfoRow(
                 icon,
                 contentDescription = null,
                 tint = iconColor,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(20.dp)
             )
         }
         Text(
@@ -434,7 +395,7 @@ fun ProfileNavRow(
                 icon,
                 contentDescription = null,
                 tint = iconColor,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(20.dp)
             )
         }
         Text(
@@ -452,53 +413,3 @@ fun ProfileNavRow(
     }
 }
 
-// ── Profile Stat Card ─────────────────────────────────────────────────
-@Composable
-fun ProfileStatCard(
-    modifier: Modifier = Modifier,
-    value: String,
-    label: String,
-    icon: ImageVector,
-    iconColor: Color,
-    bgColor: Color
-) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(
-            // 4dp at the sides: three of these share a 360dp row and their 16sp labels ("Adherence") need the room
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(bgColor),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = iconColor,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleMedium,
-                color = Slate900,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = TextSecondary
-            )
-        }
-    }
-}

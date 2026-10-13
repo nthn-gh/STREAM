@@ -35,8 +35,8 @@ import com.tech.stream.ui.screens.patient.FaqItem
 import com.tech.stream.ui.screens.patient.FaqRow
 import com.tech.stream.ui.screens.patient.HeaderSection
 import com.tech.stream.ui.screens.patient.HelpEntryCards
-import com.tech.stream.ui.screens.patient.InlineMessageCard
-import com.tech.stream.ui.screens.patient.LegendItem
+import com.tech.stream.ui.components.InlineMessage
+import com.tech.stream.ui.components.ScoreLegend
 import com.tech.stream.ui.screens.patient.MessageBubble
 import com.tech.stream.ui.screens.patient.NotificationCard
 import com.tech.stream.ui.screens.patient.QuickHelpCard
@@ -48,9 +48,6 @@ import com.tech.stream.ui.screens.patient.StatsRow
 import com.tech.stream.ui.screens.session.CameraPermissionContent
 import com.tech.stream.ui.theme.Blue50
 import com.tech.stream.ui.theme.ColorPairs
-import com.tech.stream.ui.theme.ErrorRed
-import com.tech.stream.ui.theme.ErrorRedLight
-import com.tech.stream.ui.theme.ErrorRedText
 import com.tech.stream.ui.theme.PrimaryBlue
 import com.tech.stream.ui.theme.Slate50
 import com.tech.stream.ui.theme.Slate900
@@ -60,7 +57,6 @@ import com.tech.stream.ui.theme.TextSecondary
 import com.tech.stream.ui.theme.StreamTheme
 import com.tech.stream.ui.theme.White
 import com.tech.stream.ui.theme.WarningOrange
-import com.tech.stream.ui.theme.WarningOrangeLight
 
 /**
  * Fixture gallery of the existing, stateless patient-app composables. It is the UI
@@ -71,8 +67,22 @@ import com.tech.stream.ui.theme.WarningOrangeLight
  */
 object BaselineSamples {
 
-    /** [atNormalFontOnly]: samples where font scale adds nothing (a colour reference) are rendered once. */
-    class Sample(val name: String, val atNormalFontOnly: Boolean = false, val content: @Composable () -> Unit)
+    /**
+     * [atNormalFontOnly]: samples where font scale adds nothing (a colour reference) are rendered once.
+     * [onlyAtScales]: render at exactly these font scales (used by design options that matter at one size).
+     * [excludeFromSweep]: a sample that shows a problem on purpose (a design option being compared), so the
+     * wrapping sweep must not count it.
+     */
+    class Sample(
+        val name: String,
+        val atNormalFontOnly: Boolean = false,
+        val onlyAtScales: List<Float>? = null,
+        val excludeFromSweep: Boolean = false,
+        val content: @Composable () -> Unit
+    ) {
+        val scales: List<Float>
+            get() = onlyAtScales ?: if (atNormalFontOnly) listOf(1.0f) else listOf(1.0f, 1.3f, 2.0f)
+    }
 
     private val sessions = listOf(
         SessionHistoryItem(exerciseName = "Shoulder flexion", repsCompleted = 10, targetReps = 10, durationSeconds = 185),
@@ -81,7 +91,7 @@ object BaselineSamples {
         SessionHistoryItem(exerciseName = "Grip and release", repsCompleted = 2, targetReps = 10, durationSeconds = 45)
     )
 
-    val all: List<Sample> = listOf(
+    private val base: List<Sample> = listOf(
         Sample("emergency_notice") { EmergencyNoticeCard() },
         Sample("home_header") {
             HeaderSection(
@@ -95,11 +105,9 @@ object BaselineSamples {
         Sample("home_stats_row") { StatsRow(adherence = "80%", sessions = "12", streak = "3") },
         Sample("home_empty_plan") { EmptyPlanState() },
         Sample("home_error_message") {
-            InlineMessageCard(
+            InlineMessage(
                 message = "Can't reach the server. Check your connection.",
-                icon = Icons.Default.Warning,
-                containerColor = ErrorRedLight,
-                contentColor = ErrorRedText
+                icon = Icons.Default.Warning
             )
         },
         Sample("bottom_nav") { BottomNavBar(selectedTab = 0) },
@@ -110,15 +118,7 @@ object BaselineSamples {
             ) { sessions.forEach { SessionHistoryRow(it) } }
         },
         Sample("score_legend") {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                LegendItem(color = SuccessGreen, label = "Excellent")
-                LegendItem(color = PrimaryBlue, label = "Good")
-                LegendItem(color = WarningOrange, label = "Fair")
-                LegendItem(color = ErrorRed, label = "Try Again")
-            }
+            ScoreLegend(modifier = Modifier.padding(16.dp))
         },
         Sample("help_quick_cards") {
             Row(
@@ -256,11 +256,9 @@ object BaselineSamples {
                     onPrimary = {},
                     onBack = {},
                     extra = {
-                        InlineMessageCard(
+                        InlineMessage(
                             message = "Can't reach the server. Check your connection.",
-                            icon = Icons.Default.Warning,
-                            containerColor = ErrorRedLight,
-                            contentColor = ErrorRedText
+                            icon = Icons.Default.Warning
                         )
                     }
                 )
@@ -325,6 +323,9 @@ object BaselineSamples {
             }
         }
     )
+
+    /** Everything that is rendered: the baseline gallery, the shared components and any open design options. */
+    val all: List<Sample> = base + ComponentSamples.all + BottomNavOptions.all
 
     /** Wraps a sample the same way the app does (theme + app background). */
     @Composable

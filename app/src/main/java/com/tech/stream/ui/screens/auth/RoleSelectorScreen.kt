@@ -8,7 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -25,11 +24,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.data.model.UserRole
 import com.tech.stream.ui.theme.*
 import com.tech.stream.viewmodel.AuthViewModel
+import com.tech.stream.ui.theme.StreamShapes
 
 
 @Composable
@@ -73,7 +72,7 @@ fun RoleSelectorScreen(
                 }
 
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
@@ -187,7 +186,7 @@ fun RoleSelectorScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
-                shape = RoundedCornerShape(16.dp),
+                shape = StreamShapes.Medium,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = PrimaryBlueSolid,
                     disabledContainerColor = Slate200
@@ -211,7 +210,7 @@ fun RoleSelectorScreen(
                         Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = null,
                         tint = White,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -256,10 +255,10 @@ fun RolePickerCard(
             .border(
                 width = if (isSelected) 2.dp else 1.dp,
                 color = borderColor,
-                shape = RoundedCornerShape(20.dp)
+                shape = StreamShapes.Large
             )
             .clickable { onClick() },
-        shape = RoundedCornerShape(20.dp),
+        shape = StreamShapes.Large,
         colors = CardDefaults.cardColors(containerColor = cardBg),
         elevation = CardDefaults.cardElevation(
             defaultElevation = if (isSelected) 4.dp else 1.dp
@@ -344,7 +343,7 @@ fun ProfileField(
             Icon(icon, contentDescription = null, tint = Slate400)
         },
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = StreamShapes.Small,
         singleLine = true,
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = PrimaryBlueSolid,

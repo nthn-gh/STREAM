@@ -4,17 +4,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -25,6 +22,8 @@ import com.tech.stream.ui.theme.*
 import com.tech.stream.viewmodel.PatientViewModel
 import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import com.tech.stream.ui.theme.StreamShapes
+import com.tech.stream.ui.components.ScreenHeader
 
 @Composable
 fun SettingsScreen(
@@ -41,44 +40,11 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState())
     ) {
         // ── Header ─────────────────────────────────────────────
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(PrimaryBlue, PrimaryBlueDark)
-                    )
-                )
-                .padding(24.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                IconButton(
-                    onClick = onNavigateBack,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(White.copy(alpha = 0.2f))
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back", tint = White)
-                }
-                Column {
-                    Text(
-                        text = "Settings",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = White,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "App preferences",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = White.copy(alpha = 0.8f)
-                    )
-                }
-            }
-        }
+        ScreenHeader(
+            title = "Settings",
+            subtitle = "App preferences",
+            onBack = onNavigateBack
+        )
 
         Spacer(Modifier.height(16.dp))
 
@@ -217,7 +183,7 @@ fun SettingsSection(
         )
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            shape = StreamShapes.Large,
             colors = CardDefaults.cardColors(containerColor = White),
             elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
         ) {
@@ -253,7 +219,7 @@ fun SettingsToggleRow(
             contentAlignment = Alignment.Center
         ) {
             Icon(icon, contentDescription = null,
-                tint = iconColor, modifier = Modifier.size(18.dp))
+                tint = iconColor, modifier = Modifier.size(20.dp))
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(text = label,
@@ -299,7 +265,7 @@ fun SettingsInfoRow(
             contentAlignment = Alignment.Center
         ) {
             Icon(icon, contentDescription = null,
-                tint = iconColor, modifier = Modifier.size(18.dp))
+                tint = iconColor, modifier = Modifier.size(20.dp))
         }
         Text(text = label,
             style = MaterialTheme.typography.bodyMedium,

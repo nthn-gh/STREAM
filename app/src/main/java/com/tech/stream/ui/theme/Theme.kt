@@ -68,6 +68,7 @@ fun StreamTheme(
     MaterialTheme(
         colorScheme = StreamColorScheme,
         typography = StreamTypography,
+        shapes = StreamMaterialShapes,
         content = content
     )
 }

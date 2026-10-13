@@ -1,14 +1,9 @@
 package com.tech.stream.ui.screens.auth
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -27,12 +22,12 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.data.model.UserRole
 import com.tech.stream.ui.theme.*
 import com.tech.stream.viewmodel.AuthViewModel
+import com.tech.stream.ui.theme.StreamShapes
 
 @Composable
 fun RegisterScreen(
@@ -132,7 +127,7 @@ fun RegisterScreen(
                 }
 
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
@@ -146,7 +141,7 @@ fun RegisterScreen(
                             Icons.Default.Check,
                             contentDescription = null,
                             tint = White,
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                     Box(
@@ -189,7 +184,7 @@ fun RegisterScreen(
                         )
                     }
                     Card(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = StreamShapes.Large,
                         colors = CardDefaults.cardColors(
                             containerColor = White.copy(alpha = 0.2f)
                         )
@@ -200,7 +195,7 @@ fun RegisterScreen(
                             color = White,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(
-                                horizontal = 14.dp, vertical = 6.dp
+                                horizontal = 16.dp, vertical = 8.dp
                             )
                         )
                     }
@@ -221,7 +216,7 @@ fun RegisterScreen(
             )
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
+                shape = StreamShapes.Large,
                 colors = CardDefaults.cardColors(containerColor = White),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
@@ -238,7 +233,7 @@ fun RegisterScreen(
                                 contentDescription = null, tint = Slate400)
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = StreamShapes.Small,
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = PrimaryBlueSolid,
@@ -258,7 +253,7 @@ fun RegisterScreen(
                             keyboardType = KeyboardType.Email
                         ),
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = StreamShapes.Small,
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = PrimaryBlueSolid,
@@ -290,7 +285,7 @@ fun RegisterScreen(
                             keyboardType = KeyboardType.Password
                         ),
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = StreamShapes.Small,
                         singleLine = true,
                         isError = password.isNotEmpty() && password.length < 8,
                         supportingText = {
@@ -334,7 +329,7 @@ fun RegisterScreen(
                             keyboardType = KeyboardType.Password
                         ),
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = StreamShapes.Small,
                         singleLine = true,
                         isError = !passwordsMatch,
                         supportingText = {
@@ -375,7 +370,7 @@ fun RegisterScreen(
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
+                shape = StreamShapes.Large,
                 colors = CardDefaults.cardColors(containerColor = White),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
@@ -403,7 +398,7 @@ fun RegisterScreen(
                                 },
                                 contentDescription = null,
                                 tint = roleColor,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                         Column {
@@ -492,7 +487,7 @@ fun RegisterScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp),
                 colors = CardDefaults.cardColors(containerColor = ErrorRedLight),
-                shape = RoundedCornerShape(12.dp)
+                shape = StreamShapes.Small
             ) {
                 Text(
                     text = error,
@@ -527,7 +522,7 @@ fun RegisterScreen(
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)
                 .height(56.dp),
-            shape = RoundedCornerShape(16.dp),
+            shape = StreamShapes.Medium,
             colors = ButtonDefaults.buttonColors(
                 containerColor = SuccessGreenSolid,
                 disabledContainerColor = Slate200

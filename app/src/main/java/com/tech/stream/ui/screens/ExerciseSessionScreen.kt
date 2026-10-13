@@ -16,7 +16,6 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -32,7 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Pause
@@ -112,6 +110,7 @@ import com.tech.stream.viewmodel.CalibrationPhase
 import com.tech.stream.viewmodel.ExerciseSessionUiState
 import com.tech.stream.viewmodel.ExerciseSessionViewModel
 import java.util.concurrent.Executors
+import com.tech.stream.ui.theme.StreamShapes
 
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
@@ -689,7 +688,7 @@ private fun PauseButton(uiState: ExerciseSessionUiState, onClick: () -> Unit, mo
             disabledContainerColor = PanelDisabledContainer,
             disabledContentColor = PanelDisabledContent
         ),
-        shape = RoundedCornerShape(16.dp)
+        shape = StreamShapes.Medium
     ) {
         Icon(
             if (uiState.isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
@@ -711,7 +710,7 @@ private fun FinishButton(uiState: ExerciseSessionUiState, onClick: () -> Unit, m
             disabledContainerColor = PanelDisabledContainer,
             disabledContentColor = PanelDisabledContent
         ),
-        shape = RoundedCornerShape(16.dp)
+        shape = StreamShapes.Medium
     ) {
         Icon(Icons.Default.Stop, contentDescription = null)
         Text(text = if (uiState.isPersisting) "Saving..." else "Finish")

@@ -353,3 +353,51 @@ Pause and Finish fully visible, Call 911 fully visible, camera at least 40%, rep
 | Camera "blocked" steps | "(someti / mes" (2.0x, unchanged from before) |
 
 Unchanged elsewhere: the dead-end screens, the session panel, and every other sample have no mid-word breaks at any size.
+
+### B5: shared components, spacing and shape tokens (F-08, F-12, F-28, F-33, F-35; part of F-07)
+**Tokens.** `ui/theme/Spacing.kt`: `Spacing` (4 / 8 / 12 / 16 / 20 / 24 dp) and `StreamShapes` (4, 8, 12, 16, 20 and pill), wired into the Material theme (`shapes = ...`) so Card, Dialog and field defaults follow them. The **59 off-scale dp values are gone** (icon sizes 14/18/22/10 to 16/20/24/12; gaps 6/10/14 to 8/12/16; chip padding 3/5/6/10/14 to the grid; radii 14 and 24 to 16 and 20). About 90 corner radii written as `RoundedCornerShape(N.dp)` now use the tokens. `NoOffGridDpInSourceTest` fails the build on any dp literal that is not a multiple of 4 (1dp and 2dp hairlines excepted; Onboarding excluded as agreed).
+
+**Components** (`ui/components/`, colour roles and type scale only; `ComponentsContractTest` fails on any colour literal, `fontSize`, `.sp`, or raw brand colour in them):
+
+| Component | Replaces | Notes |
+|---|---|---|
+| `HeaderSurface`, `ScreenHeader`, `HeaderBackButton` | 10 hand-built gradient headers (Home, Help, Caregiver, Messages, Notifications, Profile, Progress, Settings, Detail, Summary) | One flat colour, opaque white text (white on `#0A79AD` 4.83:1; the old 80% white subtitles were about 2.1:1). Title is a heading for screen readers. Stacks back button / action / title at 1.15x text and above, and whenever there is an action. New token `OnHeaderScrim` for chips on the header (white on it 6.5:1; the old lightened chip gave 3.4:1). Not changed here: status-bar insets (B8), auth and therapist headers. |
+| `StatCardRow`, `StatItem` | 5 copies (Home, Progress, Profile, Detail, Summary) | Side by side while the longest word of every label and value fits (it measures, so it works for any language); otherwise full-width cards with the label over the value. Each card is one item for TalkBack ("Adherence: 80%"). |
+| `ScoreLegend`, `LegendItem` | the inline legend row | Wraps whole entries (dot and words) onto new lines. |
+| `StreamBottomBar` | `NavigationBar` | Same look. Items share the width by what their labels need; selectable `Role.Tab` cells at least 48dp. See "Bottom bar decision" below. |
+| `StreamButton` (Primary / Secondary / Tertiary / Destructive) | 7 Material buttons in patient screens, the dead-end screens | At least 56dp tall (was 40dp), label wraps on words and the button grows, disabled state is grey with a readable label (new tokens `DisabledContainer`, `DisabledContent`, in `ColorPairs`). |
+| `StatusChip`, `ChipColors`, `scoreChipColors` | 4 hand-built chips and 2 score-colour mappers (Home and Progress) | One mapping from score band to chip colours; every pair is a 4.5:1 pair in `ColorPairs`. "Done" now has a check icon. |
+| `InlineMessage` (Error / Warning / Info / Success) | `InlineMessageCard` and its 4 call sites | A polite live region, so TalkBack reads it when it appears. |
+
+**Wrapping sweep** (`MidWordBreakSweepTest`): **20 known breaks before B5, 7 after.**
+
+| Group | Before | After |
+|---|---|---|
+| Bottom navigation | 6 (2 at 1.3x, 4 at 2.0x) | **3** (all at 2.0x; the 1.3x ones are fixed, "Home" now fits at 2.0x) |
+| Home stat cards | 3 | **0** |
+| Home header | 3 | **0** |
+| Progress legend | 3 | **0** |
+| Score chips row ("relea / se") | 1 | **0** (bonus: the chip now sits under the name at large text) |
+| Notifications cards | 2 | 2 (B8) |
+| Message timestamp | 1 | 1 (B8) |
+| Camera "blocked" steps | 1 | 1 (unchanged) |
+| **Total** | **20** | **7** |
+
+Two new problems the new header samples found at once, both fixed in B5: "Notifications" was cut at 1.0x when "Mark all read" shared its row, and the Home name wrapped mid-word at 1.0x once the streak chip was widened. New samples added so they cannot come back: `screen_header_*`, `stat_cards_*`, `buttons_all_variants`, `status_chips`, `inline_message_kinds`.
+
+**Bottom bar decision (pending).** Up to about 1.4x text the bar now fits all four labels with no cut. Beyond that the four labels cannot fit in one row at any 16sp-or-larger size (at 2.0x they need about 468dp of 360), so something has to give. Renders at 2.0x (each 360dp wide):
+
+| Option | Bar height at 2.0x | Labels | Trade-off |
+|---|---|---|---|
+| 0. Today | 130dp, cut words | "Exerci / ses" | The problem. |
+| **A. Two rows of two** (recommended) | 177dp (22% of an 800dp screen; normal bar is 80dp) | Full size, whole words | Costs vertical space only for people who chose the largest text; no wording change; each tab is a big target. |
+| B. Cap the bar's text at 1.3x | 80dp | Whole words, but 1.3x-sized, not 2.0x | Smallest; the bar's labels stop following the system size, which is the thing large-text users asked for. |
+| C. Shorter words (Home, Plan, Stats, Me) | 88dp | Whole words at full size | Changes the app's vocabulary and needs Filipino labels; "Me" and "Stats" are less clear for the target users. |
+| (not drawn) Word-boundary wrapping | | | Does not help: all four labels are single words ("Exercises" is 154dp at 2.0x, a column is 90dp). It would help only labels of two words, such as "Mga Ehersisyo". |
+| (not drawn) Hide labels / icon-only | | | Ruled out (labels must stay). |
+
+The renders are `bottom_nav_option_*@2.0x.png` in `app/src/test/snapshots/roborazzi`. The mocks live only in the debug source set (`BottomNavOptions.kt`) and are deleted when the option is picked; `StreamBottomBar` today falls back to equal widths past the point where nothing fits, which is the unchanged-from-before behaviour.
+
+**Not migrated yet, on purpose** (each needs a design decision that belongs to its screen batch): Summary's three buttons (two filled primaries compete; B7), Profile's Sign Out button and Caregiver's Start button (their own colours and disabled logic; B9), Messages and Conversation "Retry" / "Open Help" buttons (B8), `SectionLabel` and `ToggleRow` (the toggles are hidden in B9). Auth, Onboarding and the therapist screens are untouched except for the dp/radius cleanup.
+
+**Also found, not changed:** the nav labels, "Today's Progress" and most Home/Progress strings are literals, not in `strings.xml`; translating the app's chrome is a separate task and Filipino labels will change the bar's widths. The score chip can say "Needs Work" while the legend says "Try Again" (copy fix, B8). The theme shapes now apply to Material defaults, so dialogs use 20dp corners instead of 28dp.

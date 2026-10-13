@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.LocalHospital
@@ -32,7 +31,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -46,6 +44,7 @@ import com.tech.stream.ui.theme.ErrorRedText
 import com.tech.stream.ui.theme.White
 import com.tech.stream.ui.theme.PrimaryBlueSolid
 import java.util.Locale
+import com.tech.stream.ui.theme.StreamShapes
 
 // TODO(PENDING CLINICIAN REVIEW): the wording behind every R.string.emergency_* resource (English
 // and Filipino) needs clinician and native-speaker sign-off before release. See values/strings.xml.
@@ -107,7 +106,7 @@ fun EmergencyNoticeCard(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = StreamShapes.Large,
         colors = CardDefaults.cardColors(containerColor = ErrorRedLight),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
@@ -229,7 +228,7 @@ private fun EmergencyCallButton(
     Button(
         onClick = { openDialer(context) },
         modifier = modifier.heightIn(min = minHeight),
-        shape = RoundedCornerShape(12.dp),
+        shape = StreamShapes.Small,
         colors = ButtonDefaults.buttonColors(
             containerColor = PrimaryBlueSolid,
             contentColor = White

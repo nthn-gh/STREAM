@@ -41,4 +41,5 @@
     <string name="camera_blocked_step_4">Bumalik sa STREAM.</string>
     <string name="camera_open_settings">Buksan ang settings</string>
     <string name="camera_settings_unavailable">Hindi mabuksan ang settings. Buksan ang Settings ng iyong telepono, pagkatapos ang Apps, pagkatapos ang STREAM.</string>
+    <string name="action_back">Bumalik</string>
 </resources>

@@ -97,6 +97,16 @@ val ErrorRedSolid = Color(0xFFB91C1C)      // white on it 6.47:1
 val InfoBackground = Blue100
 val InfoText = Color(0xFF1E40AF)           // 7.15:1 on InfoBackground
 
+// ── On a PrimaryBlueSolid header ──────────────────────────────────────
+// A chip on the coloured header darkens it (white on it 6.5:1). Lightening it with white, as the old
+// headers did, gave white text 3.4:1.
+val OnHeaderScrim = Black.copy(alpha = 0.2f)
+
+// ── Disabled controls on light surfaces (StreamButton) ────────────────
+// Flat grey under a readable label: it reads as disabled without hiding what the button says.
+val DisabledContainer = Slate200
+val DisabledContent = TextSecondary       // 6.2:1 on Slate200, 7.58:1 on White
+
 // ── Material container-on colour for the teal secondary role ──────────
 val TealOnContainer = Color(0xFF115E59)    // 6.73:1 on Teal100
 

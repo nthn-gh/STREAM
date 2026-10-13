@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Assignment
@@ -27,11 +26,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,11 +39,24 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.data.model.AssignedExercise
 import com.tech.stream.R
 import com.tech.stream.data.model.SessionHistoryItem
+import com.tech.stream.ui.components.BottomBarItem
+import com.tech.stream.ui.components.ButtonVariant
+import com.tech.stream.ui.components.ChipColors
+import com.tech.stream.ui.components.isLargeText
+import com.tech.stream.ui.components.HeaderSurface
+import com.tech.stream.ui.components.InlineMessage
 import com.tech.stream.ui.components.RefreshOnResume
+import com.tech.stream.ui.components.StatCardRow
+import com.tech.stream.ui.components.StatItem
+import com.tech.stream.ui.components.StatusChip
+import com.tech.stream.ui.components.StreamBottomBar
+import com.tech.stream.ui.components.StreamButton
+import com.tech.stream.ui.components.scoreChipColors
 import com.tech.stream.ui.theme.*
 import com.tech.stream.viewmodel.PatientViewModel
 import java.time.LocalDate
 import java.util.Locale
+import com.tech.stream.ui.theme.StreamShapes
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -147,12 +160,7 @@ fun PatientHomeScreen(
             }
 
             patientState.error?.let { error ->
-                InlineMessageCard(
-                    message = error,
-                    icon = Icons.Default.Warning,
-                    containerColor = ErrorRedLight,
-                    contentColor = ErrorRedText
-                )
+                InlineMessage(message = error, icon = Icons.Default.Warning)
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
@@ -195,115 +203,139 @@ fun HeaderSection(
     } else {
         0f
     }
+    // With larger text the greeting, the streak and the two buttons cannot share one row.
+    val stacked = isLargeText()
 
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(PrimaryBlue, Teal500)
-                )
-            )
-            .padding(24.dp)
-    ) {
-        Column {
+    HeaderSurface {
+        if (stacked) {
+            HomeGreeting(displayName, Modifier.fillMaxWidth())
+            Spacer(modifier = Modifier.height(Spacing.sm))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text(
-                        text = "Good morning,",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = White.copy(alpha = 0.8f)
-                    )
-                    Text(
-                        text = displayName,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = White,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Card(
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = White.copy(alpha = 0.2f)
-                        )
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.Whatshot,
-                                contentDescription = null,
-                                tint = White,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = "$streakDisplay day streak",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = White,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-                    IconButton(onClick = onNotifications) {
-                        Icon(
-                            Icons.Default.Notifications,
-                            contentDescription = "Notifications",
-                            tint = White.copy(alpha = 0.8f)
-                        )
-                    }
-                    IconButton(onClick = onSignOut) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.Logout,
-                            contentDescription = "Sign Out",
-                            tint = White.copy(alpha = 0.8f)
-                        )
-                    }
-                }
+                StreakPill(streakDisplay, Modifier.weight(1f, fill = false))
+                HeaderActions(onNotifications, onSignOut)
             }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                HomeGreeting(displayName, Modifier.weight(1f))
+                HeaderActions(onNotifications, onSignOut)
+            }
+            Spacer(modifier = Modifier.height(Spacing.sm))
+            StreakPill(streakDisplay)
+        }
 
-            Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(Spacing.lg))
 
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "Today's Progress",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = White.copy(alpha = 0.8f)
-                    )
-                    Text(
-                        text = if (totalExercises > 0) {
-                            "$completedExercises/$totalExercises exercises"
-                        } else {
-                            "No exercise assigned"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = White,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(4.dp)),
-                    color = White,
-                    trackColor = White.copy(alpha = 0.3f)
+        val progressLabel = "Today's Progress"
+        val progressValue = if (totalExercises > 0) {
+            "$completedExercises/$totalExercises exercises"
+        } else {
+            "No exercise assigned"
+        }
+        if (stacked) {
+            Text(text = progressLabel, style = MaterialTheme.typography.bodyMedium, color = White)
+            Text(
+                text = progressValue,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = White
+            )
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(text = progressLabel, style = MaterialTheme.typography.bodyMedium, color = White)
+                Text(
+                    text = progressValue,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = White
                 )
             }
+        }
+        Spacer(modifier = Modifier.height(Spacing.xs))
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(StreamShapes.XSmall),
+            color = White,
+            trackColor = OnHeaderScrim
+        )
+    }
+}
+
+@Composable
+private fun HomeGreeting(displayName: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Text(
+            text = "Good morning,",
+            style = MaterialTheme.typography.bodyMedium,
+            color = White
+        )
+        Text(
+            text = displayName,
+            style = MaterialTheme.typography.titleLarge,
+            color = White,
+            modifier = Modifier.semantics { heading() }
+        )
+    }
+}
+
+/** "3 day streak": white on a darkened chip (6.5:1), not on a lightened one (3.4:1). */
+@Composable
+private fun StreakPill(streakDisplay: String, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = StreamShapes.Large,
+        color = OnHeaderScrim
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+        ) {
+            Icon(
+                Icons.Default.Whatshot,
+                contentDescription = null,
+                tint = White,
+                modifier = Modifier.size(Spacing.lg)
+            )
+            Text(
+                text = "$streakDisplay day streak",
+                style = MaterialTheme.typography.labelMedium,
+                color = White,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+        }
+    }
+}
+
+@Composable
+private fun HeaderActions(onNotifications: () -> Unit, onSignOut: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onNotifications) {
+            Icon(
+                Icons.Default.Notifications,
+                contentDescription = "Notifications",
+                tint = White
+            )
+        }
+        IconButton(onClick = onSignOut) {
+            Icon(
+                Icons.AutoMirrored.Filled.Logout,
+                contentDescription = "Sign Out",
+                tint = White
+            )
         }
     }
 }
@@ -314,87 +346,14 @@ fun StatsRow(
     sessions: String = "0",
     streak: String = "0"
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        StatCard(
-            modifier = Modifier.weight(1f),
-            value = adherence,
-            label = "Adherence",
-            icon = Icons.AutoMirrored.Filled.TrendingUp,
-            iconColor = SuccessGreen,
-            bgColor = SuccessGreenLight
-        )
-        StatCard(
-            modifier = Modifier.weight(1f),
-            value = sessions,
-            label = "Sessions",
-            icon = Icons.Default.FitnessCenter,
-            iconColor = PrimaryBlue,
-            bgColor = Blue100
-        )
-        StatCard(
-            modifier = Modifier.weight(1f),
-            value = streak,
-            label = "Day Streak",
-            icon = Icons.Default.Whatshot,
-            iconColor = WarningOrange,
-            bgColor = WarningOrangeLight
-        )
-    }
-}
-
-@Composable
-fun StatCard(
-    modifier: Modifier = Modifier,
-    value: String,
-    label: String,
-    icon: ImageVector,
-    iconColor: Color,
-    bgColor: Color
-) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(
-            // 4dp at the sides: three of these share a 360dp row and their 16sp labels ("Adherence") need the room
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(bgColor),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = iconColor,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleMedium,
-                color = Slate900,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = TextSecondary
-            )
-        }
-    }
+    StatCardRow(
+        items = listOf(
+            StatItem(adherence, "Adherence", Icons.AutoMirrored.Filled.TrendingUp, SuccessGreenText, SuccessGreenLight),
+            StatItem(sessions, "Sessions", Icons.Default.FitnessCenter, PrimaryBlueText, Blue50),
+            StatItem(streak, "Day Streak", Icons.Default.Whatshot, WarningOrangeText, WarningOrangeLight)
+        ),
+        modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md)
+    )
 }
 
 @Composable
@@ -407,7 +366,7 @@ fun TodaysPlanCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(20.dp),
+        shape = StreamShapes.Large,
         colors = CardDefaults.cardColors(containerColor = White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
@@ -424,7 +383,7 @@ fun TodaysPlanCard(
                     fontWeight = FontWeight.Bold
                 )
                 Card(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = StreamShapes.Chip,
                     colors = CardDefaults.cardColors(containerColor = Blue50)
                 ) {
                     Text(
@@ -513,28 +472,13 @@ fun AssignedExerciseItem(
             }
         }
         if (isDone) {
-            Card(
-                shape = RoundedCornerShape(6.dp),
-                colors = CardDefaults.cardColors(containerColor = SuccessGreenLight)
-            ) {
-                Text(
-                    text = "Done",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = SuccessGreenText,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
+            StatusChip(text = "Done", colors = ChipColors.Success, icon = Icons.Default.Check)
         } else {
-            TextButton(
-                onClick = { startAssignedExercise(exercise, onStartExercise) }
-            ) {
-                Text(
-                    text = "Start",
-                    color = PrimaryBlueText,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
+            StreamButton(
+                text = "Start",
+                onClick = { startAssignedExercise(exercise, onStartExercise) },
+                variant = ButtonVariant.Tertiary
+            )
         }
     }
 }
@@ -548,7 +492,7 @@ fun QuickStartSection(
         modifier = Modifier
             .fillMaxWidth()
             .padding(16.dp),
-        shape = RoundedCornerShape(20.dp),
+        shape = StreamShapes.Large,
         colors = CardDefaults.cardColors(containerColor = White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
@@ -561,7 +505,7 @@ fun QuickStartSection(
                 Box(
                     modifier = Modifier
                         .size(52.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(StreamShapes.Medium)
                         .background(Slate100),
                     contentAlignment = Alignment.Center
                 ) {
@@ -595,7 +539,7 @@ fun QuickStartSection(
                 Box(
                     modifier = Modifier
                         .size(52.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(StreamShapes.Medium)
                         .background(Blue50),
                     contentAlignment = Alignment.Center
                 ) {
@@ -619,13 +563,10 @@ fun QuickStartSection(
                         color = TextSecondary
                     )
                 }
-                Button(
-                    onClick = { startAssignedExercise(nextExercise, onStartExercise) },
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlueSolid)
-                ) {
-                    Text("Start", color = White, fontWeight = FontWeight.SemiBold)
-                }
+                StreamButton(
+                    text = "Start",
+                    onClick = { startAssignedExercise(nextExercise, onStartExercise) }
+                )
             }
         }
     }
@@ -637,7 +578,7 @@ fun RecentActivityCard(recentSessions: List<SessionHistoryItem>) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(20.dp),
+        shape = StreamShapes.Large,
         colors = CardDefaults.cardColors(containerColor = White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
@@ -678,20 +619,10 @@ fun RecentActivityCard(recentSessions: List<SessionHistoryItem>) {
                                 color = TextSecondary
                             )
                         }
-                        Card(
-                            shape = RoundedCornerShape(8.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = scoreBackground(session.score)
-                            )
-                        ) {
-                            Text(
-                                text = "${session.completionPercent.toInt()}%",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = scoreColor(session.score),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+                        StatusChip(
+                            text = "${session.completionPercent.toInt()}%",
+                            colors = scoreChipColors(session.score)
+                        )
                     }
                     if (index < recentSessions.take(5).lastIndex) {
                         HorizontalDivider(color = Slate100)
@@ -754,19 +685,19 @@ private fun HomeEntryCard(
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .clickable(role = Role.Button, onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
+        shape = StreamShapes.Large,
         colors = CardDefaults.cardColors(containerColor = White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(StreamShapes.Small)
                     .background(iconBackground),
                 contentAlignment = Alignment.Center
             ) {
@@ -774,7 +705,7 @@ private fun HomeEntryCard(
                     icon,
                     contentDescription = null,
                     tint = iconColor,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(24.dp)
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
@@ -795,40 +726,6 @@ private fun HomeEntryCard(
                 contentDescription = null,
                 tint = Slate400,
                 modifier = Modifier.size(20.dp)
-            )
-        }
-    }
-}
-
-@Composable
-fun InlineMessageCard(
-    message: String,
-    icon: ImageVector,
-    containerColor: Color,
-    contentColor: Color
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        shape = RoundedCornerShape(12.dp)
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(16.dp)
-            )
-            Text(
-                text = message,
-                color = contentColor,
-                style = MaterialTheme.typography.bodySmall
             )
         }
     }
@@ -861,68 +758,23 @@ fun EmptyPlanState() {
     }
 }
 
+private val patientTabs = listOf(
+    BottomBarItem("Home", Icons.Default.Home),
+    BottomBarItem("Exercises", Icons.Default.FitnessCenter),
+    BottomBarItem("Progress", Icons.Default.BarChart),
+    BottomBarItem("Profile", Icons.Default.Person)
+)
+
 @Composable
 fun BottomNavBar(
     selectedTab: Int = 0,
     onTabSelected: (Int) -> Unit = {}
 ) {
-    NavigationBar(
-        containerColor = White,
-        tonalElevation = 8.dp
-    ) {
-        NavigationBarItem(
-            selected = selectedTab == 0,
-            onClick = { onTabSelected(0) },
-            icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
-            label = { Text("Home", style = MaterialTheme.typography.labelMedium) },
-            colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = PrimaryBlueText,
-                selectedTextColor = PrimaryBlueText,
-                indicatorColor = Blue50,
-                unselectedIconColor = TextSecondary,
-                unselectedTextColor = TextSecondary
-            )
-        )
-        NavigationBarItem(
-            selected = selectedTab == 1,
-            onClick = { onTabSelected(1) },
-            icon = { Icon(Icons.Default.FitnessCenter, contentDescription = "Exercises") },
-            label = { Text("Exercises", style = MaterialTheme.typography.labelMedium) },
-            colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = PrimaryBlueText,
-                selectedTextColor = PrimaryBlueText,
-                indicatorColor = Blue50,
-                unselectedIconColor = TextSecondary,
-                unselectedTextColor = TextSecondary
-            )
-        )
-        NavigationBarItem(
-            selected = selectedTab == 2,
-            onClick = { onTabSelected(2) },
-            icon = { Icon(Icons.Default.BarChart, contentDescription = "Progress") },
-            label = { Text("Progress", style = MaterialTheme.typography.labelMedium) },
-            colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = PrimaryBlueText,
-                selectedTextColor = PrimaryBlueText,
-                indicatorColor = Blue50,
-                unselectedIconColor = TextSecondary,
-                unselectedTextColor = TextSecondary
-            )
-        )
-        NavigationBarItem(
-            selected = selectedTab == 3,
-            onClick = { onTabSelected(3) },
-            icon = { Icon(Icons.Default.Person, contentDescription = "Profile") },
-            label = { Text("Profile", style = MaterialTheme.typography.labelMedium) },
-            colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = PrimaryBlueText,
-                selectedTextColor = PrimaryBlueText,
-                indicatorColor = Blue50,
-                unselectedIconColor = TextSecondary,
-                unselectedTextColor = TextSecondary
-            )
-        )
-    }
+    StreamBottomBar(
+        items = patientTabs,
+        selectedIndex = selectedTab,
+        onSelect = onTabSelected
+    )
 }
 
 private fun sessionDayLabel(createdAt: String?): String {
@@ -933,20 +785,6 @@ private fun sessionDayLabel(createdAt: String?): String {
         today.minusDays(1).toString() -> "Yesterday"
         else -> dateString.ifBlank { "Recent session" }
     }
-}
-
-private fun scoreColor(score: String): Color = when (score) {
-    "Excellent" -> SuccessGreenText
-    "Good" -> PrimaryBlueText
-    "Fair" -> WarningOrangeText
-    else -> ErrorRedText
-}
-
-private fun scoreBackground(score: String): Color = when (score) {
-    "Excellent" -> SuccessGreenLight
-    "Good" -> Blue50
-    "Fair" -> WarningOrangeLight
-    else -> ErrorRedLight
 }
 
 private fun buildExerciseLoadSummary(exercise: AssignedExercise): String {

@@ -38,4 +38,5 @@
     <string name="camera_blocked_step_4">Come back to STREAM.</string>
     <string name="camera_open_settings">Open settings</string>
     <string name="camera_settings_unavailable">Couldn\'t open settings. Open your phone\'s Settings, then Apps, then STREAM.</string>
+    <string name="action_back">Back</string>
 </resources>

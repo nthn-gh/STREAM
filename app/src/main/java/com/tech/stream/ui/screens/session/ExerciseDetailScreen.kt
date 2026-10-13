@@ -2,7 +2,6 @@ package com.tech.stream.ui.screens.session
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -11,26 +10,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.TipsAndUpdates
 import androidx.compose.material.icons.filled.TrackChanges
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,9 +29,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -51,12 +39,8 @@ import com.tech.stream.data.model.assignedSideLabel
 import com.tech.stream.R
 import com.tech.stream.ui.components.DeadEndScreen
 import com.tech.stream.ui.components.RefreshOnResume
-import com.tech.stream.ui.screens.patient.InlineMessageCard
 import com.tech.stream.ui.theme.Blue50
-import com.tech.stream.ui.theme.ErrorRedLight
-import com.tech.stream.ui.theme.ErrorRedText
 import com.tech.stream.ui.theme.PrimaryBlue
-import com.tech.stream.ui.theme.PrimaryBlueDark
 import com.tech.stream.ui.theme.Slate500
 import com.tech.stream.ui.theme.Slate50
 import com.tech.stream.ui.theme.Slate700
@@ -65,12 +49,18 @@ import com.tech.stream.ui.theme.SuccessGreenLight
 import com.tech.stream.ui.theme.WarningOrange
 import com.tech.stream.ui.theme.WarningOrangeLight
 import com.tech.stream.ui.theme.White
-import com.tech.stream.ui.theme.PrimaryBlueSolid
 import com.tech.stream.ui.theme.PrimaryBlueText
 import com.tech.stream.ui.theme.SuccessGreenText
 import com.tech.stream.ui.theme.TextSecondary
 import com.tech.stream.ui.theme.WarningOrangeText
 import com.tech.stream.viewmodel.PatientViewModel
+import com.tech.stream.ui.components.HeaderSurface
+import com.tech.stream.ui.components.HeaderBackButton
+import com.tech.stream.ui.components.StatCardRow
+import com.tech.stream.ui.components.StatItem
+import com.tech.stream.ui.components.StreamButton
+import com.tech.stream.ui.components.InlineMessage
+import com.tech.stream.ui.theme.Spacing
 
 @Composable
 fun ExerciseDetailScreen(
@@ -108,12 +98,7 @@ fun ExerciseDetailScreen(
                 onBack = onNavigateBack,
                 extra = {
                     patientState.error?.let { error ->
-                        InlineMessageCard(
-                            message = error,
-                            icon = Icons.Default.TrackChanges,
-                            containerColor = ErrorRedLight,
-                            contentColor = ErrorRedText
-                        )
+                        InlineMessage(message = error, icon = Icons.Default.TrackChanges)
                     }
                 }
             )
@@ -141,25 +126,9 @@ private fun ExerciseDetailContent(
             .background(Slate50)
             .verticalScroll(rememberScrollState())
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(PrimaryBlue, PrimaryBlueDark)
-                    )
-                )
-                .padding(24.dp)
-        ) {
+        HeaderSurface {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                IconButton(
-                    onClick = onNavigateBack,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(White.copy(alpha = 0.2f))
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = White)
-                }
+                HeaderBackButton(onClick = onNavigateBack)
 
                 Text(
                     text = exercise.exerciseName,
@@ -170,44 +139,21 @@ private fun ExerciseDetailContent(
                 Text(
                     text = exercise.description ?: "Follow the guided motion and keep your body visible in frame.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = White.copy(alpha = 0.85f)
+                    color = White
                 )
             }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            ExerciseStatChip(
-                modifier = Modifier.weight(1f),
-                title = "Sets",
-                value = "${exercise.sets}",
-                icon = Icons.Default.FitnessCenter,
-                bg = Blue50,
-                color = PrimaryBlueText
-            )
-            ExerciseStatChip(
-                modifier = Modifier.weight(1f),
-                title = "Reps",
-                value = "${exercise.reps}",
-                icon = Icons.Default.TrackChanges,
-                bg = SuccessGreenLight,
-                color = SuccessGreenText
-            )
-            ExerciseStatChip(
-                modifier = Modifier.weight(1f),
-                title = "Time",
-                value = formatExerciseDuration(exercise.durationSeconds),
-                icon = Icons.Default.Timer,
-                bg = WarningOrangeLight,
-                color = WarningOrangeText
-            )
-        }
+        StatCardRow(
+            items = listOf(
+                StatItem("${exercise.sets}", "Sets", Icons.Default.FitnessCenter, PrimaryBlueText, Blue50),
+                StatItem("${exercise.reps}", "Reps", Icons.Default.TrackChanges, SuccessGreenText, SuccessGreenLight),
+                StatItem(formatExerciseDuration(exercise.durationSeconds), "Time", Icons.Default.Timer, WarningOrangeText, WarningOrangeLight)
+            ),
+            modifier = Modifier.padding(horizontal = Spacing.lg)
+        )
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -282,51 +228,16 @@ private fun ExerciseDetailContent(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Button(
+        StreamButton(
+            text = "Start Session",
             onClick = { onStartSession(exercise) },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlueSolid)
-        ) {
-            Icon(Icons.Default.PlayArrow, contentDescription = null, tint = White)
-            Text("Start Session", color = White)
-        }
+                .padding(horizontal = Spacing.lg),
+            icon = Icons.Default.PlayArrow
+        )
 
         Spacer(modifier = Modifier.height(24.dp))
-    }
-}
-
-@Composable
-private fun ExerciseStatChip(
-    modifier: Modifier = Modifier,
-    title: String,
-    value: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    bg: Color,
-    color: Color
-) {
-    Card(
-        modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = White)
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(bg),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = color)
-            }
-            Text(value, fontWeight = FontWeight.Bold, color = Slate900)
-            Text(title, color = TextSecondary, style = MaterialTheme.typography.labelMedium)
-        }
     }
 }
 

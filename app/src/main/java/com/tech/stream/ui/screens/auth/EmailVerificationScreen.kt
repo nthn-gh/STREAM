@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Email
@@ -40,6 +39,7 @@ import com.tech.stream.ui.theme.White
 import com.tech.stream.ui.theme.PrimaryBlueSolid
 import com.tech.stream.ui.theme.TextSecondary
 import com.tech.stream.viewmodel.AuthViewModel
+import com.tech.stream.ui.theme.StreamShapes
 
 @Composable
 fun EmailVerificationScreen(
@@ -65,7 +65,7 @@ fun EmailVerificationScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(24.dp),
-            shape = RoundedCornerShape(24.dp),
+            shape = StreamShapes.Large,
             colors = CardDefaults.cardColors(containerColor = White)
         ) {
             Column(
@@ -99,7 +99,7 @@ fun EmailVerificationScreen(
                     onClick = { authViewModel.checkVerificationStatus() },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlueSolid),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = StreamShapes.Medium
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = null, tint = White)
                     Spacer(modifier = Modifier.height(0.dp))
@@ -109,7 +109,7 @@ fun EmailVerificationScreen(
                 OutlinedButton(
                     onClick = onSignOut,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = StreamShapes.Medium
                 ) {
                     Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = Color.Gray)
                     Text("Back to Login")

@@ -251,6 +251,55 @@ For each of Home, Exercises, Progress, Messages, Notifications, Settings, Help a
 
 ---
 
+## Shared components (B5)
+
+### HDR-1 Screen headers
+1. Open Help, Settings, Progress, Notifications, Profile, Messages, an exercise's Detail screen, Caregiver mode and a finished session (Summary).
+
+**Expected:** each header is one flat colour (blue; purple for Caregiver mode; green for Summary), no gradient, with white text you can read in bright light, including the lines under the titles. The round back button works on each. On Notifications, "Mark all read" is on the same row as the back button, to its right, and the title "Notifications" is on one line under them.
+
+### HDR-2 Home header at each size
+1. Open Home at font size 1.0, 1.3 and 2.0 (see Setup).
+
+**Expected:** name and the bell and sign-out icons on the top row; the "3 day streak" chip under the name; then "Today's Progress" and the count. At 1.15 and above the icons move to the row of the streak chip. No word is cut, the streak chip text may go onto two lines at 2.0 ("3 day / streak").
+
+### NAV-1 Bottom bar up to 1.3
+1. At font size 1.0 and 1.3, look at the bar on Home. Tap each of the four tabs.
+
+**Expected:** all four labels fully visible ("Exercises" and "Progress" a little wider than "Home"); the selected tab has the blue pill and blue label; the bar sits above the phone's gesture bar or buttons (white all the way to the bottom of the screen). With TalkBack: "Home, tab, selected" and "Exercises, tab, not selected" style announcements.
+
+### NAV-2 Bottom bar above 1.4 (decision pending)
+1. At font size 2.0, look at the bar on Home.
+
+**Expected today:** labels are cut in the middle ("Exerci / ses"). That is the known problem; the fix waits for the design pick in the B5 report. Tell me what you see on a real phone: ______
+
+### STAT-1 Stat cards
+1. Check Home (Adherence, Sessions, Day Streak), Progress (Sessions, Avg Score, Total Reps), Profile (Sessions, Adherence, Avg Accuracy), an exercise Detail screen (Sets, Reps, Time) and a finished-session summary (Reps, Time, Score). At font size 1.0, 1.3 and 2.0.
+
+**Expected:** at 1.0 three cards side by side, each with its icon, number and label. At 1.3 and 2.0 (or whenever a label no longer fits) three full-width cards, one under the other, with the label above the number. No label is cut. With TalkBack, each card is one item: "Adherence: 80%".
+
+### BTN-1 Buttons
+1. Look at Start (Home), Open Details (Exercises), Start Session (Detail), Sign Out dialog (Profile) and the "Go back" / "Try again" buttons on the dead-end screens.
+
+**Expected:** each button is at least about 1 cm tall, easy to hit with a thumb; label fully visible, wraps onto a second line if long; the Sign Out confirmation button is red, Cancel is outlined.
+
+### CHIP-1 Status chips and legend
+1. On Progress, look at the score chips next to each session and the colour key ("Excellent", "Good", "Fair", "Try Again"). At 2.0.
+
+**Expected:** every chip reads clearly on its tint; at 2.0 the chip drops under the exercise name instead of squeezing it; the colour key wraps onto two lines and each entry (dot and words) stays together. (Known: a chip may say "Needs Work" while the key says "Try Again"; fixed with the copy in B8.)
+
+### MSGBOX-1 Error messages are announced
+1. Turn on TalkBack. Turn on airplane mode and pull to refresh Home (or open Exercises).
+
+**Expected:** when the red message appears, TalkBack reads it without you touching it.
+
+### SHAPE-1 Corners
+1. Compare cards, buttons and the Sign Out dialog.
+
+**Expected:** card corners look the same on every screen (large cards 20, normal cards 16, small cards and fields 12); the Sign Out dialog has the same rounded corners.
+
+---
+
 ## Whole app
 
 ### GEN-1 Phone without a dialer (B1)

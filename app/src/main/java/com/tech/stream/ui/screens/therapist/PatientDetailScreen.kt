@@ -24,7 +24,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.data.model.AssignedExercise
@@ -35,6 +34,7 @@ import com.tech.stream.ui.theme.*
 import com.tech.stream.viewmodel.PatientDetailState
 import com.tech.stream.viewmodel.TherapistViewModel
 import kotlin.math.roundToInt
+import com.tech.stream.ui.theme.StreamShapes
 
 @Composable
 fun PatientDetailScreen(
@@ -202,7 +202,7 @@ fun PatientDetailScreen(
                     onValueChange = { noteText = it },
                     placeholder = { Text("Enter your note here...") },
                     modifier = Modifier.fillMaxWidth().height(120.dp),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = StreamShapes.Small
                 )
             },
             confirmButton = {
@@ -222,7 +222,7 @@ fun PatientDetailScreen(
                     Text("Cancel", color = Slate400)
                 }
             },
-            shape = RoundedCornerShape(20.dp)
+            shape = StreamShapes.Large
         )
     }
 
@@ -256,7 +256,7 @@ fun PatientOverviewTab(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = StreamShapes.Large,
         colors = CardDefaults.cardColors(containerColor = White)
     ) {
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -274,7 +274,7 @@ fun PatientOverviewTab(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = StreamShapes.Large,
         colors = CardDefaults.cardColors(containerColor = White)
     ) {
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -293,11 +293,11 @@ fun PatientOverviewTab(
                 }
                 Button(
                     onClick = onAssignExercise,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = StreamShapes.Small,
                     colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
                 ) {
-                    Icon(Icons.Default.Add, null, tint = White, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
+                    Icon(Icons.Default.Add, null, tint = White, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
                     Text("Assign", color = White)
                 }
             }
@@ -321,7 +321,7 @@ fun PatientOverviewTab(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = StreamShapes.Large,
         colors = CardDefaults.cardColors(containerColor = White)
     ) {
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -347,7 +347,7 @@ fun PatientSessionsTab(sessions: List<SessionWithExercise>) {
         sessions.forEach { session ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = StreamShapes.Medium,
                 colors = CardDefaults.cardColors(containerColor = White)
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -398,7 +398,7 @@ fun PatientProgressTab(metrics: List<ProgressMetric>) {
 
 @Composable
 fun AssignedExerciseRow(exercise: AssignedExercise) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -413,7 +413,7 @@ fun AssignedExerciseRow(exercise: AssignedExercise) {
                 )
             }
             Card(
-                shape = RoundedCornerShape(8.dp),
+                shape = StreamShapes.Chip,
                 colors = CardDefaults.cardColors(containerColor = assignmentDifficultyBg(exercise.difficulty))
             ) {
                 Text(
@@ -439,7 +439,7 @@ fun TherapistProgressCard(title: String, unit: String, values: List<Double>, col
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = StreamShapes.Medium,
         colors = CardDefaults.cardColors(containerColor = White)
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -480,11 +480,11 @@ fun TherapistProgressCard(title: String, unit: String, values: List<Double>, col
 @Composable
 fun QuickStatChip(label: String, value: String) {
     Card(
-        shape = RoundedCornerShape(8.dp),
+        shape = StreamShapes.Chip,
         colors = CardDefaults.cardColors(containerColor = White.copy(alpha = 0.2f))
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
@@ -508,7 +508,7 @@ fun DetailRow(label: String, value: String, icon: ImageVector) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(icon, null, tint = Teal500, modifier = Modifier.size(18.dp))
+        Icon(icon, null, tint = Teal500, modifier = Modifier.size(20.dp))
         Column {
             Text(label, style = MaterialTheme.typography.labelSmall, color = Slate400)
             Text(
@@ -531,7 +531,7 @@ fun PerformanceMetricCard(
 ) {
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
+        shape = StreamShapes.Small,
         colors = CardDefaults.cardColors(containerColor = bgColor)
     ) {
         Column(
@@ -581,7 +581,7 @@ fun DetailBanner(
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        shape = RoundedCornerShape(12.dp)
+        shape = StreamShapes.Small
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
@@ -701,7 +701,7 @@ fun AssignExerciseDialog(
                         label = { Text("Special Instructions") },
                         placeholder = { Text("Optional coaching notes") },
                         modifier = Modifier.fillMaxWidth().height(120.dp),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = StreamShapes.Small
                     )
                 }
             }
@@ -735,7 +735,7 @@ fun AssignExerciseDialog(
                 Text("Cancel", color = Slate400)
             }
         },
-        shape = RoundedCornerShape(20.dp)
+        shape = StreamShapes.Large
     )
 }
 

@@ -7,7 +7,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -16,19 +15,23 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.data.model.SessionHistoryItem
 import com.tech.stream.ui.theme.*
 import com.tech.stream.viewmodel.SessionViewModel
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import com.tech.stream.ui.theme.StreamShapes
+import com.tech.stream.ui.components.ScreenHeader
+import com.tech.stream.ui.components.StatCardRow
+import com.tech.stream.ui.components.StatItem
+import com.tech.stream.ui.components.ScoreLegend
+import com.tech.stream.ui.components.StatusChip
+import com.tech.stream.ui.components.scoreChipColors
+import com.tech.stream.ui.components.isLargeText
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,83 +74,23 @@ fun ProgressScreen(
         ) {
 
             // ── Header ────────────────────────────────────────────
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(PrimaryBlue, PrimaryBlueDark)
-                        )
-                    )
-                    .padding(24.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    IconButton(
-                        onClick = onNavigateBack,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(White.copy(alpha = 0.2f))
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = White
-                        )
-                    }
-                    Column {
-                        Text(
-                            text = "Your Progress",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = White,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Track your rehabilitation journey",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = White.copy(alpha = 0.8f)
-                        )
-                    }
-                }
-            }
+            ScreenHeader(
+                title = "Your Progress",
+                subtitle = "Track your rehabilitation journey",
+                onBack = onNavigateBack
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 
             // ── Overview Stats ────────────────────────────────────
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                ProgressStatCard(
-                    modifier = Modifier.weight(1f),
-                    value = "$totalSessions",
-                    label = "Sessions",
-                    icon = Icons.Default.FitnessCenter,
-                    iconColor = PrimaryBlue,
-                    bgColor = Blue50
-                )
-                ProgressStatCard(
-                    modifier = Modifier.weight(1f),
-                    value = "${avgCompletion.toInt()}%",
-                    label = "Avg Score",
-                    icon = Icons.AutoMirrored.Filled.TrendingUp,
-                    iconColor = SuccessGreen,
-                    bgColor = SuccessGreenLight
-                )
-                ProgressStatCard(
-                    modifier = Modifier.weight(1f),
-                    value = "$totalReps",
-                    label = "Total Reps",
-                    icon = Icons.Default.Repeat,
-                    iconColor = WarningOrange,
-                    bgColor = WarningOrangeLight
-                )
-            }
+            StatCardRow(
+                items = listOf(
+                    StatItem("$totalSessions", "Sessions", Icons.Default.FitnessCenter, PrimaryBlueText, Blue50),
+                    StatItem("${avgCompletion.toInt()}%", "Avg Score", Icons.AutoMirrored.Filled.TrendingUp, SuccessGreenText, SuccessGreenLight),
+                    StatItem("$totalReps", "Total Reps", Icons.Default.Repeat, WarningOrangeText, WarningOrangeLight)
+                ),
+                modifier = Modifier.padding(horizontal = Spacing.lg)
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -157,7 +100,7 @@ fun ProgressScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp),
-                    shape = RoundedCornerShape(20.dp),
+                    shape = StreamShapes.Large,
                     colors = CardDefaults.cardColors(containerColor = White),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                 ) {
@@ -205,7 +148,7 @@ fun ProgressScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .fillMaxHeight(barHeight)
-                                            .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                                            .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
                                             .background(barColor)
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
@@ -236,21 +179,11 @@ fun ProgressScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
-                shape = RoundedCornerShape(20.dp),
+                shape = StreamShapes.Large,
                 colors = CardDefaults.cardColors(containerColor = White),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    LegendItem(color = SuccessGreenSolid, label = "Excellent")
-                    LegendItem(color = PrimaryBlueSolid, label = "Good")
-                    LegendItem(color = WarningOrangeSolid, label = "Fair")
-                    LegendItem(color = ErrorRedSolid, label = "Try Again")
-                }
+                ScoreLegend(modifier = Modifier.padding(Spacing.lg))
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -260,7 +193,7 @@ fun ProgressScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
-                shape = RoundedCornerShape(20.dp),
+                shape = StreamShapes.Large,
                 colors = CardDefaults.cardColors(containerColor = White),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
@@ -325,27 +258,20 @@ fun ProgressScreen(
 // ── Session History Item ──────────────────────────────────────────────
 @Composable
 fun SessionHistoryRow(session: SessionHistoryItem) {
-    val scoreColor = when (session.score) {
-        "Excellent" -> SuccessGreenText
-        "Good" -> PrimaryBlueText
-        "Fair" -> WarningOrangeText
-        else -> ErrorRedText
-    }
-    val scoreBgColor = when (session.score) {
-        "Excellent" -> SuccessGreenLight
-        "Good" -> Blue50
-        "Fair" -> WarningOrangeLight
-        else -> ErrorRedLight
-    }
     // ✅ durationSeconds not duration_seconds
     val minutes = session.durationSeconds / 60
     val seconds = session.durationSeconds % 60
     val duration = if (minutes > 0) "${minutes}m ${seconds}s" else "${seconds}s"
 
+    // With larger text the score chip would squeeze the exercise name into a few letters per line,
+    // so it moves under the name instead of beside it.
+    val chipBelow = isLargeText()
+    val chip = @Composable { StatusChip(text = session.score, colors = scoreChipColors(session.score)) }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        verticalAlignment = if (chipBelow) Alignment.Top else Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
         Box(
             modifier = Modifier
@@ -357,15 +283,15 @@ fun SessionHistoryRow(session: SessionHistoryItem) {
             Icon(
                 Icons.Default.FitnessCenter,
                 contentDescription = null,
-                tint = PrimaryBlue,
-                modifier = Modifier.size(20.dp)
+                tint = PrimaryBlueText,
+                modifier = Modifier.size(Spacing.xl)
             )
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = session.exerciseName,             // ✅
                 style = MaterialTheme.typography.bodyMedium,
-                color = Slate900,
+                color = TextPrimary,
                 fontWeight = FontWeight.Medium
             )
             Text(
@@ -373,90 +299,12 @@ fun SessionHistoryRow(session: SessionHistoryItem) {
                 style = MaterialTheme.typography.labelMedium,
                 color = TextSecondary
             )
-        }
-        Card(
-            shape = RoundedCornerShape(8.dp),
-            colors = CardDefaults.cardColors(containerColor = scoreBgColor)
-        ) {
-            Text(
-                text = session.score,
-                style = MaterialTheme.typography.labelMedium,
-                color = scoreColor,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-            )
-        }
-    }
-}
-
-// ── Progress Stat Card ────────────────────────────────────────────────
-@Composable
-fun ProgressStatCard(
-    modifier: Modifier = Modifier,
-    value: String,
-    label: String,
-    icon: ImageVector,
-    iconColor: Color,
-    bgColor: Color
-) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(
-            // 4dp at the sides: three of these share a 360dp row and their 16sp labels ("Adherence") need the room
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(bgColor),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = iconColor,
-                    modifier = Modifier.size(18.dp)
-                )
+            if (chipBelow) {
+                Spacer(modifier = Modifier.height(Spacing.sm))
+                chip()
             }
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleMedium,
-                color = Slate900,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = TextSecondary
-            )
         }
+        if (!chipBelow) chip()
     }
 }
 
-// ── Legend Item ───────────────────────────────────────────────────────
-@Composable
-fun LegendItem(color: Color, label: String) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(10.dp)
-                .clip(CircleShape)
-                .background(color)
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = Slate600
-        )
-    }
-}

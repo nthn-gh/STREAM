@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -15,9 +13,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -25,6 +20,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.data.model.Notification
 import com.tech.stream.ui.theme.*
 import com.tech.stream.viewmodel.NotificationsViewModel
+import com.tech.stream.ui.theme.StreamShapes
+import com.tech.stream.ui.components.ScreenHeader
 
 @Composable
 fun NotificationsScreen(
@@ -40,52 +37,13 @@ fun NotificationsScreen(
             .background(Slate50)
     ) {
         // ── Header ─────────────────────────────────────────────
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(PrimaryBlue, PrimaryBlueDark)
-                    )
-                )
-                .padding(24.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                IconButton(
-                    onClick = onNavigateBack,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(White.copy(alpha = 0.2f))
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = White
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Notifications",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = White,
-                        fontWeight = FontWeight.Bold
-                    )
-                    if (unreadCount > 0) {
-                        Text(
-                            text = "$unreadCount unread",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = White.copy(alpha = 0.8f)
-                        )
-                    }
-                }
-                if (unreadCount > 0) {
-                    TextButton(
-                        onClick = { viewModel.markAllAsRead() }
-                    ) {
+        ScreenHeader(
+            title = "Notifications",
+            subtitle = if (unreadCount > 0) "$unreadCount unread" else null,
+            onBack = onNavigateBack,
+            trailing = if (unreadCount > 0) {
+                {
+                    TextButton(onClick = { viewModel.markAllAsRead() }) {
                         Text(
                             "Mark all read",
                             color = White,
@@ -93,8 +51,8 @@ fun NotificationsScreen(
                         )
                     }
                 }
-            }
-        }
+            } else null
+        )
 
         // ── Loading ────────────────────────────────────────────
         if (state.isLoading) {
@@ -165,7 +123,7 @@ fun NotificationCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = StreamShapes.Medium,
         colors = CardDefaults.cardColors(
             containerColor = if (notification.read) White else Blue50.copy(alpha = 0.5f)
         ),
@@ -188,7 +146,7 @@ fun NotificationCard(
                     icon,
                     contentDescription = null,
                     tint = iconColor,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(24.dp)
                 )
             }
 

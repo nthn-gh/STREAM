@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
@@ -37,28 +35,29 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.ui.theme.Blue50
-import com.tech.stream.ui.theme.PrimaryBlue
 import com.tech.stream.ui.theme.Slate50
 import com.tech.stream.ui.theme.Slate900
-import com.tech.stream.ui.theme.SuccessGreen
-import com.tech.stream.ui.theme.SuccessGreenDark
 import com.tech.stream.ui.theme.SuccessGreenLight
 import com.tech.stream.ui.theme.Teal100
-import com.tech.stream.ui.theme.Teal500
 import com.tech.stream.ui.theme.White
 import com.tech.stream.ui.theme.PrimaryBlueSolid
 import com.tech.stream.ui.theme.SuccessGreenSolid
 import com.tech.stream.ui.theme.TextSecondary
 import com.tech.stream.viewmodel.ExerciseSessionViewModel
+import com.tech.stream.ui.theme.StreamShapes
+import com.tech.stream.ui.components.HeaderSurface
+import com.tech.stream.ui.components.StatCardRow
+import com.tech.stream.ui.components.StatItem
+import com.tech.stream.ui.theme.Spacing
+import com.tech.stream.ui.theme.PrimaryBlueText
+import com.tech.stream.ui.theme.TealOnContainer
+import com.tech.stream.ui.theme.SuccessGreenText
 
 @Composable
 fun SessionSummaryScreen(
@@ -81,17 +80,7 @@ fun SessionSummaryScreen(
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(SuccessGreen, SuccessGreenDark)
-                    )
-                )
-                .padding(32.dp),
-            contentAlignment = Alignment.Center
-        ) {
+        HeaderSurface(containerColor = SuccessGreenSolid, padding = 32.dp, horizontalAlignment = Alignment.CenterHorizontally) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
                     modifier = Modifier
@@ -112,7 +101,7 @@ fun SessionSummaryScreen(
                 Text(
                     text = uiState.exerciseName,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = White.copy(alpha = 0.85f)
+                    color = White
                 )
                 if (uiState.isPersisting) {
                     Spacer(modifier = Modifier.height(8.dp))
@@ -123,16 +112,14 @@ fun SessionSummaryScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            SummaryStatCard("Reps", "${uiState.repsCompleted}", Icons.Default.FitnessCenter, PrimaryBlue, Blue50, Modifier.weight(1f))
-            SummaryStatCard("Time", formatDuration(uiState.elapsedSeconds), Icons.Default.Timer, Teal500, Teal100, Modifier.weight(1f))
-            SummaryStatCard("Score", "${completionPercent.toInt()}%", Icons.AutoMirrored.Filled.TrendingUp, SuccessGreen, SuccessGreenLight, Modifier.weight(1f))
-        }
+        StatCardRow(
+            items = listOf(
+                StatItem("${uiState.repsCompleted}", "Reps", Icons.Default.FitnessCenter, PrimaryBlueText, Blue50),
+                StatItem(formatDuration(uiState.elapsedSeconds), "Time", Icons.Default.Timer, TealOnContainer, Teal100),
+                StatItem("${completionPercent.toInt()}%", "Score", Icons.AutoMirrored.Filled.TrendingUp, SuccessGreenText, SuccessGreenLight)
+            ),
+            modifier = Modifier.padding(horizontal = Spacing.lg)
+        )
 
         DetailSummaryCard(
             title = "Session Insights",
@@ -150,7 +137,7 @@ fun SessionSummaryScreen(
                     onClick = onNextExercise,
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlueSolid),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = StreamShapes.Medium
                 ) {
                     Icon(Icons.AutoMirrored.Filled.NavigateNext, contentDescription = null, tint = White)
                     Text("Next Exercise", color = White)
@@ -161,7 +148,7 @@ fun SessionSummaryScreen(
                 onClick = onDone,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = SuccessGreenSolid),
-                shape = RoundedCornerShape(16.dp)
+                shape = StreamShapes.Medium
             ) {
                 Icon(Icons.Default.Home, contentDescription = null, tint = White)
                 Text("Finish", color = White)
@@ -170,7 +157,7 @@ fun SessionSummaryScreen(
             OutlinedButton(
                 onClick = onRetry,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
+                shape = StreamShapes.Medium
             ) {
                 Icon(Icons.Default.Refresh, contentDescription = null)
                 Text("Retry Exercise")
@@ -185,38 +172,6 @@ fun SessionSummaryScreen(
             modifier = Modifier.padding(horizontal = 24.dp)
         )
         Spacer(modifier = Modifier.height(24.dp))
-    }
-}
-
-@Composable
-private fun SummaryStatCard(
-    title: String,
-    value: String,
-    icon: ImageVector,
-    iconColor: Color,
-    bgColor: Color,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = White)
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(bgColor),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = iconColor)
-            }
-            Text(value, fontWeight = FontWeight.Bold, color = Slate900)
-            Text(title, color = TextSecondary, style = MaterialTheme.typography.labelMedium)
-        }
     }
 }
 
