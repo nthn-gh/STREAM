@@ -30,7 +30,10 @@ import com.tech.stream.BuildConfig
 import com.tech.stream.ui.screens.patient.CaregiverContent
 import com.tech.stream.ui.screens.patient.HelpScreen
 import com.tech.stream.ui.screens.patient.ProfileContent
-import com.tech.stream.ui.screens.patient.SettingsNotificationsSection
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Alarm
+import com.tech.stream.ui.components.ChipColors
+import com.tech.stream.ui.components.ToggleRow
 import com.tech.stream.ui.theme.StreamTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -63,53 +66,39 @@ class B9ScreensTest {
     private fun AndroidComposeUiTest<ComponentActivity>.count(text: String, substring: Boolean = false) =
         onAllNodes(hasText(text, substring = substring)).fetchSemanticsNodes().size
 
-    // ------------------------------------------------------------------ Settings
+    // ------------------------------------------------------------------ ToggleRow (not on a screen at the moment)
 
     @Test
-    fun tappingAnywhereOnASettingsRowFlipsItAndItIsASwitchForScreenReaders() {
-        var reminders: Boolean? = null
+    fun tappingAnywhereOnAToggleRowFlipsItAndItIsASwitchForScreenReaders() {
+        var changed: Boolean? = null
         run(1.0f, {
-            SettingsNotificationsSection(
-                remindersOn = false, summariesOn = true, messagesOn = false, weeklyOn = false, enabled = true,
-                onReminders = { reminders = it }, onSummaries = {}, onMessages = {}, onWeekly = {}
-            )
+            ToggleRow(Icons.Default.Alarm, ChipColors.Warning, "Reminders", checked = false, onCheckedChange = { changed = it }, subtitle = "Daily")
         }) {
-            // the label, not the little switch
-            onNodeWithText("Exercise reminders").performClick()
-            assertEquals(true, reminders)
-            val role = onNodeWithText("Session summaries").fetchSemanticsNode().config.getOrNull(SemanticsProperties.Role)
+            onNodeWithText("Reminders").performClick() // the label, not the little switch
+            assertEquals(true, changed)
+            val role = onNodeWithText("Reminders").fetchSemanticsNode().config.getOrNull(SemanticsProperties.Role)
             assertEquals(androidx.compose.ui.semantics.Role.Switch, role)
         }
     }
 
     @Test
-    fun settingsRowsAreUnavailableUntilTheProfileHasLoaded() {
+    fun anUnavailableToggleRowIsDisabledAndDoesNothing() {
         var calls = 0
         run(1.0f, {
-            SettingsNotificationsSection(
-                remindersOn = false, summariesOn = false, messagesOn = false, weeklyOn = false, enabled = false,
-                onReminders = { calls++ }, onSummaries = { calls++ }, onMessages = { calls++ }, onWeekly = { calls++ }
-            )
+            ToggleRow(Icons.Default.Alarm, ChipColors.Warning, "Reminders", checked = false, onCheckedChange = { calls++ }, enabled = false)
         }) {
-            onNodeWithText("Exercise reminders").assertIsNotEnabled()
-            onNodeWithText("Exercise reminders").performClick()
+            onNodeWithText("Reminders").assertIsNotEnabled()
+            onNodeWithText("Reminders").performClick()
             assertEquals(0, calls)
         }
     }
 
     @Test
-    fun everySettingsRowKeepsItsWordsAtEverySize() {
+    fun aToggleRowKeepsItsWordsAtEverySize() {
         listOf(1.0f, 1.3f, 2.0f).forEach { scale ->
             run(scale, {
-                SettingsNotificationsSection(
-                    remindersOn = true, summariesOn = true, messagesOn = false, weeklyOn = false, enabled = true,
-                    onReminders = {}, onSummaries = {}, onMessages = {}, onWeekly = {}
-                )
-            }) {
-                listOf("Exercise reminders", "Session summaries", "Therapist messages", "Weekly reports").forEach {
-                    onNodeWithText(it).assertExists()
-                }
-            }
+                ToggleRow(Icons.Default.Alarm, ChipColors.Warning, "Exercise reminders", checked = true, onCheckedChange = {}, subtitle = "A daily reminder")
+            }) { onNodeWithText("Exercise reminders").assertExists() }
         }
     }
 
@@ -118,15 +107,46 @@ class B9ScreensTest {
     private var signedOut = 0
 
     @Composable
-    private fun Profile(loaded: Boolean) = ProfileContent(
+    private fun Profile(loaded: Boolean, error: String? = null, onRetry: () -> Unit = {}) = ProfileContent(
         name = if (loaded) "Maria Santos" else null,
         email = if (loaded) "maria@example.com" else null,
         status = if (loaded) "Active" else null,
         totalSessions = if (loaded) 12 else null,
         adherenceRate = if (loaded) 80 else null,
         avgAccuracy = if (loaded) 91.0 else null,
-        onNavigateBack = {}, onSignOut = { signedOut++ }, onSettings = {}, onHelp = {}
+        onNavigateBack = {}, onSignOut = { signedOut++ }, onSettings = {}, onHelp = {},
+        loadError = error, onRetry = onRetry
     )
+
+    @Test
+    fun aLoadedZeroIsShownAsZeroNotADash() = run(1.0f, {
+        ProfileContent(
+            name = "Maria", email = "maria@example.com", status = "Active",
+            totalSessions = 0, adherenceRate = 0, avgAccuracy = 0.0,
+            onNavigateBack = {}, onSignOut = {}, onSettings = {}, onHelp = {}
+        )
+    }) {
+        onNodeWithContentDescription("Sessions: 0").assertExists()
+        onNodeWithContentDescription("Plan followed: 0%").assertExists()
+        onNodeWithContentDescription("Movement score: 0%").assertExists()
+        assertEquals("no dash when the value is known", 0, onAllNodes(androidx.compose.ui.test.hasContentDescription("—", substring = true)).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun aFailedLoadShowsTheMessageWithTryAgainAndTheStatsStayDashes() {
+        var retried = 0
+        run(1.0f, { Profile(loaded = false, error = "Can't reach the server.", onRetry = { retried++ }) }) {
+            onNodeWithText("Can't reach the server.").assertExists()
+            onNodeWithText("Try again").performClick()
+            assertEquals(1, retried)
+            listOf("Sessions", "Plan followed", "Movement score").forEach { onNodeWithContentDescription("$it: —").assertExists() }
+        }
+    }
+
+    @Test
+    fun noMessageWhileTheProfileIsJustLoading() = run(1.0f, { Profile(loaded = false) }) {
+        assertEquals(0, count("Try again"))
+    }
 
     @Test
     fun profileInventsNothingWhenTheProfileHasNotLoaded() = run(1.0f, { Profile(loaded = false) }) {

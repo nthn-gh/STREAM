@@ -155,16 +155,7 @@
     <string name="support_help">Tulong at mga tanong</string>
     <string name="stat_movement_score">Marka ng galaw</string>
     <string name="settings_title">Mga setting</string>
-    <string name="settings_subtitle">Mga notification at impormasyon ng app</string>
-    <string name="settings_notifications">Mga notification</string>
-    <string name="settings_reminders">Mga paalala sa exercise</string>
-    <string name="settings_reminders_sub">Araw-araw na paalala para gawin ang iyong mga exercise</string>
-    <string name="settings_summaries">Buod ng session</string>
-    <string name="settings_summaries_sub">Abiso pagkatapos ng bawat natapos na session</string>
-    <string name="settings_messages">Mga mensahe ng therapist</string>
-    <string name="settings_messages_sub">Ipaalam sa akin kapag sumulat ang aking therapist</string>
-    <string name="settings_weekly">Lingguhang ulat</string>
-    <string name="settings_weekly_sub">Buod ng iyong progreso tuwing Linggo</string>
+    <string name="settings_subtitle">Impormasyon ng app</string>
     <string name="help_title">Tulong at suporta</string>
     <string name="help_subtitle">Mga madalas itanong</string>
     <string name="help_message_therapist">Magpadala ng mensahe sa iyong therapist</string>

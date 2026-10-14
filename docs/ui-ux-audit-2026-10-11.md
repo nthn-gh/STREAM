@@ -431,3 +431,25 @@ Two new problems the new header samples found at once, both fixed in B5: "Notifi
 **Exercises top bar (approved to migrate).** Now `ScreenHeader(applyStatusBarInsets = true)` (new option, off by default): it keeps the status-bar padding the Material bar supplied. Other screens' status-bar handling is still B8.
 
 **Wrapping sweep:** no new breaks (baseline 4). B3a / B4 pass conditions: session panel untouched, the 12 headroom cases pass.
+
+**B9 follow-up (approved with three checks).**
+
+*1. Do the notification switches have a reader? Trace, 2026-10-14.* "Reader" means code that uses the value to decide whether to send or show something. Checked: the Android app (`app/src/main`), stream-frontend (`src`, `supabase/migrations`, no `supabase/functions` directory exists), and the database objects in the migrations.
+
+| Field (table `patients`) | Written by | Read to decide anything |
+|---|---|---|
+| `reminders_enabled` | `PatientViewModel.setRemindersEnabled` (`PatientViewModel.kt:175`) via `updateSetting` (`:198`) and `PatientRepository.updatePatientSetting` (`PatientRepository.kt:212`); column added in `20260923_add_patient_settings_columns.sql:56` | **none**. Only copied into `PatientProfile.kt:25` / `PatientRepository.kt:330,360` and shown in the (now removed) switch. Portal: only the generated type `database.types.ts:252`. |
+| `session_summaries_enabled` | `PatientViewModel.kt:178` (same path); migration `:57` | **none** (`PatientProfile.kt:26`; portal type `database.types.ts:253`) |
+| `therapist_messages_enabled` | `PatientViewModel.kt:181`; migration `:58` | **none** (`PatientProfile.kt:27`; portal type `:257`) |
+| `weekly_reports_enabled` | `PatientViewModel.kt:184`; migration `:59` | **none** (`PatientProfile.kt:28`; portal type `:262`) |
+| `therapist_profiles.session_reminders_enabled` (portal, therapist side, for completeness) | `SettingsView.vue:374` | **none**: `SettingsView.vue:269` only fills the form back in; `authStore.ts:17` is a type |
+
+Why there is nothing that could read them: the Android app has no sender (no WorkManager, AlarmManager, NotificationManager, Firebase Messaging or notification permission); the only notification the portal creates (`exerciseStore.ts:248`, "New exercise plan assigned") does not look at any setting; the app's Notifications list loads every row for the user (`NotificationRepository.kt:11`); the migrations contain no trigger, function, view or cron job that touches these columns. **Limit:** a function created in the Supabase SQL editor would not show up in the repo; the live-database query in `angle-aspect-investigation.md` section 7.3 (`pg_trigger`, `pg_proc`, views, `cron.job`) answers that, and should be run once.
+
+**Result: none of the four has a reader, so all four are hidden by the F-18 rule** (columns, model fields, setters untouched; `B9SourceRulesTest` fails if Settings shows or calls any of the eight hidden fields or setters, or if a setter or stored field disappears). **Settings now shows only the app version.** The switch component (`ToggleRow`) stays, tested and rendered, for when something starts to read a setting.
+
+*2. Profile stats.* A dash is shown only when the value is not known (not loaded, or failed); a loaded 0 shows "0" / "0%". `aLoadedZeroIsShownAsZeroNotADash` and `profileInventsNothing...` test both.
+
+*3. Load failure.* Settings has nothing that depends on the profile any more, so there is nothing to fail there. The same pattern is applied where it matters: **Profile** shows an `InlineMessage` with **Try again** (the existing `loadPatientData(forceRefresh = true)`) when the profile could not be loaded, and no message while it is merely loading (`aFailedLoadShowsTheMessageWithTryAgain...`, `noMessageWhileTheProfileIsJustLoading`).
+
+**Found while tracing (not changed; for a decision).** `patients.adherence_rate`, `total_sessions`, `avg_accuracy` and `current_streak`, which Home and Profile show as "Plan followed", "Sessions", "Movement score" and "Days in a row", are **never written by anything**: `PatientRepository.updatePatientStats` (`:198`) has no caller, the portal only sets them to 0 when it creates a patient (`patientStore.ts:298-300`), and no trigger in the migrations updates them. A real patient's Home stats therefore show whatever was seeded, usually 0, however many sessions they finish. Home also shows "0%" / "0" while the profile is loading (`PatientViewModel.kt:160-162` uses `?: 0`, logic not UI). Fix options (a separate decision, it touches data): compute the figures from `sessions` / `session_logs` in the app, or a database trigger or view, or hide the cards until something maintains them.

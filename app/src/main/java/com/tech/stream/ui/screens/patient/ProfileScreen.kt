@@ -73,6 +73,7 @@ import com.tech.stream.ui.theme.WarningOrangeText
 import com.tech.stream.ui.theme.White
 import com.tech.stream.viewmodel.AuthViewModel
 import com.tech.stream.viewmodel.PatientViewModel
+import com.tech.stream.ui.components.InlineMessage
 
 @Composable
 fun ProfileScreen(
@@ -96,6 +97,8 @@ fun ProfileScreen(
         totalSessions = profile?.totalSessions,
         adherenceRate = profile?.adherenceRate,
         avgAccuracy = profile?.avgAccuracy,
+        loadError = if (profile == null) patientState.error else null,
+        onRetry = { patientViewModel.loadPatientData(forceRefresh = true) },
         onNavigateBack = onNavigateBack,
         onSignOut = onSignOut,
         onSettings = onSettingsScreen,
@@ -118,7 +121,10 @@ internal fun ProfileContent(
     onNavigateBack: () -> Unit,
     onSignOut: () -> Unit,
     onSettings: () -> Unit,
-    onHelp: () -> Unit
+    onHelp: () -> Unit,
+    /** Why the profile could not be loaded, or null. Shown with Try again; a dash means "not known". */
+    loadError: String? = null,
+    onRetry: () -> Unit = {}
 ) {
     var showSignOutDialog by remember { mutableStateOf(false) }
     val unknown = "—"
@@ -211,6 +217,19 @@ internal fun ProfileContent(
                     )
                 }
             }
+        }
+
+        if (loadError != null) {
+            Spacer(modifier = Modifier.height(Spacing.lg))
+            InlineMessage(message = loadError)
+            StreamButton(
+                text = stringResource(R.string.action_try_again),
+                onClick = onRetry,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.lg),
+                variant = ButtonVariant.Tertiary
+            )
         }
 
         Spacer(modifier = Modifier.height(Spacing.lg))

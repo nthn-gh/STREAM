@@ -306,7 +306,7 @@ For each of Home, Exercises, Progress, Messages, Notifications, Settings, Help a
 ### SET-1 Settings shows only what works
 1. Open Profile, then Settings.
 
-**Expected:** one section, **Notifications**, with four switches (Exercise reminders, Session summaries, Therapist messages, Weekly reports), and an **About** section with the app version only. There is **no** High Contrast, Large Text, Haptic Feedback or Voice Guidance, no "Platform" row and no "Data & Privacy / View Policy". Tap the **words** of a row (not the little switch): the switch flips. The off switch is a dark grey track, the on switch is blue. Turn one off and on, leave the screen and come back: the choice is kept. With TalkBack: "Exercise reminders, a daily reminder..., switch, on". Right after opening Settings on a slow connection the switches may show pale and unavailable for a moment, then become live.
+**Expected:** a header ("Settings", "App information") and one card, **About**, with the app version. **No switches at all**: High Contrast, Large Text, Haptic Feedback, Voice Guidance, Exercise Reminders, Session Summaries, Therapist Messages and Weekly Reports are all hidden because nothing in the app or the portal reads them (the trace is in the audit doc). No "Platform" row, no "View Policy". The screen looks the same with the phone offline.
 
 ### SET-2 Version
 1. Compare "App version" on Settings and Profile with the version on the phone (Settings, Apps, STREAM).
@@ -316,7 +316,7 @@ For each of Home, Exercises, Progress, Messages, Notifications, Settings, Help a
 ### PRO-1 Profile shows real things only
 1. Open Profile. Then open it right after signing in on a slow connection, or in airplane mode with the data not yet loaded.
 
-**Expected:** your name, email and account status as stored; if something is not known it is simply not shown (no "patient@stream.app", no "Active" made up), and the three stat cards show a dash instead of 0. The role chip says "Patient". At 2.0 the email goes under its label instead of being cut.
+**Expected:** your name, email and account status as stored; if something is not known it is simply not shown (no "patient@stream.app", no "Active" made up), and the three stat cards show a dash instead of 0. The role chip says "Patient". At 2.0 the email goes under its label instead of being cut. A stat that is really 0 (a new patient) shows **0** / **0%**, not a dash. If the profile cannot be loaded (airplane mode, then open Profile) a red message appears under the header with a **Try again** button; turn the network back on, tap it, and the data fills in. While it is simply loading there is no message.
 
 ### PRO-2 Sign out
 1. At the bottom of Profile, tap "Sign out" (a red outlined button), then Cancel, then again and confirm.

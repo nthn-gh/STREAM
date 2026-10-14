@@ -40,24 +40,38 @@ class B9SourceRulesTest {
 
     // ------------------------------------------------------------------ F-18 / F-21 / F-22
 
+    // Every patient-side setting below was traced: nothing reads it to decide whether to send or show
+    // anything (see the B9 follow-up table in docs/ui-ux-audit-2026-10-11.md). A switch comes back only
+    // when a reader exists; until then Settings shows just the version.
+    private val hiddenSettingFields = listOf(
+        "highContrastEnabled", "largeTextEnabled", "hapticFeedbackEnabled", "voiceGuidanceEnabled",
+        "remindersEnabled", "sessionSummariesEnabled", "therapistMessagesEnabled", "weeklyReportsEnabled"
+    )
+    private val hiddenSetters = listOf(
+        "setHighContrastEnabled", "setLargeTextEnabled", "setHapticFeedbackEnabled", "setVoiceGuidanceEnabled",
+        "setRemindersEnabled", "setSessionSummariesEnabled", "setTherapistMessagesEnabled", "setWeeklyReportsEnabled"
+    )
+
     @Test
-    fun theFourNonWorkingTogglesAreNotOnTheSettingsScreenAndTheirSettersAreNotCalledFromIt() {
-        val text = File(uiRoot, "screens/patient/SettingsScreen.kt").readText()
-        listOf("setHighContrastEnabled", "setLargeTextEnabled", "setHapticFeedbackEnabled", "setVoiceGuidanceEnabled",
-            "highContrastEnabled", "largeTextEnabled", "hapticFeedbackEnabled", "voiceGuidanceEnabled").forEach {
-            assertTrue("Settings must not show or write $it (hidden until it works, F-18)", it !in text)
+    fun noSettingWithoutAReaderIsOnTheSettingsScreenAndTheirSettersAreNotCalledFromIt() {
+        val text = codeLines(File(uiRoot, "screens/patient/SettingsScreen.kt")).joinToString("\n") { it.value }
+        (hiddenSettingFields + hiddenSetters).forEach {
+            assertTrue("Settings must not show or write $it (no reader, hidden until it works)", it !in text)
         }
+        assertTrue("Settings no longer needs the patient ViewModel", "PatientViewModel" !in text)
+        assertTrue("Switch" !in text && "ToggleRow" !in text)
         val en = strings("values").values.joinToString("\n")
-        listOf("High Contrast", "Large Text", "Haptic Feedback", "Voice Guidance", "View Policy").forEach {
-            assertTrue("'$it' must not be a shown string", it !in en)
-        }
+        listOf("High Contrast", "Large Text", "Haptic Feedback", "Voice Guidance", "View Policy", "Exercise reminders", "Weekly reports")
+            .forEach { assertTrue("'$it' must not be a shown string", it !in en) }
     }
 
     @Test
     fun theViewModelSettersTheHiddenTogglesUsedAreStillThere() {
         val vm = File(uiRoot, "../viewmodel/PatientViewModel.kt").readText()
-        listOf("setHighContrastEnabled", "setLargeTextEnabled", "setHapticFeedbackEnabled", "setVoiceGuidanceEnabled").forEach {
-            assertTrue("$it must still exist (UI only change)", it in vm)
+        hiddenSetters.forEach { assertTrue("$it must still exist (UI only change)", it in vm) }
+        val model = File(uiRoot, "../data/model/PatientProfile.kt").readText()
+        listOf("reminders_enabled", "session_summaries_enabled", "therapist_messages_enabled", "weekly_reports_enabled").forEach {
+            assertTrue("$it must still be a stored field", it in model)
         }
     }
 

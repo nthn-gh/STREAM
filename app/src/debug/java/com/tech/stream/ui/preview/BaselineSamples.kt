@@ -37,7 +37,7 @@ import com.tech.stream.ui.screens.patient.MessageBubble
 import com.tech.stream.ui.screens.patient.NotificationCard
 import com.tech.stream.ui.screens.patient.CaregiverChecklist
 import com.tech.stream.ui.screens.patient.HelpFaqs
-import com.tech.stream.ui.screens.patient.SettingsNotificationsSection
+import com.tech.stream.ui.components.ToggleRow
 import com.tech.stream.ui.components.CheckRow
 import com.tech.stream.ui.components.SectionCard
 import com.tech.stream.ui.components.ChipColors
@@ -50,6 +50,7 @@ import com.tech.stream.ui.theme.Slate900
 import com.tech.stream.ui.theme.TextSecondary
 import com.tech.stream.ui.theme.StreamTheme
 import com.tech.stream.ui.theme.White
+import androidx.compose.material.icons.filled.Alarm
 
 /**
  * Fixture gallery of the existing, stateless patient-app composables. It is the UI
@@ -122,17 +123,17 @@ object BaselineSamples {
                 }
             }
         },
-        Sample("settings_toggle_rows") {
-            SettingsNotificationsSection(
-                remindersOn = true, summariesOn = true, messagesOn = false, weeklyOn = false, enabled = true,
-                onReminders = {}, onSummaries = {}, onMessages = {}, onWeekly = {}
-            )
-        },
-        Sample("settings_toggle_rows_not_loaded") {
-            SettingsNotificationsSection(
-                remindersOn = false, summariesOn = false, messagesOn = false, weeklyOn = false, enabled = false,
-                onReminders = {}, onSummaries = {}, onMessages = {}, onWeekly = {}
-            )
+        // ToggleRow is not on any screen right now (every switch was hidden, see SettingsScreen); it stays
+        // tested and rendered so it is ready when a setting starts to work.
+        Sample("toggle_rows") {
+            SectionCard(title = "Notifications") {
+                ToggleRow(Icons.Default.Alarm, ChipColors.Warning, "Exercise reminders", checked = true, onCheckedChange = {},
+                    subtitle = "A daily reminder to do your exercises")
+                ToggleRow(Icons.Default.Alarm, ChipColors.Info, "Weekly reports", checked = false, onCheckedChange = {},
+                    subtitle = "A summary of your progress every Sunday")
+                ToggleRow(Icons.Default.Alarm, ChipColors.Info, "Not available yet", checked = false, onCheckedChange = {},
+                    subtitle = "Shown while a value is not known", enabled = false)
+            }
         },
         Sample("message_bubbles") {
             Column(

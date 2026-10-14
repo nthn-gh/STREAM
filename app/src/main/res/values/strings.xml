@@ -145,16 +145,7 @@
     <string name="support_help">Help and questions</string>
     <string name="stat_movement_score">Movement score</string>
     <string name="settings_title">Settings</string>
-    <string name="settings_subtitle">Notifications and app info</string>
-    <string name="settings_notifications">Notifications</string>
-    <string name="settings_reminders">Exercise reminders</string>
-    <string name="settings_reminders_sub">A daily reminder to do your exercises</string>
-    <string name="settings_summaries">Session summaries</string>
-    <string name="settings_summaries_sub">A notification after each finished session</string>
-    <string name="settings_messages">Therapist messages</string>
-    <string name="settings_messages_sub">Tell me when my therapist writes to me</string>
-    <string name="settings_weekly">Weekly reports</string>
-    <string name="settings_weekly_sub">A summary of your progress every Sunday</string>
+    <string name="settings_subtitle">App information</string>
     <string name="help_title">Help and support</string>
     <string name="help_subtitle">Questions people often ask</string>
     <string name="help_message_therapist">Message your therapist</string>
