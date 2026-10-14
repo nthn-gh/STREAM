@@ -142,11 +142,11 @@ object BaselineSamples {
             ) {
                 MessageBubble(
                     Message(id = "1", senderId = "t", content = "Great work today. How did your shoulder feel?", createdAt = "2026-10-10T08:15:22.123+00:00"),
-                    isFromCurrentUser = false
+                    isFromCurrentUser = false, zone = java.time.ZoneOffset.UTC
                 )
                 MessageBubble(
                     Message(id = "2", senderId = "p", content = "A little stiff at the top, but no pain.", createdAt = "2026-10-10T08:17:05.456+00:00"),
-                    isFromCurrentUser = true
+                    isFromCurrentUser = true, zone = java.time.ZoneOffset.UTC
                 )
             }
         },
@@ -266,11 +266,11 @@ object BaselineSamples {
             ) {
                 NotificationCard(
                     Notification(id = "1", title = "Time for your exercises", body = "You have 3 exercises waiting today.", type = "session_reminder", read = false, createdAt = "2026-10-10T07:00:00Z"),
-                    onTap = {}
+                    onTap = {}, zone = java.time.ZoneOffset.UTC
                 )
                 NotificationCard(
                     Notification(id = "2", title = "Plan updated", body = "Your therapist changed your plan.", type = "plan_updated", read = true, createdAt = "2026-10-09T07:00:00Z"),
-                    onTap = {}
+                    onTap = {}, zone = java.time.ZoneOffset.UTC
                 )
             }
         }

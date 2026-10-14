@@ -301,6 +301,50 @@ For each of Home, Exercises, Progress, Messages, Notifications, Settings, Help a
 
 ---
 
+## Progress, Notifications, Messages (B8)
+
+### PRG-1 Score names and colours match everywhere
+1. Open Progress, then Help, then Home (Recent activity).
+
+**Expected:** the four band names are the same everywhere and nowhere do you see "Try Again" or "Keep Trying": **Excellent, Good, Fair, Needs Work** in the colour key, on every chip in the history, and in the Help answer "What do the scores mean?" (which also gives the numbers: 90%, 70%, 50%). Bar colours match the key (green, blue, orange, red). On a Filipino phone the four names are Filipino in all three places.
+
+### PRG-2 The chart
+1. On Progress, look at the bars with 1 session, 2 sessions and 7 or more. Then at font size 2.0.
+
+**Expected:** every bar has its number above it and its position (1, 2, 3...) below it, **including the tallest bar** (the number under it used to be cut off); the caption "Sessions, oldest to newest" is under the bars. At 2.0 the numbers above the bars are left out (they are in the history list) and nothing is cut. With TalkBack, touching the chart reads one sentence: "Scores for your last 7 sessions, oldest to newest: 50%, 70%, ... Highest 100%, lowest 20%, latest 100%." and not seven separate bars.
+
+### PRG-3 History rows
+1. Look at the session history at 1.0 and 2.0.
+
+**Expected:** each row has the exercise, "10 reps • 3 min 5 sec", the day ("Today", "Yesterday" or a normal date) and a chip with the band name; at 2.0 the chip is under the text.
+
+### NOT-1 Notifications that cannot load
+1. Turn on airplane mode. Open Notifications from Home.
+
+**Expected:** a red message ("... check your connection" or similar) and a **Try again** button; it does **not** say "No notifications". Turn airplane mode off and tap Try again: the list appears and the red message is **gone** (it used to stay). With some notifications already on screen and a refresh failing, the message sits above the list and the list stays.
+
+### NOT-2 Notification cards
+1. Open Notifications with some read and some unread.
+
+**Expected:** unread ones have a blue tint, a bold title and a dot; with TalkBack they say "Unread". The date is "Today", "Yesterday" or a normal date (never 2026-10-09). At 2.0 the date is under the title and no word is cut. "Mark all read" is at the top right of the header.
+
+### MSG-2 Times and who wrote what
+1. Open Messages with a few messages, some from today and an older one.
+
+**Expected:** under each bubble a time like "Today, 8:15 AM" (your phone's 12 or 24 hour setting) or "Oct 10, 2026, 8:15 AM"; never "2026-10-10T08:15:22...". With TalkBack each bubble reads as one item: "Your therapist wrote: ... Sent Today, 8:15 AM" or "You wrote: ...". Check on a Filipino phone too.
+
+### MSG-3 The keyboard (this replaces the guess in MSG-1)
+1. Open Messages and tap the box so the keyboard opens, at font size 1.0 and 2.0, with gesture and 3-button navigation.
+
+**Expected:** the box and the Send button sit **right above the keyboard**, nothing under it; with the keyboard closed the box clears the gesture bar. The red emergency notice stays under the header (it is not hidden); count how many message lines you can still read with the keyboard open at 1.0 and 2.0: ______ . If it is too few, tell me and I will make the notice collapse while you type.
+
+### MSG-4 Messages that cannot load, and live updates
+1. In airplane mode open Messages; then turn it off.
+
+**Expected:** a red message with **Try again** (not a plain red line with a small "Retry"). If live updates pause, an orange message "Live updates are paused." with **Try again**. Sending a message that fails shows a red message above the box.
+
+---
+
 ## Profile, Settings, Help, Caregiver, Exercises header (B9)
 
 ### SET-1 Settings shows only what works
@@ -373,7 +417,7 @@ For each of Home, Exercises, Progress, Messages, Notifications, Settings, Help a
 **Expected:** each button is at least about 1 cm tall, easy to hit with a thumb; label fully visible, wraps onto a second line if long; the Sign Out confirmation button is red, Cancel is outlined.
 
 ### CHIP-1 Status chips and legend
-1. On Progress, look at the score chips next to each session and the colour key ("Excellent", "Good", "Fair", "Try Again"). At 2.0.
+1. On Progress, look at the score chips next to each session and the colour key ("Excellent", "Good", "Fair", "Needs Work"). At 2.0.
 
 **Expected:** every chip reads clearly on its tint; at 2.0 the chip drops under the exercise name instead of squeezing it; the colour key wraps onto two lines and each entry (dot and words) stays together. (Known: a chip may say "Needs Work" while the key says "Try Again"; fixed with the copy in B8.)
 

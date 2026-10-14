@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.tech.stream.ui.theme.Spacing
 import com.tech.stream.ui.theme.StreamShapes
+import androidx.compose.ui.unit.Dp
 
 enum class MessageKind(val colors: ChipColors, val icon: ImageVector) {
     Error(ChipColors.Error, Icons.Default.Warning),
@@ -40,12 +41,14 @@ fun InlineMessage(
     message: String,
     modifier: Modifier = Modifier,
     kind: MessageKind = MessageKind.Error,
-    icon: ImageVector = kind.icon
+    icon: ImageVector = kind.icon,
+    /** Space at the left and right; 0 inside a list that already has its own side padding. */
+    horizontalPadding: Dp = Spacing.lg
 ) {
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = Spacing.lg)
+            .padding(horizontal = horizontalPadding)
             .semantics { liveRegion = LiveRegionMode.Polite },
         colors = CardDefaults.cardColors(containerColor = kind.colors.container),
         shape = StreamShapes.Small

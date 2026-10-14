@@ -6,25 +6,27 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.tech.stream.ui.theme.Slate50
-import com.tech.stream.ui.theme.Slate900
 import com.tech.stream.ui.theme.PrimaryBlueSolid
 import com.tech.stream.ui.theme.TextSecondary
 import com.tech.stream.viewmodel.DEFAULT_THERAPIST_LABEL
 import com.tech.stream.viewmodel.PatientTherapistState
+import androidx.compose.ui.res.stringResource
+import com.tech.stream.R
+import com.tech.stream.ui.components.StreamButton
+import com.tech.stream.ui.components.ButtonVariant
+import com.tech.stream.ui.theme.Spacing
+import com.tech.stream.ui.theme.TextPrimary
 
 /**
  * The patient's conversation with their therapist. The message list and input are
@@ -58,16 +60,16 @@ fun ConversationScreen(
 
         PatientTherapistState.NotAssigned -> ConversationShell(onNavigateBack = onNavigateBack) {
             UnreachableTherapistBody(
-                title = "No therapist linked yet",
-                message = "You can message your therapist here once one is linked to your profile.",
+                title = stringResource(R.string.conv_none_title),
+                message = stringResource(R.string.conv_none_message),
                 onOpenHelp = onOpenHelp
             )
         }
 
         PatientTherapistState.Unavailable -> ConversationShell(onNavigateBack = onNavigateBack) {
             UnreachableTherapistBody(
-                title = "Messaging isn't available right now",
-                message = "We couldn't reach your therapist's messaging. Please try again in a moment.",
+                title = stringResource(R.string.conv_unavailable_title),
+                message = stringResource(R.string.conv_unavailable_message),
                 onOpenHelp = onOpenHelp,
                 onRetry = onRetry
             )
@@ -109,7 +111,7 @@ private fun UnreachableTherapistBody(
     Text(
         text = title,
         style = MaterialTheme.typography.titleMedium,
-        color = Slate900
+        color = TextPrimary
     )
     Text(
         text = message,
@@ -122,17 +124,23 @@ private fun UnreachableTherapistBody(
 
 @Composable
 private fun ConversationActions(onOpenHelp: () -> Unit, onRetry: (() -> Unit)?) {
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
-        OutlinedButton(onClick = onOpenHelp) {
-            Text("Open Help")
-        }
+        StreamButton(
+            text = stringResource(R.string.conv_open_help),
+            onClick = onOpenHelp,
+            modifier = Modifier.fillMaxWidth(),
+            variant = ButtonVariant.Secondary
+        )
         if (onRetry != null) {
-            TextButton(onClick = onRetry) {
-                Text("Try again")
-            }
+            StreamButton(
+                text = stringResource(R.string.action_try_again),
+                onClick = onRetry,
+                modifier = Modifier.fillMaxWidth(),
+                variant = ButtonVariant.Tertiary
+            )
         }
     }
 }

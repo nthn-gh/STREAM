@@ -83,7 +83,6 @@ import com.tech.stream.ui.components.StatusChip
 import com.tech.stream.ui.components.StreamBottomBar
 import com.tech.stream.ui.components.StreamButton
 import com.tech.stream.ui.components.isLargeText
-import com.tech.stream.ui.components.scoreChipColors
 import com.tech.stream.ui.theme.Blue50
 import com.tech.stream.ui.theme.ErrorRedLight
 import com.tech.stream.ui.theme.ErrorRedText
@@ -105,6 +104,7 @@ import com.tech.stream.ui.theme.WarningOrangeText
 import com.tech.stream.ui.theme.White
 import com.tech.stream.viewmodel.PatientViewModel
 import java.time.LocalTime
+import com.tech.stream.ui.components.chipColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -699,7 +699,7 @@ fun RecentActivityCard(recentSessions: List<SessionHistoryItem>) {
                     val chip = @Composable {
                         StatusChip(
                             text = "${session.completionPercent.toInt()}%",
-                            colors = scoreChipColors(session.score)
+                            colors = session.band.chipColors
                         )
                     }
                     Row(

@@ -8,6 +8,8 @@ import com.tech.stream.data.model.AssignedExercise
 import com.tech.stream.data.model.AssignedExerciseSide
 import java.time.LocalDate
 import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
@@ -68,11 +70,11 @@ fun sideLabel(side: AssignedExerciseSide?, lowercase: Boolean = false): String? 
     null -> null
 }
 
-/** "Today", "Yesterday", otherwise the date in the phone's format ("Oct 10, 2026" / "10 Okt 2026"). */
+/** "Today", "Yesterday", otherwise the date in the phone's format ("Oct 10, 2026" / "10 Okt 2026"); null if there is no usable date. */
 @Composable
-fun sessionDayText(createdAt: String?): String {
-    val date = parseDate(createdAt) ?: return stringResource(R.string.date_recent_session)
-    val today = LocalDate.now()
+fun dayText(createdAt: String?, zone: ZoneId = ZoneId.systemDefault()): String? {
+    val date = parseDateTime(createdAt, zone)?.toLocalDate() ?: parseDate(createdAt) ?: return null
+    val today = LocalDate.now(zone)
     return when (date) {
         today -> stringResource(R.string.date_today)
         today.minusDays(1) -> stringResource(R.string.date_yesterday)
@@ -80,9 +82,33 @@ fun sessionDayText(createdAt: String?): String {
     }
 }
 
+/** The day, or "Recent session" when the session has no usable date. */
+@Composable
+fun sessionDayText(createdAt: String?): String = dayText(createdAt) ?: stringResource(R.string.date_recent_session)
+
+/**
+ * A message or notification time for people: "Today, 8:15 AM", "Oct 10, 2026, 8:15 AM" (the phone's
+ * language, time zone and 12/24-hour setting). Never the raw "2026-10-10T08:17:05.456+00:00": returns
+ * the day alone if there is no time, and null if there is no usable date.
+ */
+@Composable
+fun timestampText(createdAt: String?, zone: ZoneId = ZoneId.systemDefault()): String? {
+    val day = dayText(createdAt, zone) ?: return null
+    val time = parseDateTime(createdAt, zone)?.let {
+        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(Locale.getDefault()).format(it)
+    }
+    return if (time == null) day else "$day, $time"
+}
+
+/** An ISO timestamp with an offset, in [zone]; null for a plain date or anything else. */
+internal fun parseDateTime(createdAt: String?, zone: ZoneId = ZoneId.systemDefault()): ZonedDateTime? {
+    if (createdAt.isNullOrBlank()) return null
+    return runCatching { OffsetDateTime.parse(createdAt).atZoneSameInstant(zone) }.getOrNull()
+}
+
 internal fun parseDate(createdAt: String?): LocalDate? {
     if (createdAt.isNullOrBlank()) return null
-    return runCatching { OffsetDateTime.parse(createdAt).atZoneSameInstant(java.time.ZoneId.systemDefault()).toLocalDate() }
+    return runCatching { OffsetDateTime.parse(createdAt).atZoneSameInstant(ZoneId.systemDefault()).toLocalDate() }
         .recoverCatching { LocalDate.parse(createdAt.take(10)) }
         .getOrNull()
 }

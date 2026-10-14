@@ -1,37 +1,78 @@
 package com.tech.stream.ui.screens.patient
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.tech.stream.R
 import com.tech.stream.data.model.SessionHistoryItem
-import com.tech.stream.ui.theme.*
-import com.tech.stream.viewmodel.SessionViewModel
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import com.tech.stream.ui.theme.StreamShapes
+import com.tech.stream.ui.components.ScoreLegend
 import com.tech.stream.ui.components.ScreenHeader
 import com.tech.stream.ui.components.StatCardRow
 import com.tech.stream.ui.components.StatItem
-import com.tech.stream.ui.components.ScoreLegend
 import com.tech.stream.ui.components.StatusChip
-import com.tech.stream.ui.components.scoreChipColors
+import com.tech.stream.ui.components.chipColors
 import com.tech.stream.ui.components.isLargeText
+import com.tech.stream.ui.components.labelRes
+import com.tech.stream.ui.components.solidColor
+import com.tech.stream.ui.theme.Blue50
+import com.tech.stream.ui.theme.PrimaryBlueText
+import com.tech.stream.ui.theme.Slate100
+import com.tech.stream.ui.theme.Slate50
+import com.tech.stream.ui.theme.Spacing
+import com.tech.stream.ui.theme.StreamShapes
+import com.tech.stream.ui.theme.SuccessGreenLight
+import com.tech.stream.ui.theme.SuccessGreenText
+import com.tech.stream.ui.theme.TextPrimary
+import com.tech.stream.ui.theme.TextSecondary
+import com.tech.stream.ui.theme.WarningOrangeLight
+import com.tech.stream.ui.theme.WarningOrangeText
+import com.tech.stream.ui.theme.White
+import com.tech.stream.viewmodel.SessionViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,13 +92,6 @@ fun ProgressScreen(
         sessionViewModel.loadRecentSessions()
     }
 
-    val sessions = sessionState.recentSessions
-    val totalSessions = sessions.size
-    val avgCompletion = if (sessions.isNotEmpty())
-        sessions.map { it.completionPercent }.average().toFloat()   // 
-    else 0f
-    val totalReps = sessions.sumOf { it.repsCompleted }             // 
-
     PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = {
@@ -66,191 +100,225 @@ fun ProgressScreen(
         },
         state = pullToRefreshState,
     ) {
-        Column(
+        ProgressContent(sessions = sessionState.recentSessions, onNavigateBack = onNavigateBack)
+    }
+}
+
+/** The progress page with its sessions passed in (newest first). */
+@Composable
+internal fun ProgressContent(
+    sessions: List<SessionHistoryItem>,
+    onNavigateBack: () -> Unit
+) {
+    val averageScore = if (sessions.isNotEmpty()) sessions.map { it.completionPercent }.average().toInt() else 0
+    val totalReps = sessions.sumOf { it.repsCompleted }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Slate50)
+            .verticalScroll(rememberScrollState())
+    ) {
+        ScreenHeader(
+            title = stringResource(R.string.progress_title),
+            subtitle = stringResource(R.string.progress_subtitle),
+            onBack = onNavigateBack
+        )
+
+        Spacer(modifier = Modifier.height(Spacing.lg))
+
+        StatCardRow(
+            items = listOf(
+                StatItem("${sessions.size}", stringResource(R.string.stat_sessions), Icons.Default.FitnessCenter, PrimaryBlueText, Blue50),
+                StatItem("$averageScore%", stringResource(R.string.stat_avg_score), Icons.AutoMirrored.Filled.TrendingUp, SuccessGreenText, SuccessGreenLight),
+                StatItem("$totalReps", stringResource(R.string.stat_total_reps), Icons.Default.Repeat, WarningOrangeText, WarningOrangeLight)
+            ),
+            modifier = Modifier.padding(horizontal = Spacing.lg)
+        )
+
+        Spacer(modifier = Modifier.height(Spacing.lg))
+
+        if (sessions.isNotEmpty()) {
+            ScoreChartCard(sessions)
+            Spacer(modifier = Modifier.height(Spacing.lg))
+        }
+
+        // The colour key: same bands, names and colours as the chips and the bars.
+        Card(
             modifier = Modifier
-                .fillMaxSize()
-                .background(Slate50)
-                .verticalScroll(rememberScrollState())
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.lg),
+            shape = StreamShapes.Large,
+            colors = CardDefaults.cardColors(containerColor = White),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
         ) {
+            ScoreLegend(modifier = Modifier.padding(Spacing.lg))
+        }
 
-            // ── Header ────────────────────────────────────────────
-            ScreenHeader(
-                title = "Your Progress",
-                subtitle = "Track your rehabilitation journey",
-                onBack = onNavigateBack
+        Spacer(modifier = Modifier.height(Spacing.lg))
+
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.lg),
+            shape = StreamShapes.Large,
+            colors = CardDefaults.cardColors(containerColor = White),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        ) {
+            Column(modifier = Modifier.padding(Spacing.xl)) {
+                Text(
+                    text = stringResource(R.string.progress_history_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextPrimary,
+                    modifier = Modifier.semantics { heading() }
+                )
+                Spacer(modifier = Modifier.height(Spacing.md))
+
+                if (sessions.isEmpty()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(Spacing.xxl),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                    ) {
+                        Icon(
+                            Icons.Default.FitnessCenter,
+                            contentDescription = null,
+                            tint = TextSecondary,
+                            modifier = Modifier.size(48.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.progress_empty_title),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = stringResource(R.string.progress_empty_message),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                } else {
+                    sessions.forEachIndexed { index, session ->
+                        SessionHistoryRow(session = session)
+                        if (index < sessions.lastIndex) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(vertical = Spacing.sm),
+                                color = Slate100
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(Spacing.xxl))
+    }
+}
+
+/** Height of the bars and their labels together. */
+private val CHART_HEIGHT = 144.dp
+
+/**
+ * The scores of the last seven sessions as bars, oldest to newest. The bars are a picture: screen
+ * readers get one sentence instead (how many sessions, the scores in order, highest, lowest, latest).
+ */
+@Composable
+internal fun ScoreChartCard(sessions: List<SessionHistoryItem>) {
+    val chartSessions = sessions.take(7).reversed()
+    val scores = chartSessions.map { it.completionPercent.toInt() }
+    val summary = if (scores.size == 1) {
+        stringResource(R.string.progress_chart_summary_one, scores.first())
+    } else {
+        stringResource(
+            R.string.progress_chart_summary,
+            scores.size, scores.joinToString(", ") { "$it%" }, scores.max(), scores.min(), scores.last()
+        )
+    }
+    val showNumbers = !isLargeText()
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.lg),
+        shape = StreamShapes.Large,
+        colors = CardDefaults.cardColors(containerColor = White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(Spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg)
+        ) {
+            Text(
+                text = stringResource(R.string.progress_chart_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = TextPrimary,
+                modifier = Modifier.semantics { heading() }
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // ── Overview Stats ────────────────────────────────────
-            StatCardRow(
-                items = listOf(
-                    StatItem("$totalSessions", "Sessions", Icons.Default.FitnessCenter, PrimaryBlueText, Blue50),
-                    StatItem("${avgCompletion.toInt()}%", "Avg Score", Icons.AutoMirrored.Filled.TrendingUp, SuccessGreenText, SuccessGreenLight),
-                    StatItem("$totalReps", "Total Reps", Icons.Default.Repeat, WarningOrangeText, WarningOrangeLight)
-                ),
-                modifier = Modifier.padding(horizontal = Spacing.lg)
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // ── Bar Chart ─────────────────────────────────────────
-            if (sessions.isNotEmpty()) {
-                Card(
+            Column(
+                modifier = Modifier.clearAndSetSemantics { contentDescription = summary },
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+            ) {
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    shape = StreamShapes.Large,
-                    colors = CardDefaults.cardColors(containerColor = White),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                        .height(CHART_HEIGHT),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    verticalAlignment = Alignment.Bottom
                 ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        Text(
-                            text = "Recent Session Scores",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Slate900,
-                            fontWeight = FontWeight.Bold
-                        )
-
-                        val chartSessions = sessions.take(7).reversed()
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(120.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.Bottom
+                    chartSessions.forEachIndexed { index, session ->
+                        val pct = session.completionPercent.toFloat()
+                        val fraction = (pct / 100f).coerceIn(0.05f, 1f)
+                        Column(
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            chartSessions.forEachIndexed { index, session ->
-                                // completionPercent is Double — cast to Float for compose
-                                val pct = session.completionPercent.toFloat()
-                                val barHeight = (pct / 100f).coerceIn(0.05f, 1f)
-                                val barColor = when {
-                                    pct >= 90f -> SuccessGreenSolid
-                                    pct >= 70f -> PrimaryBlueSolid
-                                    pct >= 50f -> WarningOrangeSolid
-                                    else -> ErrorRedSolid
-                                }
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Bottom
-                                ) {
+                            // The bar area takes what the number labels leave; the bar is its share of that
+                            // area, so the label under the tallest bar is never pushed out and cut.
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Spacer(modifier = Modifier.weight(maxOf(1f - fraction, 0.001f)))
+                                // The numbers are repeated in the summary and the history list; at large
+                                // text they would not fit over a seventh of the width, so they are left out.
+                                if (showNumbers) {
                                     Text(
                                         text = "${pct.toInt()}%",
                                         style = MaterialTheme.typography.labelSmall, // caption
                                         color = TextSecondary,
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .fillMaxHeight(barHeight)
-                                            .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                                            .background(barColor)
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        text = "${index + 1}",
-                                        style = MaterialTheme.typography.labelSmall, // caption
-                                        color = TextSecondary,
-                                        textAlign = TextAlign.Center,
+                                        maxLines = 1
                                     )
                                 }
-                            }
-                        }
-                        Text(
-                            text = "Sessions (oldest → newest)",
-                            style = MaterialTheme.typography.labelSmall, // caption
-                            color = TextSecondary,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-
-            // ── Score Legend ──────────────────────────────────────
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                shape = StreamShapes.Large,
-                colors = CardDefaults.cardColors(containerColor = White),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-            ) {
-                ScoreLegend(modifier = Modifier.padding(Spacing.lg))
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // ── Session History ───────────────────────────────────
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                shape = StreamShapes.Large,
-                colors = CardDefaults.cardColors(containerColor = White),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text(
-                        text = "Session History",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Slate900,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    if (sessions.isEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(32.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(
-                                    Icons.Default.FitnessCenter,
-                                    contentDescription = null,
-                                    tint = Slate300,
-                                    modifier = Modifier.size(48.dp)
-                                )
-                                Text(
-                                    text = "No sessions yet",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = TextSecondary
-                                )
-                                Text(
-                                    text = "Complete your first exercise to see history",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = TextSecondary,
-                                    textAlign = TextAlign.Center
+                                Box(
+                                    modifier = Modifier
+                                        .weight(fraction)
+                                        .fillMaxWidth()
+                                        .clip(StreamShapes.XSmall)
+                                        .background(session.band.solidColor)
                                 )
                             }
-                        }
-                    } else {
-                        sessions.forEachIndexed { index, session ->
-                            SessionHistoryRow(session = session)
-                            if (index < sessions.lastIndex) {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(vertical = 8.dp),
-                                    color = Slate100
-                                )
-                            }
+                            Spacer(modifier = Modifier.height(Spacing.xs))
+                            Text(
+                                text = "${index + 1}",
+                                style = MaterialTheme.typography.labelSmall, // caption
+                                color = TextSecondary,
+                                textAlign = TextAlign.Center
+                            )
                         }
                     }
                 }
+                Text(
+                    text = stringResource(R.string.progress_chart_caption),
+                    style = MaterialTheme.typography.labelSmall, // caption
+                    color = TextSecondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
-
-            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }
@@ -258,15 +326,18 @@ fun ProgressScreen(
 // ── Session History Item ──────────────────────────────────────────────
 @Composable
 fun SessionHistoryRow(session: SessionHistoryItem) {
-    // ✅ durationSeconds not duration_seconds
     val minutes = session.durationSeconds / 60
     val seconds = session.durationSeconds % 60
-    val duration = if (minutes > 0) "${minutes}m ${seconds}s" else "${seconds}s"
+    val duration = if (minutes > 0) {
+        stringResource(R.string.duration_minutes, minutes) + " " + stringResource(R.string.duration_seconds, seconds)
+    } else {
+        stringResource(R.string.duration_seconds, seconds)
+    }
 
     // With larger text the score chip would squeeze the exercise name into a few letters per line,
     // so it moves under the name instead of beside it.
     val chipBelow = isLargeText()
-    val chip = @Composable { StatusChip(text = session.score, colors = scoreChipColors(session.score)) }
+    val chip = @Composable { StatusChip(text = stringResource(session.band.labelRes), colors = session.band.chipColors) }
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -289,16 +360,23 @@ fun SessionHistoryRow(session: SessionHistoryItem) {
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = session.exerciseName,             // ✅
+                text = session.exerciseName,
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextPrimary,
                 fontWeight = FontWeight.Medium
             )
             Text(
-                text = "${session.repsCompleted} reps • $duration",   // ✅
+                text = stringResource(
+                    R.string.progress_session_detail,
+                    pluralStringResource(R.plurals.plural_reps, session.repsCompleted, session.repsCompleted),
+                    duration
+                ),
                 style = MaterialTheme.typography.labelMedium,
                 color = TextSecondary
             )
+            dayText(session.createdAt)?.let {
+                Text(text = it, style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+            }
             if (chipBelow) {
                 Spacer(modifier = Modifier.height(Spacing.sm))
                 chip()
@@ -307,4 +385,3 @@ fun SessionHistoryRow(session: SessionHistoryItem) {
         if (!chipBelow) chip()
     }
 }
-

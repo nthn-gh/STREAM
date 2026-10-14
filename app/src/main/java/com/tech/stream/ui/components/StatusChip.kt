@@ -77,11 +77,3 @@ fun StatusChip(
         }
     }
 }
-
-/** The one mapping from a score band ("Excellent", "Good", "Fair", anything else) to chip colours. */
-fun scoreChipColors(score: String): ChipColors = when (score) {
-    "Excellent" -> ChipColors.Success
-    "Good" -> ChipColors.Info
-    "Fair" -> ChipColors.Warning
-    else -> ChipColors.Error
-}

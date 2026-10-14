@@ -53,9 +53,28 @@ import com.tech.stream.ui.theme.StreamShapes
 import com.tech.stream.ui.theme.TextPrimary
 import com.tech.stream.ui.theme.TextSecondary
 import com.tech.stream.ui.theme.White
+import com.tech.stream.data.model.ScoreBand
+import com.tech.stream.ui.components.labelRes
 
 /** A question and its answer, both from strings.xml. */
-data class FaqItem(@StringRes val question: Int, @StringRes val answer: Int)
+data class FaqItem(
+    @StringRes val question: Int,
+    @StringRes val answer: Int,
+    /** Format arguments for the answer, for an answer that quotes numbers or names owned elsewhere. */
+    val answerArgs: @Composable () -> Array<Any> = { emptyArray() }
+)
+
+/** The score answer's arguments: every band name and threshold comes from [ScoreBand] (single source). */
+@Composable
+private fun scoreAnswerArgs(): Array<Any> {
+    val (excellent, good, fair, needsWork) = ScoreBand.entries
+    return arrayOf(
+        stringResource(excellent.labelRes), excellent.minPercent,
+        stringResource(good.labelRes), good.minPercent,
+        stringResource(fair.labelRes), fair.minPercent,
+        stringResource(needsWork.labelRes)
+    )
+}
 
 /**
  * The questions, in the order shown. The score thresholds in faq_5_a and the privacy sentence in
@@ -67,7 +86,7 @@ val HelpFaqs = listOf(
     FaqItem(R.string.faq_2_q, R.string.faq_2_a),
     FaqItem(R.string.faq_3_q, R.string.faq_3_a),
     FaqItem(R.string.faq_4_q, R.string.faq_4_a),
-    FaqItem(R.string.faq_5_q, R.string.faq_5_a),
+    FaqItem(R.string.faq_5_q, R.string.faq_5_a, answerArgs = { scoreAnswerArgs() }),
     FaqItem(R.string.faq_6_q, R.string.faq_6_a),
     FaqItem(R.string.faq_7_q, R.string.faq_7_a),
     FaqItem(R.string.faq_8_q, R.string.faq_8_a)
@@ -181,7 +200,7 @@ fun FaqRow(faq: FaqItem, startExpanded: Boolean = false) {
             exit = shrinkVertically(animationSpec = tween(200))
         ) {
             Text(
-                text = stringResource(faq.answer),
+                text = stringResource(faq.answer, *faq.answerArgs()),
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary,
                 modifier = Modifier.padding(top = Spacing.sm)

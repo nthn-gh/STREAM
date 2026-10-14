@@ -1,4 +1,1 @@
 camera_permission_blocked@2.0x | (someti|mes
-message_bubbles@2.0x | 2026-10-10T08:17:05.456+0|0:00
-notification_cards@2.0x | exerc|ises
-notification_cards@2.0x | update|d

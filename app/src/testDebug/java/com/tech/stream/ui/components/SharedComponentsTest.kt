@@ -282,8 +282,8 @@ class SharedComponentsTest {
     fun noLegendEntryIsBrokenAtAnySizeAndTheyWrapWhole() {
         listOf(1.0f, 1.3f, 2.0f).forEach { scale ->
             run(scale, { ScoreLegend() }) {
-                ScoreLegendEntries.forEach { entry ->
-                    assertEquals("${entry.label} at ${scale}x", 1, onNodeWithText(entry.label).lineCount())
+                listOf("Excellent", "Good", "Fair", "Needs Work").forEach { name ->
+                    assertEquals("$name at ${scale}x", 1, onNodeWithText(name).lineCount())
                 }
             }
         }

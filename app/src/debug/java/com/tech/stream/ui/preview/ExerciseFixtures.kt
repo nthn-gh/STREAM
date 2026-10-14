@@ -45,4 +45,15 @@ object ExerciseFixtures {
         SessionHistoryItem(exerciseName = "Shoulder flexion", repsCompleted = 10, targetReps = 10, durationSeconds = 185),
         SessionHistoryItem(exerciseName = "Wrist rotation", repsCompleted = 6, targetReps = 12, durationSeconds = 120)
     )
+
+    /** Seven sessions, newest first, one in each score band and a few in between. */
+    val history = listOf(
+        SessionHistoryItem(exerciseName = "Shoulder flexion", repsCompleted = 10, targetReps = 10, durationSeconds = 185),
+        SessionHistoryItem(exerciseName = "Elbow extension", repsCompleted = 8, targetReps = 10, durationSeconds = 150),
+        SessionHistoryItem(exerciseName = "Wrist rotation", repsCompleted = 6, targetReps = 12, durationSeconds = 120),
+        SessionHistoryItem(exerciseName = "Grip and release", repsCompleted = 2, targetReps = 10, durationSeconds = 45),
+        SessionHistoryItem(exerciseName = "Shoulder flexion", repsCompleted = 9, targetReps = 10, durationSeconds = 170),
+        SessionHistoryItem(exerciseName = "Elbow extension", repsCompleted = 7, targetReps = 10, durationSeconds = 140),
+        SessionHistoryItem(exerciseName = "Wrist rotation", repsCompleted = 5, targetReps = 10, durationSeconds = 100)
+    )
 }

@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import com.tech.stream.data.model.ScoreBand
 
 /** The rules the shared components keep that need no screen to check. */
 class ComponentsContractTest {
@@ -75,11 +76,10 @@ class ComponentsContractTest {
 
     @Test
     fun scoreBandsMapToChipColoursInOnePlace() {
-        assertEquals(ChipColors.Success, scoreChipColors("Excellent"))
-        assertEquals(ChipColors.Info, scoreChipColors("Good"))
-        assertEquals(ChipColors.Warning, scoreChipColors("Fair"))
-        assertEquals(ChipColors.Error, scoreChipColors("Try Again"))
-        assertEquals(ChipColors.Error, scoreChipColors("anything else"))
+        assertEquals(ChipColors.Success, ScoreBand.EXCELLENT.chipColors)
+        assertEquals(ChipColors.Info, ScoreBand.GOOD.chipColors)
+        assertEquals(ChipColors.Warning, ScoreBand.FAIR.chipColors)
+        assertEquals(ChipColors.Error, ScoreBand.NEEDS_WORK.chipColors)
     }
 
     // ------------------------------------------------------------------ components use tokens only

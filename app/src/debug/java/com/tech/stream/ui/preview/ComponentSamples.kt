@@ -44,6 +44,11 @@ import com.tech.stream.ui.screens.patient.CaregiverContent
 import com.tech.stream.ui.components.SectionCard
 import com.tech.stream.ui.components.InfoRow
 import com.tech.stream.ui.components.NavRow
+import com.tech.stream.ui.screens.patient.ScoreChartCard
+import com.tech.stream.ui.screens.patient.ProgressContent
+import com.tech.stream.ui.screens.patient.NotificationsContent
+import com.tech.stream.ui.screens.patient.ChatInputBar
+import com.tech.stream.data.model.Notification
 
 /**
  * B5: the shared components, each at the sizes where it can go wrong. Preview-only fixture data;
@@ -116,7 +121,7 @@ object ComponentSamples {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     StatusChip("Fair", ChipColors.Warning)
-                    StatusChip("Try Again", ChipColors.Error)
+                    StatusChip("Needs Work", ChipColors.Error)
                 }
             }
         },
@@ -212,6 +217,36 @@ object ComponentSamples {
                 InfoRow(Icons.Default.Check, ChipColors.Neutral, "App version", "1.0")
                 NavRow(Icons.Default.Check, ChipColors.Neutral, "Help and questions", onClick = {})
             }
+        },
+        // ── B8: Progress, Notifications, Messages ──
+        BaselineSamples.Sample("score_chart") {
+            Column(modifier = Modifier.padding(vertical = 16.dp)) { ScoreChartCard(ExerciseFixtures.history) }
+        },
+        BaselineSamples.Sample("progress_screen_full", atNormalFontOnly = true) {
+            Box(Modifier.height(800.dp)) { ProgressContent(sessions = ExerciseFixtures.history, onNavigateBack = {}) }
+        },
+        BaselineSamples.Sample("notifications_error_empty", atNormalFontOnly = true) {
+            Box(Modifier.height(480.dp)) {
+                NotificationsContent(
+                    isLoading = false, notifications = emptyList(), error = "Can't reach the server. Check your connection.",
+                    onNavigateBack = {}, onMarkAllRead = {}, onMarkRead = {}, onRetry = {}
+                )
+            }
+        },
+        BaselineSamples.Sample("notifications_error_with_list", atNormalFontOnly = true) {
+            Box(Modifier.height(640.dp)) {
+                NotificationsContent(
+                    isLoading = false,
+                    notifications = listOf(
+                        Notification(id = "1", title = "Time for your exercises", body = "You have 3 exercises waiting today.", type = "session_reminder", read = false, createdAt = "2026-10-10T07:00:00Z")
+                    ),
+                    error = "Could not refresh. Showing what you already had.",
+                    onNavigateBack = {}, onMarkAllRead = {}, onMarkRead = {}, onRetry = {}
+                )
+            }
+        },
+        BaselineSamples.Sample("chat_input_bar") {
+            Column { ChatInputBar(text = "", onTextChange = {}, onSend = {}, enabled = true) }
         },
         BaselineSamples.Sample("inline_message_kinds") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 16.dp)) {

@@ -1,7 +1,5 @@
 package com.tech.stream.ui.screens
 
-import com.tech.stream.data.model.SessionHistoryItem
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -86,19 +84,6 @@ class B9SourceRulesTest {
     }
 
     // ------------------------------------------------------------------ Help content stays true
-
-    @Test
-    fun theHelpScoreAnswerMatchesTheRealScoringAndNamesTheRealBands() {
-        val en = strings("values")
-        val answer = en.getValue("faq_5_a")
-        listOf("90%", "70%", "50%").forEach { assertTrue("$it missing from faq_5_a", it in answer) }
-        // the real bands, from the model: 9/10 Excellent, 7/10 Good, 5/10 Fair, 4/10 below
-        val bands = listOf(9 to "Excellent", 7 to "Good", 5 to "Fair", 4 to "Needs Work")
-        bands.forEach { (reps, band) ->
-            assertEquals(band, SessionHistoryItem(repsCompleted = reps, targetReps = 10).score)
-            assertTrue("$band missing from faq_5_a", band in answer)
-        }
-    }
 
     @Test
     fun theHelpVideoAnswerSaysWhatTheCameraConsentSays() {

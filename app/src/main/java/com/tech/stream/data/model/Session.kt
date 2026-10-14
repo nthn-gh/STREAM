@@ -62,13 +62,12 @@ data class SessionHistoryItem(
     val createdAt: String?
         get() = completedAt ?: startedAt
 
+    val band: ScoreBand
+        get() = ScoreBand.forPercent(completionPercent)
+
+    /** The band's stored name; what the patient reads comes from strings.xml through [band]. */
     val score: String
-        get() = when {
-            completionPercent >= 90.0 -> "Excellent"
-            completionPercent >= 70.0 -> "Good"
-            completionPercent >= 50.0 -> "Fair"
-            else -> "Needs Work"
-        }
+        get() = band.englishName
 }
 
 typealias SessionWithExercise = SessionHistoryItem

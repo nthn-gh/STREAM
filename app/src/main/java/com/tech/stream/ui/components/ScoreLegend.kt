@@ -16,45 +16,33 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import com.tech.stream.ui.theme.ErrorRedSolid
-import com.tech.stream.ui.theme.PrimaryBlueSolid
 import com.tech.stream.ui.theme.Spacing
-import com.tech.stream.ui.theme.SuccessGreenSolid
 import com.tech.stream.ui.theme.TextSecondary
-import com.tech.stream.ui.theme.WarningOrangeSolid
-
-/** One entry of a colour key: a dot and the word it stands for. */
-data class LegendEntry(val color: Color, val label: String)
-
-/** The four score bands, in the colours used for the score chips and bars. */
-val ScoreLegendEntries = listOf(
-    LegendEntry(SuccessGreenSolid, "Excellent"),
-    LegendEntry(PrimaryBlueSolid, "Good"),
-    LegendEntry(WarningOrangeSolid, "Fair"),
-    LegendEntry(ErrorRedSolid, "Try Again")
-)
+import androidx.compose.ui.res.stringResource
+import com.tech.stream.data.model.ScoreBand
 
 /**
- * A colour key. Entries sit in a row and wrap to the next line whole (the dot and its words stay
- * together), so "Try Again" is never cut into letters however large the text is.
+ * The colour key: one dot and name per [ScoreBand], in the colours and words the chips and the bars
+ * use (and the Help answer describes). Entries sit in a row and wrap to the next line whole, so a name
+ * is never cut into letters however large the text is.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ScoreLegend(
     modifier: Modifier = Modifier,
-    entries: List<LegendEntry> = ScoreLegendEntries
+    bands: List<ScoreBand> = ScoreBand.entries
 ) {
     FlowRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(Spacing.lg, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
-        entries.forEach { LegendItem(it) }
+        bands.forEach { LegendItem(it.solidColor, stringResource(it.labelRes)) }
     }
 }
 
 @Composable
-fun LegendItem(entry: LegendEntry) {
+fun LegendItem(color: Color, label: String) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
@@ -63,10 +51,10 @@ fun LegendItem(entry: LegendEntry) {
             modifier = Modifier
                 .size(Spacing.md)
                 .clip(CircleShape)
-                .background(entry.color)
+                .background(color)
         )
         Text(
-            text = entry.label,
+            text = label,
             style = MaterialTheme.typography.labelMedium,
             color = TextSecondary
         )
