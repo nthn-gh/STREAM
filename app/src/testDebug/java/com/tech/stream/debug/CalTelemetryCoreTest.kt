@@ -518,4 +518,64 @@ class CalTelemetryCoreTest {
         assertEquals("SEVERE", CalFormat.thermalName(3))
         assertEquals("UNKNOWN", CalFormat.thermalName(99))
     }
+
+    // ------------------------------------------------------------------ rep line (B follow-up)
+
+    @Test
+    fun `rep window collects angle range, excursion, zone and the gates of a second of frames`() {
+        val agg = RepAggregator()
+        agg.add(170f, 0f, "RESET", "PASS", 0)
+        agg.add(150f, 20f, "MID", "PASS", 0)
+        agg.add(120f, 50f, null, "HAND_MISSING", 0)
+        agg.add(121f, 49f, null, "HAND_MISSING", 0)
+        agg.add(122f, 48f, null, "FINGERS", 1)
+        val w = agg.take()!!
+        assertEquals(5, w.frames)
+        assertEquals(1, w.reps)
+        assertEquals(120f, w.angleMin)
+        assertEquals(170f, w.angleMax)
+        assertEquals(122f, w.angleLast)
+        assertEquals(50f, w.excursionMax)
+        assertEquals(48f, w.excursionLast)
+        assertEquals("MID", w.zoneLast)
+        assertEquals(mapOf("PASS" to 2, "HAND_MISSING" to 2, "FINGERS" to 1), w.gates)
+        assertEquals("the most frequent failing gate", "HAND_MISSING", w.blockingGate)
+    }
+
+    @Test
+    fun `rep window starts fresh after it is taken and is null when no frame came`() {
+        val agg = RepAggregator()
+        assertEquals(null, agg.take())
+        agg.add(100f, 10f, "MID", "PASS", 0)
+        agg.take()
+        assertEquals(null, agg.take())
+        agg.add(90f, 5f, "RESET", "PASS", 0)
+        val w = agg.take()!!
+        assertEquals(1, w.frames)
+        assertEquals(90f, w.angleMin)
+        assertEquals(5f, w.excursionMax)
+        assertEquals(null, w.blockingGate)
+    }
+
+    @Test
+    fun `rep line shows what is needed to tell which gate blocks`() {
+        val agg = RepAggregator()
+        agg.add(120f, 50f, null, "HAND_MISSING", 2)
+        agg.add(125f, 45f, null, "ELBOW_FAR", 2)
+        agg.add(126f, 44f, null, "HAND_MISSING", 2)
+        val line = CalFormat.rep(agg.take()!!, "ELBOW_FLEXION", "LEFT", baseline = 170.2f, peak = 93.5f, reset = 16.5f)
+        assertEquals(
+            "rep ex=ELBOW_FLEXION arm=LEFT reps=2 frames=3 angle=126.0 [120.0..126.0] excursion=44.0 max=50.0 " +
+                "base=170.2 peak_delta=93.5 reset_delta=16.5 zone=n/a gate=HAND_MISSING gates{HAND_MISSING=2 ELBOW_FAR=1}",
+            line
+        )
+    }
+
+    @Test
+    fun `rep line copes with an uncalibrated counter`() {
+        val agg = RepAggregator()
+        agg.add(100f, 70f, "MID", "PASS", 0)
+        val line = CalFormat.rep(agg.take()!!, "ELBOW_FLEXION", "unassigned", baseline = null, peak = null, reset = null)
+        assertTrue(line, line.contains("base=n/a") && line.contains("peak_delta=n/a") && line.contains("gate=none"))
+    }
 }

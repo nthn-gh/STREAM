@@ -20,6 +20,8 @@ class RepCounter(
     private var baseline: Baseline? = null
     private var thresholds: Thresholds? = null
     private var runningPeakExcursion = 0f
+    private var debugGate = Gate.NONE
+    private var debugZone: String? = null
     private var repJustCompleted = false
     private var completedRepPeakExcursion = 0f
 
@@ -73,8 +75,26 @@ class RepCounter(
         val repCompleted: Boolean = false,
         /** Largest excursion reached during the rep that just completed; 0 otherwise. */
         val completedRepPeakExcursion: Float = 0f,
-        val isCalibrated: Boolean = false
+        val isCalibrated: Boolean = false,
+        /**
+         * Debug telemetry only (nothing reads these to decide anything): the zone this frame fell in
+         * (PEAK, RESET, MID) and the first gate that stopped the frame (see [Gate]); null/NONE when no gate
+         * applied.
+         */
+        val zone: String? = null,
+        val gate: String = Gate.NONE
     )
+
+    /** Names of the gates, for the debug telemetry line. */
+    object Gate {
+        const val NONE = "PASS"
+        const val NO_ARM = "NO_ARM"
+        const val NO_ANGLE = "NO_ANGLE"
+        const val HAND_MISSING = "HAND_MISSING"
+        const val FINGERS = "FINGERS"
+        const val ELBOW_FAR = "ELBOW_FAR"
+        const val ARM_BENT = "ARM_BENT"
+    }
 
     private data class ArmPose(
         val side: ArmSide,
@@ -99,6 +119,9 @@ class RepCounter(
     private enum class Zone { PEAK, RESET, MID }
 
     val activeArm: ArmSide? get() = trackedArm
+
+    /** The calibrated start angle, or null; read only by the debug telemetry. */
+    val baselineAngle: Float? get() = baseline?.angle
     val isCalibrated: Boolean get() = baseline != null
 
     /**
@@ -197,7 +220,8 @@ class RepCounter(
                     ?: "Move your full arm into frame",
                 isCorrectForm = false,
                 trackedArm = preferredArm,
-                isCalibrated = isCalibrated
+                isCalibrated = isCalibrated,
+                gate = Gate.NO_ARM
             )
         }
 
@@ -214,11 +238,14 @@ class RepCounter(
                 handDetected = trackedHand != null,
                 trackedHandIndex = trackedHand?.index,
                 extendedFingerCount = trackedHand?.fingerExtendedCount ?: 0,
-                isCalibrated = isCalibrated
+                isCalibrated = isCalibrated,
+                gate = Gate.NO_ANGLE
             )
         }
 
         val excursion = abs(angle - referenceAngle())
+        debugGate = Gate.NONE
+        debugZone = null
         countRep(angle, excursion, armPose, trackedHand)
 
         return RepResult(
@@ -233,7 +260,9 @@ class RepCounter(
             excursion = excursion,
             repCompleted = repJustCompleted,
             completedRepPeakExcursion = completedRepPeakExcursion,
-            isCalibrated = isCalibrated
+            isCalibrated = isCalibrated,
+            zone = debugZone,
+            gate = debugGate
         )
     }
 
@@ -294,14 +323,17 @@ class RepCounter(
         when {
             handPose == null -> {
                 isCorrectForm = false
+                debugGate = Gate.HAND_MISSING
                 feedback = "Show your $armLabel hand for full tracking"
             }
             !openHand -> {
                 isCorrectForm = false
+                debugGate = Gate.FINGERS
                 feedback = "Open at least 3 fingers on your $armLabel hand"
             }
             !elbowCloseToBody -> {
                 isCorrectForm = false
+                debugGate = Gate.ELBOW_FAR
                 feedback = "Keep your $armLabel elbow close to your side"
             }
             else -> applyZone(
@@ -326,14 +358,17 @@ class RepCounter(
         when {
             handPose == null -> {
                 isCorrectForm = false
+                debugGate = Gate.HAND_MISSING
                 feedback = "Keep your $armLabel hand visible while lifting"
             }
             !openHand -> {
                 isCorrectForm = false
+                debugGate = Gate.FINGERS
                 feedback = "Extend your fingers on the $armLabel hand"
             }
             !elbowStraight -> {
                 isCorrectForm = false
+                debugGate = Gate.ARM_BENT
                 feedback = "Keep your $armLabel arm straighter"
             }
             else -> applyZone(
@@ -355,10 +390,12 @@ class RepCounter(
         when {
             handPose == null -> {
                 isCorrectForm = false
+                debugGate = Gate.HAND_MISSING
                 feedback = "Show your $armLabel hand for wrist tracking"
             }
             !openHand -> {
                 isCorrectForm = false
+                debugGate = Gate.FINGERS
                 feedback = "Spread your $armLabel fingers during the wrist rotation"
             }
             else -> applyZone(
@@ -383,6 +420,7 @@ class RepCounter(
         peakForm: Boolean,
         weakPeakFeedback: String?
     ) {
+        debugZone = zone.name
         when (zone) {
             Zone.RESET -> {
                 if (isInUpPosition) {

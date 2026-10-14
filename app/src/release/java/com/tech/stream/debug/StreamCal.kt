@@ -40,6 +40,7 @@ object StreamCal {
         counter: RepCounter
     ) = Unit
 
+    fun onRepFrame(result: RepCounter.RepResult, counter: RepCounter) = Unit
     fun onAttemptDone(measurement: BaselineCalibrator.Measurement, thresholds: RepCounter.Thresholds?) = Unit
     fun onAttemptRejected(message: String, measurement: BaselineCalibrator.Measurement) = Unit
     fun onAttemptTimedOut(reason: BaselineCalibrator.FailureReason) = Unit

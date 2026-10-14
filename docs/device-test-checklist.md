@@ -435,6 +435,12 @@ The overlay is now placed with the same crop and mirror as the camera picture, u
 
 **Expected:** if the text is longer than the space, the bottom edge of the boxes fades out; scroll the boxes to read the rest. With short text there is no fade.
 
+### SES-0 Finish saves the session (do this before anything else in this section)
+The step list, the Supabase API log lines to expect and the read-only confirmation query are in `docs/session-save-and-rep-count-investigation.md` ("Phone test for the save").
+1. Debug build, test patient, start Elbow Extension, wait for the calibration, press **Finish**, then **End session**.
+
+**Expected:** the summary screen opens (no red banner); in the API log `PATCH /rest/v1/sessions` 200 then `POST /rest/v1/session_logs` 201; in the database the row is `completed` with a log and the stored stats changed. Pause then Resume also work (a PATCH 200 each, no banner). Tell me the exact banner text and the API log lines if anything differs.
+
 ### SES-9 Panel at large text
 1. Font 1.3 and 2.0, any exercise. **Expected:** "4 / 10 reps" (or the target, for an exercise that is not counted) is fully visible without scrolling the panel, Pause and Finish are not cut off, Call 911 is fully visible, and the camera is at least 40% of the screen height.
 

@@ -449,6 +449,61 @@ data class LiveReadout(
 )
 
 /** Every STREAM_CAL line is built here, so the formats can be golden-tested. */
+/** What the rep counter saw during one stretch of rep frames (about a second). */
+data class RepWindow(
+    val frames: Int,
+    val reps: Int,
+    val angleLast: Float,
+    val angleMin: Float,
+    val angleMax: Float,
+    val excursionLast: Float,
+    val excursionMax: Float,
+    val zoneLast: String?,
+    val gates: Map<String, Int>
+) {
+    /** The gate that stopped the most frames in the window, or null when every frame passed. */
+    val blockingGate: String?
+        get() = gates.filterKeys { it != "PASS" }.maxByOrNull { it.value }?.key
+}
+
+/** Collects rep frames between two log lines. Not thread-safe: the caller holds its lock. */
+class RepAggregator {
+    private var frames = 0
+    private var reps = 0
+    private var angleLast = 0f
+    private var angleMin = Float.MAX_VALUE
+    private var angleMax = -Float.MAX_VALUE
+    private var excursionLast = 0f
+    private var excursionMax = 0f
+    private var zoneLast: String? = null
+    private val gates = LinkedHashMap<String, Int>()
+
+    fun add(angle: Float, excursion: Float, zone: String?, gate: String, repCount: Int) {
+        frames++
+        reps = repCount
+        angleLast = angle
+        if (angle < angleMin) angleMin = angle
+        if (angle > angleMax) angleMax = angle
+        excursionLast = excursion
+        if (excursion > excursionMax) excursionMax = excursion
+        if (zone != null) zoneLast = zone
+        gates[gate] = (gates[gate] ?: 0) + 1
+    }
+
+    /** The window so far, and a fresh start; null when no frame arrived. */
+    fun take(): RepWindow? {
+        if (frames == 0) return null
+        val window = RepWindow(frames, reps, angleLast, angleMin, angleMax, excursionLast, excursionMax, zoneLast, LinkedHashMap(gates))
+        frames = 0
+        angleMin = Float.MAX_VALUE
+        angleMax = -Float.MAX_VALUE
+        excursionMax = 0f
+        zoneLast = null
+        gates.clear()
+        return window
+    }
+}
+
 object CalFormat {
 
     private fun f1(x: Float): String = String.format(Locale.ROOT, "%.1f", x)
@@ -593,6 +648,30 @@ object CalFormat {
             .append(" cls_mismatch=").append(c.mismatch)
             .append(" rom_min=").append(a.romMin?.let { f1(it.toFloat()) } ?: "n/a")
         return sb.toString()
+    }
+
+    /**
+     * One line per second of rep frames: where the arm is against the calibrated thresholds, which zone it
+     * was in, and which gate stopped frames (a gate that fails means the frame did not move the counter).
+     */
+    fun rep(w: RepWindow, exercise: String, arm: String, baseline: Float?, peak: Float?, reset: Float?): String {
+        val sb = StringBuilder(200)
+        sb.append("rep ex=").append(exercise).append(" arm=").append(arm)
+            .append(" reps=").append(w.reps)
+            .append(" frames=").append(w.frames)
+            .append(" angle=").append(f1(w.angleLast)).append(" [").append(f1(w.angleMin)).append("..").append(f1(w.angleMax)).append(']')
+            .append(" excursion=").append(f1(w.excursionLast)).append(" max=").append(f1(w.excursionMax))
+            .append(" base=").append(opt1(baseline)).append(" peak_delta=").append(opt1(peak)).append(" reset_delta=").append(opt1(reset))
+            .append(" zone=").append(w.zoneLast ?: "n/a")
+            .append(" gate=").append(w.blockingGate ?: "none")
+            .append(" gates{")
+        var first = true
+        for ((name, count) in w.gates) {
+            if (!first) sb.append(' ')
+            first = false
+            sb.append(name).append('=').append(count)
+        }
+        return sb.append('}').toString()
     }
 
     fun fallback(exercise: String, arm: String, attemptsFailed: Int): String =

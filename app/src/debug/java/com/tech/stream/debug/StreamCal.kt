@@ -46,6 +46,10 @@ object StreamCal {
     private val perf = PerfAggregator()
     private val sec = CaptureCounters()
     private val att = CaptureCounters()
+    private val repAgg = RepAggregator()
+    private var repBaseline: Float? = null
+    private var repPeak: Float? = null
+    private var repReset: Float? = null
 
     private val _overlayEnabled = MutableStateFlow(false)
     val overlayEnabled: StateFlow<Boolean> = _overlayEnabled.asStateFlow()
@@ -389,6 +393,22 @@ object StreamCal {
         }
     }
 
+    /**
+     * Called for every frame the rep counter processes (after calibration). Only adds to a counter; the
+     * line is written once a second from the tick. Reads what the counter already decided, changes nothing.
+     */
+    fun onRepFrame(result: RepCounter.RepResult, counter: RepCounter) {
+        if (!on()) return
+        synchronized(lock) {
+            repAgg.add(result.angle, result.excursion, result.zone, result.gate, result.repCount)
+            repBaseline = counter.baselineAngle
+            repPeak = counter.currentThresholds()?.peakDelta
+            repReset = counter.currentThresholds()?.resetDelta
+            activitySinceTick = true
+            ensureTickLocked()
+        }
+    }
+
     fun onAttemptDone(measurement: BaselineCalibrator.Measurement, thresholds: RepCounter.Thresholds?) {
         if (!on()) return
         finishAttempt(
@@ -541,6 +561,9 @@ object StreamCal {
                 lastThermal = thermalNameLocked()
                 if (!sessionLineDone) emitSessionLineLocked()
                 emit(CalFormat.perf(window, lastThermal))
+            }
+            if (tickCount % TICKS_PER_SEC == 0) {
+                repAgg.take()?.let { emit(CalFormat.rep(it, exType?.name ?: "unknown", armName, repBaseline, repPeak, repReset)) }
             }
             if (overlayOn) publishLiveLocked(snapshot)
             if (sessionActive) handler.postDelayed(tick, TICK_MS) else tickRunning = false

@@ -76,6 +76,61 @@ Live `sessions` (from the schema snapshot): `id, patient_id, exercise_id, reps_c
 
 Build these four bodies from a type kotlinx can serialize: one `@Serializable` data class each (for example `SessionCompletionBody(status, durationSeconds, completedAt)` and `SessionStatusBody(status, durationSeconds)`), or a `buildJsonObject { put(...) }`. About 30 lines in `SessionRepository.kt` and `TherapistRepository.kt`, plus a regression test that encodes every body through the client's serializer and a source-scan test that fails on a mixed-type `mapOf` passed to `update(` / `insert(`. The already approved follow-up (treat "0 rows updated" as a failure, `.select()` on the update) belongs in the same change. Until it is applied **no session can be saved and the portal and the Android therapist view will never show a completed session**; the stats work is blocked on it.
 
+## A-fix. What was changed (2026-10-14, approved)
+
+- **Typed bodies** (`data/supabase/RequestBodies.kt`): `SessionCompletionBody`, `SessionStatusBody`, `SessionResumeBody` (the resume-on-start update too), `PlanExerciseUpdateBody`, `AlertResolveBody` replace every `mapOf` with two or more entries in `update(`. Fields have no default value, so a null (clearing `difficulty`) is really sent.
+- **0 rows updated is a failure:** the completion and the pause/resume updates ask for the row back (`select()`); an empty answer (row-level security hid the row, or a wrong id) becomes the normal error banner ("Something went wrong. Please try again."), and **no `session_logs` row is written after a failed update**.
+- **Nullable:** `Session.status` and `SessionLog.accuracyScore` are nullable; a row with a null no longer fails the whole list (history item: status "", score unknown = null, the therapist screen shows a dash).
+- **Logging:** `completeSession` and pause/resume log their failure through `SafeLog` (tag `SessionRepository`, level W: exception class and a sanitized first line), so Logcat shows the cause next time.
+- **Tests:** `RequestBodiesTest` (every body through the client's real serializer, plus the old mixed map failing as proof), `RequestBodiesSourceRulesTest` (a map with 2+ entries in `update(` / `insert(` / `upsert(` is banned, the checker is tested on both kinds), `SessionRepositoryTest` (a fake HTTP server records the exact requests: PATCH then POST with the right bodies and `Prefer: return=representation`; 0 rows, a 500 and a failed log insert are failures; pause and resume; a list with a null status and a null score still loads). `SessionRepository` now takes its client as a parameter (default: the app's client), which is what makes this testable; nothing else changed in how it is called. New test dependency: `ktor-client-mock` (tests only).
+- **`TmpEncodingReproTest.kt` and the other throwaway tests used for the investigation are not in the tree and were never committed** (checked with `git log --all` and a search of the tree).
+
+### Phone test for the save (and what the server should show)
+
+1. Debug build installed (`./gradlew :app:installDebug`), signed in as the test patient. Start **Elbow Extension**. Wait for the calibration to finish (or choose "Count with standard settings" after two failures).
+2. Without bothering about reps, press **Finish**. You are asked "End now? You did 0 of 10 reps." Choose **End session**. **Expected:** "Saving session..." for a moment, then the session summary screen. (Before the fix: the red banner "Unexpected response from the server.")
+3. Back on Home, the activity list shows the session as completed. Open Progress too.
+4. **Pause test:** start another session, press Pause, then Resume; no banner should appear (and see the API log below).
+
+**Supabase dashboard > Logs > API Edge logs** (filter by path `/rest/v1/`). For step 2 you should see, in this order, within a second:
+
+| # | Request | Status |
+|---|---|---|
+| 1 | `PATCH /rest/v1/sessions?id=eq.<uuid>&select=*` (header `Prefer: return=representation`) | **200** (body: one row, `status: completed`) |
+| 2 | `POST /rest/v1/session_logs` | **201** |
+| 3 | `GET /rest/v1/sessions...`, `GET /rest/v1/session_logs...` (Home reloading) | 200 |
+
+For the pause/resume test: `PATCH /rest/v1/sessions?id=eq.<uuid>&select=*` **200** each time. What a failure looks like: PATCH **200 with `[]`** (no row matched: the app shows "Something went wrong" and writes no log); 401/403 (policy or sign-in); 400 (a column or value the table refuses; the response body names it); 5xx (database error: check the Postgres logs for the trigger). If the PATCH is missing from the log the request was not sent: look at Logcat with `adb logcat -v time -s SessionRepository:W`.
+
+**Read-only confirmation** (SQL editor, as the database owner; `<sub>` is the test patient's auth user id, already written in the migration comments):
+
+```sql
+BEGIN;
+SET TRANSACTION READ ONLY;
+
+-- 1. the newest sessions: completed, with a time, and a log
+SELECT s.started_at, s.status, s.completed_at, s.duration_seconds,
+       (SELECT count(*) FROM session_logs l WHERE l.session_id = s.id) AS logs,
+       (SELECT l.reps_completed FROM session_logs l WHERE l.session_id = s.id LIMIT 1) AS log_reps,
+       (SELECT l.accuracy_score FROM session_logs l WHERE l.session_id = s.id LIMIT 1) AS log_score
+FROM sessions s
+WHERE s.patient_id IN (SELECT id FROM patients WHERE user_id = '<sub>')
+ORDER BY s.started_at DESC LIMIT 3;
+
+-- 2. the triggers updated the stored stats (expect total_sessions >= 1, last_session = today (UTC),
+--    updated_at a moment ago; with 0 reps the average score is 0)
+SELECT total_sessions, avg_accuracy, current_streak, last_session, adherence_rate, updated_at
+FROM patients WHERE user_id = '<sub>';
+
+-- 3. the alert the log trigger may have created (a 0 score is below the 60 threshold)
+SELECT type, priority, resolved, created_at FROM alerts
+WHERE patient_id IN (SELECT id FROM patients WHERE user_id = '<sub>') ORDER BY created_at DESC LIMIT 3;
+
+ROLLBACK;
+```
+
+**Expected after one successful Finish:** row 1 `status = completed`, `completed_at` set, `logs = 1`, `log_reps = 0`, `log_score = 0`; stats row `total_sessions = 1` (or one more than before), `current_streak = 1`, `last_session` today; a `low_performance` alert is normal for a 0-rep test session (test data, ignore it or resolve it in the portal).
+
 ## B. Rep counting (Elbow Extension)
 
 The exercise was **Elbow Extension**: `target_joints = {elbow}`, category upper body, 3 sets of 10, **no ROM target** (`rom_min_degrees` null), no assigned side (`special_instructions` null). In the app that is `ExerciseType.ELBOW_FLEXION` with no preferred arm and the default target `D = 110`.
@@ -137,3 +192,20 @@ For a patient who starts with the arm bent (baseline about 90) and extends, the 
 5. Report: the build, the `cal_attempt` line, the **sequence of sentences** you saw during three slow reps (which appeared, which never did), the overlay `hand` line while you extended, and whether "Nice. Return" ever appeared. "Never reached 'Nice. Return'" = the movement did not reach the peak distance from the calibrated start (check `baseline`: calibrated mid-movement or mirrored start); "reached it but no Rep" = the return never came back within 16.5 degrees, or a gate failed on the way back.
 
 **Limit:** the telemetry does not log the live angle, excursion, zone or gate per frame after calibration. If the sentences are not enough, a small **debug-only** `rep` line in `STREAM_CAL` (angle, excursion, zone, blocking gate, once per second) would show exactly which gate blocks each frame; it changes no threshold or calculation. It needs your approval.
+
+
+### B-fix. The `rep` telemetry line (debug only, approved)
+
+`STREAM_CAL` now also writes **one `rep` line per second** of rep frames (debug build only; the release `StreamCal` keeps its empty stub, which a test pins). Nothing the counter decides changed: it only reports what it already computed (`RepResult.zone` and `RepResult.gate`), and `MlOutputsGoldenTest` still matches the recording byte for byte. Example:
+
+```
+rep ex=ELBOW_FLEXION arm=LEFT reps=0 frames=14 angle=126.0 [120.0..171.0] excursion=44.0 max=51.0 base=170.2 peak_delta=93.5 reset_delta=16.5 zone=MID gate=HAND_MISSING gates{PASS=4 HAND_MISSING=8 ELBOW_FAR=2}
+```
+
+How to read it (`adb logcat -v time -s STREAM_CAL:D`): `angle` is the last angle and `[min..max]` the range over the second; `excursion` the last distance from the calibrated start and `max` the largest in the second, **to be compared with `peak_delta` and `reset_delta`** (a rep needs `max` to reach `peak_delta`, then to come back under `reset_delta`); `zone` the last zone seen by a frame that passed the gates (RESET / MID / PEAK, `n/a` if every frame was blocked); `gate` the gate that stopped the most frames in that second and `gates{...}` the count per gate. Gate names: `PASS`, `NO_ARM`, `NO_ANGLE`, `HAND_MISSING`, `FINGERS` (too few fingers read as extended), `ELBOW_FAR` (the elbow-to-hip gate), `ARM_BENT` (shoulder exercise only). So `gate=HAND_MISSING` with a high count is the hand model not seeing a hand; `gate=FINGERS` is the three-finger rule; `ELBOW_FAR` is the aspect-tightened elbow gate; all `PASS` with `max` below `peak_delta` means the movement is too small for the calibrated start.
+
+### Clinical question for the adviser (no change made)
+
+> **The "at least 3 fingers extended" gate blocks elbow-exercise reps for patients with a flexed or spastic hand. Should it be non-blocking for elbow exercises?**
+
+Today (`RepCounter.countElbowFlexion`, gate 3) a frame in which fewer than three fingers read as extended is ignored and shows "Open at least 3 fingers on your hand", so a patient who cannot open the hand (common after a stroke) can move the arm correctly and never have a rep counted. The elbow angle itself does not use the hand at all. The gate exists to make sure the hand is visible and tracked; the hand-visible check (gate 2) is a separate gate. Options for the adviser: keep it blocking; make the finger count advisory (logged, not blocking) for elbow exercises; or keep gate 2 (hand visible) but drop gate 3 for elbow. The gate is **unchanged**.
