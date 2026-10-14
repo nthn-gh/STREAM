@@ -39,6 +39,11 @@ import com.tech.stream.ui.screens.patient.AssignedExerciseCard
 import com.tech.stream.ui.screens.patient.PatientHomeContent
 import com.tech.stream.ui.screens.session.ExerciseDetailContent
 import com.tech.stream.ui.screens.session.SessionSummaryContent
+import com.tech.stream.ui.screens.patient.ProfileContent
+import com.tech.stream.ui.screens.patient.CaregiverContent
+import com.tech.stream.ui.components.SectionCard
+import com.tech.stream.ui.components.InfoRow
+import com.tech.stream.ui.components.NavRow
 
 /**
  * B5: the shared components, each at the sizes where it can go wrong. Preview-only fixture data;
@@ -165,6 +170,47 @@ object ComponentSamples {
                     feedbackText = "Good range. Control the top of the movement",
                     onDone = {}, onRetry = {}, onNextExercise = {}
                 )
+            }
+        },
+        // ── B9: Profile, Settings, Help, Caregiver ──
+        BaselineSamples.Sample("profile_screen_full", atNormalFontOnly = true) {
+            Box(Modifier.height(800.dp)) {
+                ProfileContent(
+                    name = "Maria Santos", email = "maria@example.com", status = "Active",
+                    totalSessions = 12, adherenceRate = 80, avgAccuracy = 91.0,
+                    onNavigateBack = {}, onSignOut = {}, onSettings = {}, onHelp = {}
+                )
+            }
+        },
+        BaselineSamples.Sample("profile_screen_not_loaded", atNormalFontOnly = true) {
+            Box(Modifier.height(800.dp)) {
+                ProfileContent(
+                    name = null, email = null, status = null,
+                    totalSessions = null, adherenceRate = null, avgAccuracy = null,
+                    onNavigateBack = {}, onSignOut = {}, onSettings = {}, onHelp = {}
+                )
+            }
+        },
+        BaselineSamples.Sample("caregiver_screen_incomplete", atNormalFontOnly = true) {
+            Box(Modifier.height(800.dp)) {
+                CaregiverContent(
+                    checked = listOf(true, true, false, false, false),
+                    onToggle = { _, _ -> }, onNavigateBack = {}, onStartSupervised = {}
+                )
+            }
+        },
+        BaselineSamples.Sample("caregiver_screen_ready", atNormalFontOnly = true) {
+            Box(Modifier.height(800.dp)) {
+                CaregiverContent(
+                    checked = List(5) { true },
+                    onToggle = { _, _ -> }, onNavigateBack = {}, onStartSupervised = {}
+                )
+            }
+        },
+        BaselineSamples.Sample("info_and_nav_rows") {
+            SectionCard(title = "About") {
+                InfoRow(Icons.Default.Check, ChipColors.Neutral, "App version", "1.0")
+                NavRow(Icons.Default.Check, ChipColors.Neutral, "Help and questions", onClick = {})
             }
         },
         BaselineSamples.Sample("inline_message_kinds") {

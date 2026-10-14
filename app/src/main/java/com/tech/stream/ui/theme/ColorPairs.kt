@@ -42,6 +42,9 @@ object ColorPairs {
         ContrastPair("Slate700 body text on Slate50 (dead-end screens)", Slate700, Slate50, text),
         ContrastPair("DisabledContent on DisabledContainer (disabled StreamButton)", DisabledContent, DisabledContainer, text),
         ContrastPair("DisabledContent on White (disabled outlined and text buttons)", DisabledContent, White, text),
+        ContrastPair("ErrorRedText on White (quiet destructive button label)", ErrorRedText, White, text),
+        ContrastPair("Slate500 on White (switch track, checkbox edge)", Slate500, White, graphic),
+        ContrastPair("DisabledContent on DisabledContainer as a switch edge", DisabledContent, White, graphic),
 
         // ── Blue ──
         ContrastPair("White on PrimaryBlueSolid (buttons, message bubbles)", White, PrimaryBlueSolid, text),

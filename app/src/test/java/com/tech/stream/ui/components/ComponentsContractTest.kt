@@ -67,7 +67,7 @@ class ComponentsContractTest {
 
     @Test
     fun everyChipColourPairIsInTheContrastCatalogue() {
-        listOf(ChipColors.Success, ChipColors.Info, ChipColors.Warning, ChipColors.Error).forEach { chip ->
+        listOf(ChipColors.Success, ChipColors.Info, ChipColors.Warning, ChipColors.Error, ChipColors.Neutral, ChipColors.Violet, ChipColors.Teal).forEach { chip ->
             val listed = ColorPairs.all.any { it.foreground == chip.content && it.background == chip.container && it.minRatio >= 4.5 }
             assertTrue("chip pair $chip is not an approved 4.5:1 pair in ColorPairs", listed)
         }

@@ -1,159 +1,135 @@
 package com.tech.stream.ui.screens.patient
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.automirrored.filled.Message
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.tech.stream.ui.theme.*
-import androidx.compose.material.icons.automirrored.filled.Message
-import com.tech.stream.ui.theme.StreamShapes
+import com.tech.stream.R
 import com.tech.stream.ui.components.ScreenHeader
+import com.tech.stream.ui.components.SectionLabel
+import com.tech.stream.ui.components.StreamButton
+import com.tech.stream.ui.theme.Slate100
+import com.tech.stream.ui.theme.Slate50
+import com.tech.stream.ui.theme.Spacing
+import com.tech.stream.ui.theme.StreamShapes
+import com.tech.stream.ui.theme.TextPrimary
+import com.tech.stream.ui.theme.TextSecondary
+import com.tech.stream.ui.theme.White
 
-data class FaqItem(
-    val question: String,
-    val answer: String
+/** A question and its answer, both from strings.xml. */
+data class FaqItem(@StringRes val question: Int, @StringRes val answer: Int)
+
+/**
+ * The questions, in the order shown. The score thresholds in faq_5_a and the privacy sentence in
+ * faq_7_a repeat facts that live elsewhere (the scoring in SessionHistoryItem and the camera consent
+ * text); FaqContentTest fails if they drift. faq_8_a is safety wording: TODO(PENDING CLINICIAN REVIEW).
+ */
+val HelpFaqs = listOf(
+    FaqItem(R.string.faq_1_q, R.string.faq_1_a),
+    FaqItem(R.string.faq_2_q, R.string.faq_2_a),
+    FaqItem(R.string.faq_3_q, R.string.faq_3_a),
+    FaqItem(R.string.faq_4_q, R.string.faq_4_a),
+    FaqItem(R.string.faq_5_q, R.string.faq_5_a),
+    FaqItem(R.string.faq_6_q, R.string.faq_6_a),
+    FaqItem(R.string.faq_7_q, R.string.faq_7_a),
+    FaqItem(R.string.faq_8_q, R.string.faq_8_a)
 )
 
+/**
+ * Help. The emergency notice comes first; then one way to reach the therapist; then the answers.
+ * "Email Support" and "Tutorial Videos" were "Coming soon" dead ends and are not shown until they
+ * work (audit F-22).
+ */
 @Composable
 fun HelpScreen(
     onNavigateBack: () -> Unit,
     onMessageTherapist: () -> Unit = {}
 ) {
-    val faqs = listOf(
-        FaqItem(
-            "How does rep counting work?",
-            "STREAM uses your phone's camera with MediaPipe AI to track your joint positions in real time. It detects the angle of your joints during each movement and counts a rep when you complete a full range of motion."
-        ),
-        FaqItem(
-            "Do I need any special equipment?",
-            "No. STREAM only requires your smartphone's front camera. No wearables, sensors, or additional hardware are needed."
-        ),
-        FaqItem(
-            "Why isn't the camera detecting my movement?",
-            "Ensure your full upper body is visible in frame, the area is well-lit, and you are not wearing clothes that blend into the background. Stand or sit about 1–2 metres from the camera."
-        ),
-        FaqItem(
-            "Can my therapist see my sessions?",
-            "Yes. Your therapist can view your session history, rep counts, ROM scores, and form quality through their dashboard in real time."
-        ),
-        FaqItem(
-            "What do the session scores mean?",
-            "Excellent (≥90%), Good (≥70%), Fair (≥50%), and Keep Trying (<50%). Scores are based on how many target reps you completed in each session."
-        ),
-        FaqItem(
-            "How do I reset my password?",
-            "On the login screen, tap 'Forgot your password?' and enter your email address. You'll receive a reset link from Supabase Auth within a few minutes."
-        ),
-        FaqItem(
-            "Is my video stored or shared?",
-            "No. Video is processed entirely on your device in real time. Only numerical data (rep counts, angles, scores) is saved to the database — no video is ever stored or transmitted."
-        ),
-        FaqItem(
-            "What should I do if I feel pain during an exercise?",
-            "Stop immediately and do not continue. Rest and contact your therapist through the Messages screen. Never push through sharp or sudden pain."
-        )
-    )
-
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Slate50)
             .verticalScroll(rememberScrollState())
     ) {
-        // ── Header ─────────────────────────────────────────────
         ScreenHeader(
-            title = "Help & Support",
-            subtitle = "Frequently asked questions",
+            title = stringResource(R.string.help_title),
+            subtitle = stringResource(R.string.help_subtitle),
             onBack = onNavigateBack
         )
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(Spacing.lg))
 
-        // ── Emergency Notice (first thing on the screen, not buried below the FAQs) ──
-        EmergencyNoticeCard(modifier = Modifier.padding(horizontal = 16.dp))
+        EmergencyNoticeCard(modifier = Modifier.padding(horizontal = Spacing.lg))
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(Spacing.lg))
 
-        // ── Quick Help Cards ───────────────────────────────────
-        Row(
+        StreamButton(
+            text = stringResource(R.string.help_message_therapist),
+            onClick = onMessageTherapist,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            QuickHelpCard(
-                modifier = Modifier.weight(1f),
-                icon = Icons.AutoMirrored.Filled.Message,
-                label = "Message\nTherapist",
-                color = PrimaryBlueText,
-                bg = Blue50,
-                onClick = onMessageTherapist
-            )
-            QuickHelpCard(
-                modifier = Modifier.weight(1f),
-                icon = Icons.Default.Email,
-                label = "Email\nSupport",
-                color = SuccessGreenText,
-                bg = SuccessGreenLight,
-                enabled = false,
-                subtitle = "Coming soon"
-            )
-            QuickHelpCard(
-                modifier = Modifier.weight(1f),
-                icon = Icons.Default.VideoLibrary,
-                label = "Tutorial\nVideos",
-                color = WarningOrangeText,
-                bg = WarningOrangeLight,
-                enabled = false,
-                subtitle = "Coming soon"
-            )
-        }
+                .padding(horizontal = Spacing.lg),
+            icon = Icons.AutoMirrored.Filled.Message
+        )
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(Spacing.lg))
 
-        // ── FAQ Section ────────────────────────────────────────
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = Spacing.lg)
         ) {
-            Text(
-                text = "Frequently Asked Questions",
-                style = MaterialTheme.typography.labelMedium,
-                color = TextSecondary,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
-            )
+            SectionLabel(stringResource(R.string.help_faq_title))
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = StreamShapes.Large,
                 colors = CardDefaults.cardColors(containerColor = White),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
-                Column(modifier = Modifier.padding(8.dp)) {
-                    faqs.forEachIndexed { index, faq ->
+                Column(modifier = Modifier.padding(Spacing.sm)) {
+                    HelpFaqs.forEachIndexed { index, faq ->
                         FaqRow(faq = faq)
-                        if (index < faqs.lastIndex) {
+                        if (index < HelpFaqs.lastIndex) {
                             HorizontalDivider(
-                                modifier = Modifier.padding(horizontal = 12.dp),
+                                modifier = Modifier.padding(horizontal = Spacing.md),
                                 color = Slate100
                             )
                         }
@@ -162,38 +138,41 @@ fun HelpScreen(
             }
         }
 
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(Spacing.xxl))
     }
 }
 
-// ── FAQ Row ───────────────────────────────────────────────────────────
+/** One question. The whole row opens and closes the answer; screen readers hear "Expanded" or "Collapsed". */
 @Composable
-fun FaqRow(faq: FaqItem) {
-    var expanded by remember { mutableStateOf(false) }
+fun FaqRow(faq: FaqItem, startExpanded: Boolean = false) {
+    var expanded by remember { mutableStateOf(startExpanded) }
+    val state = stringResource(if (expanded) R.string.help_faq_expanded else R.string.help_faq_collapsed)
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { expanded = !expanded }
-            .padding(16.dp)
+            .defaultMinSize(minHeight = 56.dp)
+            .clickable(role = Role.Button) { expanded = !expanded }
+            .semantics { stateDescription = state }
+            .padding(Spacing.lg)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = faq.question,
+                text = stringResource(faq.question),
                 style = MaterialTheme.typography.bodyMedium,
-                color = Slate900,
+                color = TextPrimary,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.weight(1f)
             )
             Icon(
                 if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                 contentDescription = null,
-                tint = Slate400,
-                modifier = Modifier.size(20.dp)
+                tint = TextSecondary,
+                modifier = Modifier.size(Spacing.xl)
             )
         }
         AnimatedVisibility(
@@ -202,67 +181,11 @@ fun FaqRow(faq: FaqItem) {
             exit = shrinkVertically(animationSpec = tween(200))
         ) {
             Text(
-                text = faq.answer,
-                style = MaterialTheme.typography.bodySmall,
-                color = Slate600,
-                modifier = Modifier.padding(top = 8.dp),
+                text = stringResource(faq.answer),
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary,
+                modifier = Modifier.padding(top = Spacing.sm)
             )
-        }
-    }
-}
-
-// ── Quick Help Card ───────────────────────────────────────────────────
-@Composable
-fun QuickHelpCard(
-    modifier: Modifier = Modifier,
-    icon: ImageVector,
-    label: String,
-    color: Color,
-    bg: Color,
-    enabled: Boolean = true,
-    subtitle: String? = null,
-    onClick: () -> Unit = {}
-) {
-    val contentAlpha = if (enabled) 1f else 0.45f
-    Card(
-        modifier = modifier.clickable(enabled = enabled, onClick = onClick),
-        shape = StreamShapes.Medium,
-        colors = CardDefaults.cardColors(containerColor = White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp)
-                .alpha(contentAlpha),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(bg),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null,
-                    tint = color, modifier = Modifier.size(20.dp))
-            }
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = Slate700,
-                fontWeight = FontWeight.Medium,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
-            if (subtitle != null) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelSmall, // caption
-                    color = TextSecondary,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                )
-            }
         }
     }
 }

@@ -28,6 +28,7 @@ import com.tech.stream.R
 import com.tech.stream.ui.theme.PrimaryBlueSolid
 import com.tech.stream.ui.theme.Spacing
 import com.tech.stream.ui.theme.White
+import androidx.compose.foundation.layout.statusBarsPadding
 
 /**
  * The coloured band at the top of a screen. One solid fill (no gradient) and opaque white text, so
@@ -40,12 +41,14 @@ fun HeaderSurface(
     containerColor: Color = PrimaryBlueSolid,
     padding: Dp = Spacing.xxl,
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+    applyStatusBarInsets: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(
         modifier = modifier
             .fillMaxWidth()
             .background(containerColor)
+            .then(if (applyStatusBarInsets) Modifier.statusBarsPadding() else Modifier)
             .padding(padding),
         horizontalAlignment = horizontalAlignment,
         content = content
@@ -84,10 +87,11 @@ fun ScreenHeader(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     containerColor: Color = PrimaryBlueSolid,
+    applyStatusBarInsets: Boolean = false,
     trailing: (@Composable RowScope.() -> Unit)? = null
 ) {
     val stacked = isLargeText() || trailing != null
-    HeaderSurface(modifier = modifier, containerColor = containerColor) {
+    HeaderSurface(modifier = modifier, containerColor = containerColor, applyStatusBarInsets = applyStatusBarInsets) {
         if (stacked) {
             Row(
                 modifier = Modifier.fillMaxWidth(),

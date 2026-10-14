@@ -25,6 +25,7 @@ import com.tech.stream.ui.theme.PrimaryBlueText
 import com.tech.stream.ui.theme.Spacing
 import com.tech.stream.ui.theme.StreamShapes
 import com.tech.stream.ui.theme.White
+import com.tech.stream.ui.theme.ErrorRedText
 
 enum class ButtonVariant {
     /** The one main action on a screen: solid blue, white label. */
@@ -34,7 +35,9 @@ enum class ButtonVariant {
     /** A quiet action (cancel, retry): text only. */
     Tertiary,
     /** Something that removes or ends: solid red, white label. */
-    Destructive
+    Destructive,
+    /** The same, but quiet: outlined, red label. For a standing action such as Sign out on a page. */
+    DestructiveQuiet
 }
 
 /** Every button is at least 56dp tall (the old default was 40dp) and at least 48dp wide. */
@@ -90,6 +93,18 @@ fun StreamButton(
                 containerColor = ErrorRedSolid,
                 contentColor = White,
                 disabledContainerColor = DisabledContainer,
+                disabledContentColor = DisabledContent
+            )
+        ) { label() }
+
+        ButtonVariant.DestructiveQuiet -> OutlinedButton(
+            onClick = onClick,
+            modifier = buttonModifier,
+            enabled = enabled,
+            shape = StreamShapes.Medium,
+            border = BorderStroke(2.dp, if (enabled) ErrorRedSolid else DisabledContainer),
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = ErrorRedText,
                 disabledContentColor = DisabledContent
             )
         ) { label() }

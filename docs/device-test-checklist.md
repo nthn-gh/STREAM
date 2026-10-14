@@ -301,6 +301,45 @@ For each of Home, Exercises, Progress, Messages, Notifications, Settings, Help a
 
 ---
 
+## Profile, Settings, Help, Caregiver, Exercises header (B9)
+
+### SET-1 Settings shows only what works
+1. Open Profile, then Settings.
+
+**Expected:** one section, **Notifications**, with four switches (Exercise reminders, Session summaries, Therapist messages, Weekly reports), and an **About** section with the app version only. There is **no** High Contrast, Large Text, Haptic Feedback or Voice Guidance, no "Platform" row and no "Data & Privacy / View Policy". Tap the **words** of a row (not the little switch): the switch flips. The off switch is a dark grey track, the on switch is blue. Turn one off and on, leave the screen and come back: the choice is kept. With TalkBack: "Exercise reminders, a daily reminder..., switch, on". Right after opening Settings on a slow connection the switches may show pale and unavailable for a moment, then become live.
+
+### SET-2 Version
+1. Compare "App version" on Settings and Profile with the version on the phone (Settings, Apps, STREAM).
+
+**Expected:** the same number (for example "1.0"), on both screens.
+
+### PRO-1 Profile shows real things only
+1. Open Profile. Then open it right after signing in on a slow connection, or in airplane mode with the data not yet loaded.
+
+**Expected:** your name, email and account status as stored; if something is not known it is simply not shown (no "patient@stream.app", no "Active" made up), and the three stat cards show a dash instead of 0. The role chip says "Patient". At 2.0 the email goes under its label instead of being cut.
+
+### PRO-2 Sign out
+1. At the bottom of Profile, tap "Sign out" (a red outlined button), then Cancel, then again and confirm.
+
+**Expected:** the same "Sign out?" box as on Home; Cancel keeps you signed in.
+
+### HELP-3 Help without dead ends
+1. Open Help (from Profile, and from Home).
+
+**Expected:** the red emergency card first, then one blue button "Message your therapist" (it opens the chat), then "Questions and answers". There is no "Email Support", no "Tutorial Videos", nothing that says "Coming soon". Tap anywhere on a question: the answer opens and the arrow turns; tap again: it closes. With TalkBack each question says "Collapsed" or "Expanded". Read the answers: no "MediaPipe", "Supabase" or "ROM". The score answer says Excellent 90%, Good 70%, Fair 50%, Needs Work under 50%, like the chips on Progress. **The answer about pain is safety wording, PENDING CLINICIAN REVIEW.**
+
+### CG-2 Caregiver checklist
+1. Open Caregiver mode from Home. Look at the Start button. Tick the five items by tapping their words. Do it again at font size 2.0.
+
+**Expected:** the button reads "Start supervised session" in a legible grey and does not respond, and above it a line says "Tick every item above to continue." Tapping the words of an item ticks it (you do not have to hit the checkbox). After the fifth item the line says "Everything is checked. You can start.", the button turns blue and opens the session. At 2.0 the title "Caregiver mode" is under the icon, nothing is cut, and you can scroll to the button. **The checklist wording (2 metres of space, a seat, no pain or dizziness) is safety wording, PENDING CLINICIAN REVIEW.**
+
+### EX-2 Exercises header
+1. Open Exercises from the bottom bar. Look at the very top of the screen, with the phone in gesture and in 3-button navigation, and with a phone that has a camera notch.
+
+**Expected:** the blue band with the white back arrow and the title "Exercises" (as on the other screens) starts at the top of the screen with the clock and battery icons drawn on top of the blue, not over the white text; the title is below the status bar. Tell me if the title touches or sits under the status bar.
+
+---
+
 ## Shared components (B5)
 
 ### HDR-1 Screen headers

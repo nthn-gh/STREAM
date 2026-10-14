@@ -24,6 +24,12 @@ import com.tech.stream.ui.theme.SuccessGreenLight
 import com.tech.stream.ui.theme.SuccessGreenText
 import com.tech.stream.ui.theme.WarningOrangeLight
 import com.tech.stream.ui.theme.WarningOrangeText
+import com.tech.stream.ui.theme.Slate100
+import com.tech.stream.ui.theme.TextSecondary
+import com.tech.stream.ui.theme.Purple100
+import com.tech.stream.ui.theme.PurpleText
+import com.tech.stream.ui.theme.Teal100
+import com.tech.stream.ui.theme.TealOnContainer
 
 /** Container and label colour of a chip. Every pair is in ColorPairs (4.5:1 or better). */
 data class ChipColors(val container: Color, val content: Color) {
@@ -32,6 +38,9 @@ data class ChipColors(val container: Color, val content: Color) {
         val Info = ChipColors(Blue50, PrimaryBlueText)
         val Warning = ChipColors(WarningOrangeLight, WarningOrangeText)
         val Error = ChipColors(ErrorRedLight, ErrorRedText)
+        val Neutral = ChipColors(Slate100, TextSecondary)
+        val Violet = ChipColors(Purple100, PurpleText)
+        val Teal = ChipColors(Teal100, TealOnContainer)
     }
 }
 

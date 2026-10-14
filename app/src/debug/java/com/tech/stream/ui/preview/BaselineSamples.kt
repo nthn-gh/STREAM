@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Message
-import androidx.compose.material.icons.filled.Alarm
-import androidx.compose.material.icons.filled.Chair
-import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,7 +28,6 @@ import com.tech.stream.ui.screens.patient.BottomNavBar
 import com.tech.stream.ui.screens.patient.EmergencyCompactMessage
 import com.tech.stream.ui.screens.patient.EmergencyNoticeCard
 import com.tech.stream.ui.screens.patient.EmptyPlanState
-import com.tech.stream.ui.screens.patient.FaqItem
 import com.tech.stream.ui.screens.patient.FaqRow
 import com.tech.stream.ui.screens.patient.HeaderSection
 import com.tech.stream.ui.screens.patient.HelpEntryCards
@@ -39,24 +35,21 @@ import com.tech.stream.ui.components.InlineMessage
 import com.tech.stream.ui.components.ScoreLegend
 import com.tech.stream.ui.screens.patient.MessageBubble
 import com.tech.stream.ui.screens.patient.NotificationCard
-import com.tech.stream.ui.screens.patient.QuickHelpCard
-import com.tech.stream.ui.screens.patient.SafetyCheckItem
-import com.tech.stream.ui.screens.patient.SafetyCheckRow
+import com.tech.stream.ui.screens.patient.CaregiverChecklist
+import com.tech.stream.ui.screens.patient.HelpFaqs
+import com.tech.stream.ui.screens.patient.SettingsNotificationsSection
+import com.tech.stream.ui.components.CheckRow
+import com.tech.stream.ui.components.SectionCard
+import com.tech.stream.ui.components.ChipColors
 import com.tech.stream.ui.screens.patient.SessionHistoryRow
-import com.tech.stream.ui.screens.patient.SettingsToggleRow
 import com.tech.stream.ui.screens.patient.StatsRow
 import com.tech.stream.ui.screens.session.CameraPermissionContent
-import com.tech.stream.ui.theme.Blue50
 import com.tech.stream.ui.theme.ColorPairs
-import com.tech.stream.ui.theme.PrimaryBlue
 import com.tech.stream.ui.theme.Slate50
 import com.tech.stream.ui.theme.Slate900
-import com.tech.stream.ui.theme.SuccessGreen
-import com.tech.stream.ui.theme.SuccessGreenLight
 import com.tech.stream.ui.theme.TextSecondary
 import com.tech.stream.ui.theme.StreamTheme
 import com.tech.stream.ui.theme.White
-import com.tech.stream.ui.theme.WarningOrange
 
 /**
  * Fixture gallery of the existing, stateless patient-app composables. It is the UI
@@ -109,68 +102,37 @@ object BaselineSamples {
         Sample("score_legend") {
             ScoreLegend(modifier = Modifier.padding(16.dp))
         },
-        Sample("help_quick_cards") {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                QuickHelpCard(
-                    modifier = Modifier.weight(1f),
-                    icon = Icons.AutoMirrored.Filled.Message,
-                    label = "Message\nTherapist",
-                    color = PrimaryBlue,
-                    bg = Blue50
-                )
-                QuickHelpCard(
-                    modifier = Modifier.weight(1f),
-                    icon = Icons.Default.Email,
-                    label = "Email\nSupport",
-                    color = SuccessGreen,
-                    bg = SuccessGreenLight,
-                    enabled = false,
-                    subtitle = "Coming soon"
-                )
+        Sample("help_faq_row") {
+            Column(modifier = Modifier.padding(8.dp)) {
+                FaqRow(HelpFaqs[0], startExpanded = true)
+                FaqRow(HelpFaqs[4])
             }
         },
-        Sample("help_faq_row") {
-            FaqRow(
-                FaqItem(
-                    "What should I do if I feel pain during an exercise?",
-                    "Stop immediately and do not continue."
-                )
-            )
-        },
         Sample("caregiver_checklist_rows") {
-            Column(modifier = Modifier.padding(8.dp)) {
-                SafetyCheckRow(
-                    SafetyCheckItem("1", "Clear Space", "Area is free of tripping hazards", Icons.Default.Warning, true),
-                    onToggle = {}
-                )
-                SafetyCheckRow(
-                    SafetyCheckItem("2", "Seating Ready", "Chair or support available if patient needs to rest", Icons.Default.Chair, false),
-                    onToggle = {}
-                )
+            SectionCard(title = "Safety checklist") {
+                CaregiverChecklist.take(2).forEachIndexed { index, item ->
+                    CheckRow(
+                        icon = item.icon,
+                        iconColors = if (index == 0) ChipColors.Success else ChipColors.Neutral,
+                        label = stringResource(item.title),
+                        subtitle = stringResource(item.description),
+                        checked = index == 0,
+                        onCheckedChange = {}
+                    )
+                }
             }
         },
         Sample("settings_toggle_rows") {
-            Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-                SettingsToggleRow(
-                    icon = Icons.Default.Alarm,
-                    iconColor = WarningOrange,
-                    label = "Exercise Reminders",
-                    subtitle = "Daily reminders to complete your exercises",
-                    checked = true,
-                    onToggle = {}
-                )
-                SettingsToggleRow(
-                    icon = Icons.Default.Alarm,
-                    iconColor = WarningOrange,
-                    label = "Weekly Reports",
-                    subtitle = "Weekly progress summary every Sunday",
-                    checked = false,
-                    onToggle = {}
-                )
-            }
+            SettingsNotificationsSection(
+                remindersOn = true, summariesOn = true, messagesOn = false, weeklyOn = false, enabled = true,
+                onReminders = {}, onSummaries = {}, onMessages = {}, onWeekly = {}
+            )
+        },
+        Sample("settings_toggle_rows_not_loaded") {
+            SettingsNotificationsSection(
+                remindersOn = false, summariesOn = false, messagesOn = false, weeklyOn = false, enabled = false,
+                onReminders = {}, onSummaries = {}, onMessages = {}, onWeekly = {}
+            )
         },
         Sample("message_bubbles") {
             Column(
