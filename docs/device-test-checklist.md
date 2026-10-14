@@ -428,7 +428,7 @@ The overlay is now placed with the same crop and mirror as the camera picture, u
 
 ### SES-7 The exercise card at large text
 1. Font 1.3, then 2.0. **Expected:** under the camera the card is one row, "About this exercise", with an arrow. Tap it: the name, arm, therapist note and figures open (and scroll if there is more than fits); tap again to close. Together with the form pill it never covers more than half of the camera picture.
-2. At 2.0 with a long "Adjust: ..." sentence, the pill shows two lines and ends with "..."; the whole sentence is in the opened card. Tell me if that is acceptable.
+2. During an exercise, move so the pill says "Adjust: ..." at each font size (1.0, 1.3, 2.0). **Expected:** the pill shows a short instruction, three words or so ("Adjust: elbow to your side"), complete, never ending in "...". The full sentence is in the opened card. On a Filipino phone the same. Tell me if a short wording is unclear or wrong: ______
 
 ### SES-8 Messages over the camera (banners)
 1. Font 2.0. Turn on airplane mode and press **Finish** (a "Saving session..." box and an error appear over the camera).

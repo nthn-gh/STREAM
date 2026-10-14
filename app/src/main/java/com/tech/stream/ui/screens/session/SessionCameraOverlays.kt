@@ -174,11 +174,12 @@ internal fun showsFormPill(uiState: ExerciseSessionUiState): Boolean =
 
 /**
  * Good form or adjust, in words and an icon (a tick, a warning triangle) as well as colour. The
- * sentence in "Adjust: ..." is the counter's correction, shown in the phone's language; when form is
+ * "Adjust: ..." carries the counter's correction in the phone's language; when form is
  * good the pill says only "Good form" on screen; a screen reader also gets the coaching sentence
  * ("Good form. Keep going"), so it is heard even while the info card is collapsed. It is told when the
  * sentence really changes, at most once per [COACHING_ANNOUNCE_INTERVAL_MS]. At large text the
- * sentence is cut after two lines on screen (the whole of it is read out and shown in the expanded card).
+ * pill shows a short version of a correction ("Adjust: elbow to your side", three words or so, never cut
+ * short at any text size: PillFitTest); the whole sentence is read out and is in the info card.
  */
 @Composable
 internal fun FormStatusPill(isGoodForm: Boolean, coaching: String, modifier: Modifier = Modifier) {
@@ -186,11 +187,11 @@ internal fun FormStatusPill(isGoodForm: Boolean, coaching: String, modifier: Mod
     val text = if (isGoodForm) {
         stringResource(R.string.form_good)
     } else {
-        stringResource(R.string.form_adjust, sentence)
+        stringResource(R.string.form_adjust, pillText(coaching))
     }
-    val spoken = if (isGoodForm) stringResource(R.string.form_good_with, sentence) else text
+    // a screen reader gets the whole sentence, whatever the pill shows
+    val spoken = if (isGoodForm) stringResource(R.string.form_good_with, sentence) else stringResource(R.string.form_adjust, sentence)
     val announced = rememberThrottled(spoken, COACHING_ANNOUNCE_INTERVAL_MS)
-    val clipLines = infoCardIsCollapsible()
     Surface(
         modifier = modifier
             .testTag("form_pill")
@@ -215,8 +216,8 @@ internal fun FormStatusPill(isGoodForm: Boolean, coaching: String, modifier: Mod
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = White,
-                maxLines = if (clipLines) 2 else Int.MAX_VALUE,
-                overflow = TextOverflow.Ellipsis,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis, // never reached: shortSentences are checked to fit at 2.0x
                 modifier = Modifier.padding(vertical = Spacing.xs)
             )
         }
@@ -259,22 +260,19 @@ internal fun ExerciseInfoCard(uiState: ExerciseSessionUiState, modifier: Modifie
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                 ) {
-                    // While form needs adjusting the same sentence is in the pill, so it is not repeated
-                    // here unless the card is open (the pill cuts a long one short at large text).
-                    if (uiState.isCorrectForm || !pillAnnounces || expanded) {
-                        Text(
-                            text = coaching,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = White,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .testTag("session_coaching")
-                                .semantics {
-                                    if (!pillAnnounces) liveRegion = LiveRegionMode.Polite
-                                    contentDescription = if (pillAnnounces) coaching else announced
-                                }
-                        )
-                    }
+                    // The pill shows a short version of a correction; the whole sentence is here.
+                    Text(
+                        text = coaching,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = White,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .testTag("session_coaching")
+                            .semantics {
+                                if (!pillAnnounces) liveRegion = LiveRegionMode.Polite
+                                contentDescription = if (pillAnnounces) coaching else announced
+                            }
+                    )
                     ExerciseInfoDetails(uiState)
                 }
             }

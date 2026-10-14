@@ -27,7 +27,7 @@ internal object SessionPhrases {
 
     class Match(@StringRes val res: Int, val args: List<PhraseArg>)
 
-    private class Rule(val regex: Regex, @StringRes val res: Int, val argKinds: String = "")
+    private class Rule(val regex: Regex, @StringRes val res: Int, val argKinds: String = "", @StringRes val pill: Int = 0)
 
     /** The calibration prompts the screen shows by phase; the same sentences the view model sets. */
     const val CALIBRATE_START = "Get into your starting position"
@@ -53,26 +53,26 @@ internal object SessionPhrases {
         Rule(Regex("This exercise isn't tracked automatically yet.*"), R.string.coach_not_tracked),
         // rep counter
         Rule(Regex("Get ready\\.\\.\\."), R.string.coach_get_ready),
-        Rule(Regex("Move your $S arm into frame"), R.string.coach_arm_into_frame, "s"),
-        Rule(Regex("Move your full arm into frame"), R.string.coach_full_arm_into_frame),
-        Rule(Regex("Align your $S arm with the camera"), R.string.coach_align_arm, "s"),
-        Rule(Regex("Show your $S hand for full tracking"), R.string.coach_show_hand_full, "s"),
-        Rule(Regex("Open at least 3 fingers on your $S hand"), R.string.coach_open_fingers, "s"),
-        Rule(Regex("Keep your $S elbow close to your side"), R.string.coach_elbow_close, "s"),
+        Rule(Regex("Move your $S arm into frame"), R.string.coach_arm_into_frame, "s", pill = R.string.pill_arm_into_frame),
+        Rule(Regex("Move your full arm into frame"), R.string.coach_full_arm_into_frame, pill = R.string.pill_full_arm),
+        Rule(Regex("Align your $S arm with the camera"), R.string.coach_align_arm, "s", pill = R.string.pill_align_arm),
+        Rule(Regex("Show your $S hand for full tracking"), R.string.coach_show_hand_full, "s", pill = R.string.pill_show_hand),
+        Rule(Regex("Open at least 3 fingers on your $S hand"), R.string.coach_open_fingers, "s", pill = R.string.pill_open_fingers),
+        Rule(Regex("Keep your $S elbow close to your side"), R.string.coach_elbow_close, "s", pill = R.string.pill_elbow_close),
         Rule(Regex("Rep (\\d+)! Great $S arm control"), R.string.coach_rep_arm, "ns"),
         Rule(Regex("Start moving your $S arm"), R.string.coach_start_arm, "s"),
         Rule(Regex("Nice\\. Return your $S arm slowly"), R.string.coach_return_arm, "s"),
-        Rule(Regex("Lift your $S hand a little higher"), R.string.coach_lift_hand, "s"),
+        Rule(Regex("Lift your $S hand a little higher"), R.string.coach_lift_hand, "s", pill = R.string.pill_lift_hand),
         Rule(Regex("Control the return"), R.string.coach_control_return),
         Rule(Regex("Keep going"), R.string.coach_keep_going),
-        Rule(Regex("Keep your $S hand visible while lifting"), R.string.coach_hand_visible, "s"),
-        Rule(Regex("Extend your fingers on the $S hand"), R.string.coach_extend_fingers, "s"),
-        Rule(Regex("Keep your $S arm straighter"), R.string.coach_arm_straighter, "s"),
+        Rule(Regex("Keep your $S hand visible while lifting"), R.string.coach_hand_visible, "s", pill = R.string.pill_hand_visible),
+        Rule(Regex("Extend your fingers on the $S hand"), R.string.coach_extend_fingers, "s", pill = R.string.pill_straighten_fingers),
+        Rule(Regex("Keep your $S arm straighter"), R.string.coach_arm_straighter, "s", pill = R.string.pill_straighten_arm),
         Rule(Regex("Rep (\\d+)! Nice $S shoulder raise"), R.string.coach_rep_shoulder, "ns"),
         Rule(Regex("Start raising your $S arm"), R.string.coach_start_raise, "s"),
         Rule(Regex("Good height\\. Lower your $S arm with control"), R.string.coach_good_height, "s"),
-        Rule(Regex("Show your $S hand for wrist tracking"), R.string.coach_wrist_show, "s"),
-        Rule(Regex("Spread your $S fingers during the wrist rotation"), R.string.coach_spread_fingers, "s"),
+        Rule(Regex("Show your $S hand for wrist tracking"), R.string.coach_wrist_show, "s", pill = R.string.pill_show_hand),
+        Rule(Regex("Spread your $S fingers during the wrist rotation"), R.string.coach_spread_fingers, "s", pill = R.string.pill_spread_fingers),
         Rule(Regex("Rep (\\d+)! Good $S wrist control"), R.string.coach_rep_wrist, "ns"),
         Rule(Regex("Rotate your $S wrist through the full range"), R.string.coach_rotate_wrist, "s"),
         Rule(Regex("Nice turn\\. Rotate your $S wrist back slowly"), R.string.coach_wrist_back, "s"),
@@ -97,6 +97,18 @@ internal object SessionPhrases {
             return Match(rule.res, args)
         }
         return null
+    }
+
+    /**
+     * The short version (about three words, no arguments) of a form correction, for the form pill, which
+     * must show all of its text at the largest text size. Null for a sentence that has none (the good-form
+     * ones); the pill then falls back to the full sentence. Display only: the full sentence is kept for
+     * the card, for screen readers and for what is stored.
+     */
+    @StringRes
+    fun pillFor(english: String): Int? {
+        val text = english.trim()
+        return rules.firstOrNull { it.regex.matches(text) }?.pill?.takeIf { it != 0 }
     }
 
     private val errorRes: Map<String, Int> = mapOf(
@@ -131,3 +143,8 @@ internal fun coachingText(english: String): String {
 @Composable
 internal fun sessionErrorText(message: String): String =
     SessionPhrases.errorFor(message)?.let { stringResource(it) } ?: message
+
+/** The correction as the form pill shows it: the short version when there is one, else the whole sentence. */
+@Composable
+internal fun pillText(english: String): String =
+    SessionPhrases.pillFor(english)?.let { stringResource(it) } ?: coachingText(english)

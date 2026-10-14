@@ -87,13 +87,26 @@ class SessionOverlaysTest {
 
             good = false
             waitForIdle()
-            onNodeWithText("Adjust: Keep your left elbow close to your side", useUnmergedTree = true).assertIsDisplayed()
+            onNodeWithText("Adjust: elbow to your side", useUnmergedTree = true).assertIsDisplayed()
             onNodeWithTag("form_icon_adjust", useUnmergedTree = true).assertExists()
             onNodeWithTag("form_icon_good", useUnmergedTree = true).assertDoesNotExist()
         }
     }
 
     // ------------------------------------------------------------------ item 4: announcements
+
+    @Test
+    fun thePillIsShortButTheCardAndTheScreenReaderKeepTheWholeSentence() {
+        val sentence = "Keep your left elbow close to your side"
+        run(content = {
+            FormStatusPill(isGoodForm = false, coaching = sentence)
+            ExerciseInfoCard(SessionPanelFixtures.formAdjust)
+        }) {
+            onNodeWithText("Adjust: elbow to your side", useUnmergedTree = true).assertIsDisplayed()
+            assertEquals("Adjust: $sentence", description("form_pill"))
+            onNodeWithText(sentence).assertIsDisplayed()
+        }
+    }
 
     @Test
     fun thePillIsAPoliteLiveRegionAndReadsOutAsOneSentence() {

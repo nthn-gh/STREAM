@@ -179,7 +179,19 @@ class SessionPanelHeadroomTest(
             "info card + pill cover ${info.height.value + pillHeight}dp of a ${cameraHeightDp}dp camera area",
             info.height.value + pillHeight <= cameraHeightDp * 0.5f + 0.5f
         )
-        if (!state.isCorrectForm && state.isTrackingSupported) rule.onNodeWithTag("form_pill").assertIsDisplayed()
+        if (!state.isCorrectForm && state.isTrackingSupported) {
+            rule.onNodeWithTag("form_pill").assertIsDisplayed()
+            // Pass condition: the pill shows all of its text, never ending in "..." (checked per sentence in PillFitTest)
+            val pillText = rule.onNodeWithText("Adjust: elbow to your side", useUnmergedTree = true)
+            pillText.assertIsDisplayed()
+            val layouts = mutableListOf<TextLayoutResult>()
+            pillText.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+            val layout = layouts.first()
+            assertTrue(
+                "the pill text is cut off",
+                !layout.didOverflowHeight && (0 until layout.lineCount).none { layout.isLineEllipsized(it) }
+            )
+        }
         // From 1.3x the card starts collapsed to its one row.
         if (fontScale >= 1.3f) {
             rule.onNodeWithTag("session_info_toggle").assertIsDisplayed()

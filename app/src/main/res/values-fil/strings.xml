@@ -307,6 +307,19 @@
     <string name="session_calib_use_standard">Magbilang gamit ang karaniwang setting</string>
     <string name="form_good">Maayos ang porma</string>
     <string name="form_good_with">Maayos ang porma. %1$s</string>
+    <!-- B6: short versions of the form corrections for the pill (max about 3 words, so they never need cutting at 2.0x).
+         The full sentence stays in the card and in what TalkBack reads. FIL are drafts for review. -->
+    <string name="pill_arm_into_frame">braso sa frame</string>
+    <string name="pill_full_arm">ipakita ang braso</string>
+    <string name="pill_align_arm">iayos ang braso</string>
+    <string name="pill_show_hand">ipakita ang kamay</string>
+    <string name="pill_open_fingers">ibuka ang daliri</string>
+    <string name="pill_elbow_close">ilapit ang siko</string>
+    <string name="pill_lift_hand">itaas ang kamay</string>
+    <string name="pill_hand_visible">kita dapat ang kamay</string>
+    <string name="pill_straighten_fingers">ituwid ang daliri</string>
+    <string name="pill_straighten_arm">ituwid ang braso</string>
+    <string name="pill_spread_fingers">ibuka ang daliri</string>
     <string name="form_adjust">Ayusin: %1$s</string>
     <string name="leave_title">Aalis ba sa exercise na ito?</string>
     <string name="leave_message">Hindi ma-se-save ang iyong mga rep at marka sa session na ito.</string>

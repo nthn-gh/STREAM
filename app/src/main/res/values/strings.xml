@@ -297,6 +297,19 @@
     <string name="session_calib_use_standard">Count with standard settings</string>
     <string name="form_good">Good form</string>
     <string name="form_good_with">Good form. %1$s</string>
+    <!-- B6: short versions of the form corrections for the pill (max about 3 words, so they never need cutting at 2.0x).
+         The full sentence stays in the card and in what TalkBack reads. FIL are drafts for review. -->
+    <string name="pill_arm_into_frame">arm into frame</string>
+    <string name="pill_full_arm">show whole arm</string>
+    <string name="pill_align_arm">line up your arm</string>
+    <string name="pill_show_hand">show your hand</string>
+    <string name="pill_open_fingers">open your fingers</string>
+    <string name="pill_elbow_close">elbow to your side</string>
+    <string name="pill_lift_hand">lift hand higher</string>
+    <string name="pill_hand_visible">keep hand in view</string>
+    <string name="pill_straighten_fingers">straighten fingers</string>
+    <string name="pill_straighten_arm">straighten arm</string>
+    <string name="pill_spread_fingers">spread fingers</string>
     <string name="form_adjust">Adjust: %1$s</string>
     <string name="leave_title">Leave this exercise?</string>
     <string name="leave_message">Your reps and scores from this session will not be saved.</string>
