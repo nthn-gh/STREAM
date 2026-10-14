@@ -1,48 +1,83 @@
 # Patient stats: investigation and plan
 
-Status: **investigation only, nothing changed.** Written 2026-10-14 for approval. Goal: the Android app and the Vue portal show the **same, real** numbers for each patient before the defense.
+Status: **investigation only, nothing changed** (the live check in section 0 was read-only). Written 2026-10-14, section 0 updated with live results the same day. Goal: the Android app and the Vue portal show the **same, real** numbers for each patient before the defense.
 
-## 0. Read this first: what I could and could not see
+## 0. Live database check (2026-10-14, read-only)
 
-I have no live access to the Supabase project (same limit as `RLS_PREP_FINDINGS.md`). Everything below comes from the two repos plus the generated `database.types.ts`. Three things in those files **contradict the B9 finding that "nothing ever writes these columns"**, and only a query on the live database can settle them, so the recommendation has a step 0:
+Run through `supabase db query --linked`, every query inside `BEGIN; SET TRANSACTION READ ONLY; ...; ROLLBACK;` (the first call confirmed `transaction_read_only = on`; no DDL, DML, `db push` or `db reset` was run). Project: PostgreSQL 17.6, `TimeZone = UTC`. **No patient data is in this document: only counts and code.** My earlier version of this section said the live database could not be seen; that is now answered, and **it overturns the B9 statement that "nothing ever writes these columns"**.
 
-1. `database.types.ts` (generated from the live project) lists a function **`recalculate_patient_stats(p_patient_id)`**, plus `create_missed_session_alerts()` and `create_low_accuracy_alert()`. None of them is in `supabase/migrations/` (they were created in the SQL editor). By its name the first one may already do part of this job.
-2. `STREAM_Project_Handoff_Summary.md` (section 2) says "Added **auto-update triggers for patient metrics**". No such trigger is in the repo's migrations either.
-3. The numbers the apps show come from whatever those objects (if any) have done. "Seeded values" was my inference from the code, not an observation.
+### 0.1 What maintains the columns: something does (in the live database only)
 
-**Please run these in the SQL editor and paste the output** (read-only):
+Not one of these objects is in `supabase/migrations/`:
 
-```sql
--- A. what recalculate_patient_stats does, and who calls it
-SELECT pg_get_functiondef('public.recalculate_patient_stats(uuid)'::regprocedure);
-SELECT t.tgname, c.relname, pg_get_triggerdef(t.oid)
-FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
-WHERE NOT t.tgisinternal AND c.relnamespace = 'public'::regnamespace;
-SELECT jobname, schedule, command FROM cron.job;               -- if pg_cron is on
+| Object | What it does |
+|---|---|
+| trigger `trg_after_session_status_update` (AFTER UPDATE OF `status` ON `sessions`, enabled) | when a row becomes `completed`, calls `recalculate_patient_stats(patient_id)` |
+| trigger `trg_after_session_log_insert` (AFTER INSERT ON `session_logs`, enabled) | calls `recalculate_patient_stats(patient_id)` and `create_low_accuracy_alert(patient_id)` |
+| `recalculate_patient_stats(uuid)` (SECURITY DEFINER) | writes `total_sessions`, `avg_accuracy`, `last_session`, `current_streak`, `adherence_rate`, `updated_at` on the patient's row |
+| `create_low_accuracy_alert(uuid, numeric)` | inserts a `low_performance` alert if the last 3 logs average below a threshold |
+| `create_missed_session_alerts()` | inserts `missed_session` alerts for patients with an active plan and no completed session yesterday. **Nothing calls it: `pg_cron` is not installed (`cron.job` does not exist), no trigger, no client code.** |
+| triggers on other tables | only `before_users_role_change` on `users` |
 
--- B. what is actually stored, next to what the sessions say
-SELECT p.name, p.total_sessions, p.adherence_rate, p.avg_accuracy, p.current_streak, p.last_session,
-       (SELECT count(*) FROM sessions s WHERE s.patient_id = p.id AND s.status = 'completed') AS completed_rows
-FROM patients p ORDER BY p.created_at;
+So the four columns **and** `last_session` are maintained, but **only at the moment a session is completed** and with definitions that are not the ones we agreed:
 
--- C. what the data supports
-SELECT status, count(*), count(completed_at) AS with_completed_at, count(started_at) AS with_started_at
-FROM sessions GROUP BY status;                                  -- completed vs in_progress vs paused
-SELECT count(*) AS completed_without_log FROM sessions s
-WHERE s.status = 'completed' AND NOT EXISTS (SELECT 1 FROM session_logs l WHERE l.session_id = s.id);
-SELECT session_id, count(*) FROM session_logs GROUP BY 1 HAVING count(*) > 1;           -- duplicate logs
-SELECT count(*) FILTER (WHERE accuracy_score = 0 AND range_of_motion IS NULL) AS zero_untracked,
-       count(*) FILTER (WHERE accuracy_score IS NULL) AS null_score, count(*) AS total FROM session_logs;
-SELECT patient_id, count(*) FROM exercise_plans WHERE status = 'active' GROUP BY 1 HAVING count(*) > 1;
-SELECT status, count(*) FROM exercise_plans GROUP BY 1;
+| Column | What the live function computes | Problem |
+|---|---|---|
+| `total_sessions` | `count(distinct id)` of completed sessions | correct |
+| `avg_accuracy` | mean of **all** `session_logs.accuracy_score` of completed sessions, `COALESCE(...,0)` | includes the 0s of uncounted exercises; 0 instead of "unknown" when nothing is scored |
+| `last_session` | `max(completed_at::date)` | date cast in the server's zone (UTC), not Manila |
+| `current_streak` | walks back from `CURRENT_DATE` (UTC) while each day has a completed session | **no yesterday grace** (0 until the first session of the day), UTC days, and it **never decays**: no scheduled job, so after a week away the stored value stays |
+| `adherence_rate` | `total_sessions / days since enrolled_date * 100`, capped at 100 | **a made-up denominator**: one session per calendar day, although one session is one exercise (three exercises a day gives 300% -> capped 100) and plans store no frequency. It is also 0 on the enrolment day and keeps changing with the calendar without anything being recomputed |
 
--- D. policies on the three tables the stats read (the repo does not contain these)
-SELECT tablename, policyname, cmd, roles, qual FROM pg_policies
-WHERE schemaname = 'public' AND tablename IN ('patients', 'sessions', 'session_logs', 'exercise_plans')
-ORDER BY tablename, cmd, policyname;
-```
+### 0.2 What the data actually contains (aggregates)
 
-If (A) shows a working function wired to a trigger, section 5 changes (the cheapest fix may be to make that function correct and add the missing decay), and I will say so before touching anything.
+| Question | Result |
+|---|---|
+| `sessions` by status | 19 rows: **17 `in_progress`, 2 `paused`, 0 `completed`** (the 2 paused have no `started_at`) |
+| `completed_at` set | 0 rows |
+| `session_logs` | **0 rows** (so 0 scored, 0 unscored) |
+| completed without a log / duplicate logs / completed without a time | 0 / 0 / 0 (nothing completed) |
+| `sessions` started between | 2026-04-14 and 2026-10-08; 3 patients have any session |
+| `progress_metrics`, `alerts` | 0 rows, 1 row |
+| patients | 10: 5 without a therapist, 2 not yet claimed by an app account |
+| stored `total_sessions` > 0 | **3 patients** (and 3 with stored streak > 0, 3 with adherence > 0, 3 with avg accuracy > 0) |
+| stored `total_sessions` different from the real count of completed sessions | **3 of 10 patients**: they hold values although **no completed session exists** |
+| stored `last_session` not null | 0 (the function would have written it: those values were **not** produced by the function) |
+| exercise plans | 5, all `active`; **2 patients have more than one active plan** |
+
+Reading: the stored numbers on three patients are **leftover seed or test values** that match nothing in `sessions`; the triggers have, as far as this data shows, **never fired for a real completion**. Either nobody has completed a session on this project yet, or completion has been failing; I cannot tell which from a read-only look (for that, finish one session on a device and watch the row, see the checklist item GEN-4 and the question at the end). Because both the log insert and the status update trigger the same function, a first successful completion would from then on overwrite the stored values with the table above.
+
+### 0.3 Policies (what a view would run under)
+
+| Table | Patient | Therapist |
+|---|---|---|
+| `patients` | SELECT own row (`user_id = auth.uid()`); UPDATE own row (`patients_self_update` and "Patient can update own profile", **no column restriction**) | SELECT where `therapist_id` is one of theirs, **and** any patient with `therapist_id IS NULL` (`patients_therapist_unassigned_r`); INSERT for their own patients |
+| `sessions` | SELECT / INSERT / UPDATE own | SELECT and INSERT where the patient is theirs (`sessions_therapist_r`, `sessions_therapist_insert`); no policy for unassigned patients |
+| `session_logs` | SELECT / INSERT own (through the session) | SELECT where the patient is theirs |
+| `exercise_plans`, `plan_exercises` | SELECT own | ALL on plans they own |
+
+What this means for option (a): every table the view would read already has a patient policy and an assigned-therapist policy with the same shape, so a `security_invoker` view needs **no new policy and no new door**. One visible effect: a therapist can list the 5 unassigned patients, but sees none of their sessions, so their stats would read as no data.
+
+### 0.4 Found while checking (not changed)
+
+- **The alert and stats functions are callable by anyone.** `recalculate_patient_stats`, `create_low_accuracy_alert`, `create_missed_session_alerts` and both trigger functions are `SECURITY DEFINER` and their ACL includes PUBLIC, `anon` and `authenticated` (`has_function_privilege('anon', ..., 'EXECUTE')` is true). Through the REST API, **anyone holding the anon key can call `create_low_accuracy_alert(<any patient id>, 100)` and create alert rows for that patient** (they need the patient's id, and the function only inserts when none is open, so the harm is bounded: unwanted alerts in a therapist's list; it cannot read data). The same applies to `create_missed_session_alerts()` (every active-plan patient gets an alert). The pattern of `get_my_therapist` (REVOKE from PUBLIC and anon, GRANT to the needed role) was not applied to these. This needs its own small migration (revoke from PUBLIC/anon/authenticated; trigger functions need no direct EXECUTE at all) regardless of the stats decision.
+- `patients` can be updated by the patient with no column restriction, so any stored statistic can be forged by the patient (or by the Android app, which has `updatePatientStats`). A view cannot be.
+- The live functions are not in the repo, so a fresh database built from `supabase/migrations/` would **not** have them. The schema snapshot (step 2) could not be taken here: `supabase db dump` needs Docker, which is not installed on this machine.
+
+### 0.5 Does option (a) still stand?
+
+**Yes, and the evidence strengthens it.** What changed is the story, not the choice:
+
+- The columns are not "never written", they are written by live triggers - but only when a completion happens, with the wrong definitions above, and nothing recomputes them as days pass. The current stored values are inconsistent with the data (3 of 10 patients).
+- A read-time `patient_stats` view gives the agreed definitions (completed only, scored logs only, Manila days, today-or-yesterday streak, days active in the last 14) and decays by itself. No scheduled job is needed.
+- In the full version the old function and both triggers should be **retired** (or reduced to the alert call), so there is one source of truth; keep them untouched until the view is verified, then drop in a separate step after the defense. Removing `adherence_rate`'s writer matters: it is the one number that cannot be made right.
+- Nothing about the RLS picture blocks it (0.3).
+
+The earlier sections 1 to 8 below were written before this check; where they say "never written" read "written only at completion, wrongly and currently stale".
+
+### 0.6 What this means for the minimal version
+
+The minimal version (hide the stale values, dashes while unknown, hide "Plan followed") is still correct and still needs no database change, but its premise changed: the columns are not dead, they are **wrong and stale**. As instructed, I did **not** build it, because something does maintain them. Say go and I will.
 
 ## 1. Where each column is read
 
