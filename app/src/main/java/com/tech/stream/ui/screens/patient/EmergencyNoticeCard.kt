@@ -96,13 +96,17 @@ enum class EmergencyCompactMessage(@StringRes val textRes: Int) {
  * sentence is shown in both languages; from there up it is shown once, in the phone's language
  * (Filipino on a Filipino phone, English otherwise). The Call 911 button stays bilingual and is
  * never hidden.
+ *
+ * [showCallButton] (compact only) false shows the sentence alone, for a screen that only needs the
+ * standing reminder (the exercise Detail screen, before a session starts).
  */
 @Composable
 fun EmergencyNoticeCard(
     modifier: Modifier = Modifier,
     compact: Boolean = false,
     compactMessage: EmergencyCompactMessage = EmergencyCompactMessage.PAIN,
-    collapseAtLargeFonts: Boolean = false
+    collapseAtLargeFonts: Boolean = false,
+    showCallButton: Boolean = true
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -113,7 +117,8 @@ fun EmergencyNoticeCard(
         if (compact) {
             CompactContent(
                 message = compactMessage,
-                collapsed = collapseAtLargeFonts && LocalDensity.current.fontScale >= STRIP_COLLAPSE_FONT_SCALE
+                collapsed = collapseAtLargeFonts && LocalDensity.current.fontScale >= STRIP_COLLAPSE_FONT_SCALE,
+                showCallButton = showCallButton
             )
         } else {
             FullContent()
@@ -149,7 +154,7 @@ private fun FullContent() {
 }
 
 @Composable
-private fun CompactContent(message: EmergencyCompactMessage, collapsed: Boolean) {
+private fun CompactContent(message: EmergencyCompactMessage, collapsed: Boolean, showCallButton: Boolean) {
     // Always stacked (text, then a full-width button). A side-by-side row gave the text only a
     // sliver of width next to the button and broke words mid-line, even at normal font size.
     Column(
@@ -157,7 +162,7 @@ private fun CompactContent(message: EmergencyCompactMessage, collapsed: Boolean)
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (collapsed) CollapsedText(message) else CompactText(message)
-        EmergencyCallButton(modifier = Modifier.fillMaxWidth(), minHeight = 48.dp)
+        if (showCallButton) EmergencyCallButton(modifier = Modifier.fillMaxWidth(), minHeight = 48.dp)
     }
 }
 

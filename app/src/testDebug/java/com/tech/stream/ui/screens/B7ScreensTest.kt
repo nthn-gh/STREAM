@@ -162,6 +162,28 @@ class B7ScreensTest {
     }
 
     @Test
+    fun detailAlwaysShowsTheSafetyLineAboveThePinnedStartButton() {
+        listOf(ExerciseFixtures.shoulder, ExerciseFixtures.wristSparse).forEach { exercise ->
+            listOf(1.0f, 1.3f, 2.0f).forEach { scale ->
+                run(scale, { ExerciseDetailContent(exercise, onNavigateBack = {}, onStartSession = {}) }) {
+                    val line = onNodeWithText("Stop if you feel pain or dizziness.")
+                    line.assertIsDisplayed()
+                    val button = onNodeWithText("Start session").getBoundsInRoot()
+                    val notice = line.getBoundsInRoot()
+                    assertTrue("notice above the button at ${scale}x", notice.bottom <= button.top)
+                    assertTrue("button fully visible at ${scale}x", button.bottom <= 800.dp)
+                    // both languages below 2.0x, one sentence from 2.0x (the strip's rule)
+                    val fil = onAllNodes(hasText("Huminto kung may nararamdamang pananakit o pagkahilo.")).fetchSemanticsNodes().size
+                    assertEquals("Filipino line at ${scale}x", if (scale < 2.0f) 1 else 0, fil)
+                    // the standing notice has no call button here and is not a therapist card
+                    assertEquals(0, onAllNodes(hasText("Call 911")).fetchSemanticsNodes().size)
+                    println("DETAIL_PINNED ${exercise.exerciseName} ${scale}x pinnedTop=${notice.top}")
+                }
+            }
+        }
+    }
+
+    @Test
     fun detailPageScrollsToTheLastCardWhileTheButtonStaysPut() = run(2.0f, {
         ExerciseDetailContent(ExerciseFixtures.shoulder, onNavigateBack = {}, onStartSession = {})
     }) {

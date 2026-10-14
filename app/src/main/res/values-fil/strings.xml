@@ -89,6 +89,13 @@
     <string name="duration_minutes_long">%1$d minuto</string>
     <string name="exercise_joints">Mga kasukasuan na gagamitin: %1$s</string>
     <string name="exercise_demo_available">May demo video</string>
+    <!--
+        TODO(REVIEWER): exercise_rom_* wording. In the app now: "Gaano kalayo ang igagalaw" (how far
+        to move = distance). Alternative: "Gaano kalawak ang galaw" (how wide the movement = range).
+        "Kalawak" is closer to "range of motion"; "kalayo" reads more like distance travelled. Pick one
+        and apply it to exercise_rom_range, exercise_rom_at_least, exercise_rom_up_to, detail_rom_title,
+        summary_range.
+    -->
     <string name="exercise_rom_range">Gaano kalayo ang igagalaw: %1$s–%2$s</string>
     <string name="exercise_rom_at_least">Gaano kalayo ang igagalaw: hindi bababa sa %1$s</string>
     <string name="exercise_rom_up_to">Gaano kalayo ang igagalaw: hanggang %1$s</string>

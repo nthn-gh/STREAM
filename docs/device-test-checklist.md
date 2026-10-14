@@ -279,10 +279,10 @@ For each of Home, Exercises, Progress, Messages, Notifications, Settings, Help a
 
 **Expected:** no web address anywhere. An exercise with a video says "Demo video available" with an icon. The ROM line reads "How far to move: 30°–90°" (or "at least" / "up to"). "See details" is a big button. Chips say "Assigned" or "Done" with a check.
 
-### DET-3 Start session stays at the bottom
-1. Open an exercise's Detail screen. Scroll the cards up and down, at 1.0 and 2.0.
+### DET-3 Start session and the safety line stay at the bottom
+1. Open an exercise's Detail screen (one with lots of information, and one with little). Scroll the cards up and down, at 1.0 and 2.0.
 
-**Expected:** the white bar with "Start session" stays fixed at the bottom while the page scrolls under it; it sits above the gesture bar or buttons (not under them); the label is fully visible.
+**Expected:** a white bar stays fixed at the bottom while the page scrolls under it. In it, above the blue "Start session" button, a pale-red notice with a hospital icon says **"Stop if you feel pain or dizziness."**, in English and Filipino together up to 1.9 and in one language at 2.0. It is always there, even on an exercise with no instructions, and it looks like the app's notice (the same as the one on the session screen), not like a card of therapist instructions. There is no Call 911 button on this screen. The bar sits above the gesture bar or buttons; the button label is fully visible; at least half the screen is still page. **Wording is PENDING CLINICIAN REVIEW** (the same strings as the session screen).
 
 ### DET-4 Only real information
 1. Open the Detail of an exercise that has little set up (no instructions, no joints, no video).

@@ -65,6 +65,8 @@ import com.tech.stream.ui.screens.patient.exerciseDurationText
 import com.tech.stream.ui.screens.patient.exerciseRomValue
 import com.tech.stream.ui.screens.patient.sideLabel
 import com.tech.stream.ui.theme.TextPrimary
+import com.tech.stream.ui.screens.patient.EmergencyNoticeCard
+import com.tech.stream.ui.screens.patient.EmergencyCompactMessage
 
 @Composable
 fun ExerciseDetailScreen(
@@ -256,15 +258,28 @@ internal fun ExerciseDetailContent(
             color = White,
             tonalElevation = Spacing.sm
         ) {
-            StreamButton(
-                text = stringResource(R.string.detail_start),
-                onClick = { onStartSession(exercise) },
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
                     .navigationBarsPadding()
                     .padding(Spacing.lg),
-                icon = Icons.Default.PlayArrow
-            )
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
+            ) {
+                // Standing safety reminder, always shown, in the app's notice style (not therapist
+                // instructions). Same wording as the session strip: emergency_compact_pain.
+                // TODO(PENDING CLINICIAN REVIEW): wording lives in the emergency_* strings.
+                EmergencyNoticeCard(
+                    compact = true,
+                    compactMessage = EmergencyCompactMessage.PAIN,
+                    collapseAtLargeFonts = true,
+                    showCallButton = false
+                )
+                StreamButton(
+                    text = stringResource(R.string.detail_start),
+                    onClick = { onStartSession(exercise) },
+                    modifier = Modifier.fillMaxWidth(),
+                    icon = Icons.Default.PlayArrow
+                )
+            }
         }
     }
 }
