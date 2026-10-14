@@ -118,6 +118,8 @@ dependencies {
 
     // ── Testing ───────────────────────────────────────────────
     testImplementation("junit:junit:4.13.2")
+    // a fake HTTP server for the repository tests (the exact requests the app sends)
+    testImplementation("io.ktor:ktor-client-mock:3.1.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("io.github.takahirom.roborazzi:roborazzi:1.60.0")
     testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.60.0")

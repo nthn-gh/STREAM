@@ -12,7 +12,8 @@ data class Session(
     @SerialName("exercise_id") val exerciseId: String? = null,
     @SerialName("started_at") val startedAt: String? = null,
     @SerialName("completed_at") val completedAt: String? = null,
-    val status: String = "",
+    // nullable: the column is nullable, and a null must not make a whole list fail to load
+    val status: String? = null,
     @Serializable(with = IntOrZeroSerializer::class)
     @SerialName("duration_seconds") val durationSeconds: Int = 0,
     @SerialName("created_at") val createdAt: String? = null
@@ -29,7 +30,8 @@ data class SessionHistoryItem(
     val status: String = "",
     val repsCompleted: Int = 0,
     val targetReps: Int = 0,
-    val accuracyScore: Double = 0.0,
+    /** null = not known (no log, or the log has no score); shown as a dash, never as 0. */
+    val accuracyScore: Double? = null,
     val rangeOfMotion: Double? = null,
     val notes: String? = null,
     val durationSeconds: Int = 0
@@ -38,10 +40,10 @@ data class SessionHistoryItem(
         get() = if (targetReps > 0) {
             (repsCompleted.toDouble() / targetReps.toDouble()) * 100.0
         } else {
-            accuracyScore
+            accuracyScore ?: 0.0
         }.coerceIn(0.0, 100.0)
 
-    val accuracyPercent: Double
+    val accuracyPercent: Double?
         get() = accuracyScore
 
     val feedbackSummary: String?

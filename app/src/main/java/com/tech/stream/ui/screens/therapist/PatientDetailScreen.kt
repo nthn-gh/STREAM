@@ -372,7 +372,7 @@ fun PatientSessionsTab(sessions: List<SessionWithExercise>) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         SessionMetric("Sets", "${session.setsCompleted}")
                         SessionMetric("Reps", "${session.repsCompleted}")
-                        SessionMetric("Accuracy", "${session.accuracyPercent.toInt()}%")
+                        SessionMetric("Accuracy", session.accuracyPercent?.let { "${it.toInt()}%" } ?: "—")
                         SessionMetric("Duration", "${session.durationMinutes}m")
                     }
                     session.formQuality?.let {

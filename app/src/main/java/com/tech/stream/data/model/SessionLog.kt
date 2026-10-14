@@ -11,7 +11,8 @@ data class SessionLog(
     @SerialName("exercise_id") val exerciseId: String = "",
     @Serializable(with = IntOrZeroSerializer::class)
     @SerialName("reps_completed") val repsCompleted: Int = 0,
-    @SerialName("accuracy_score") val accuracyScore: Double = 0.0,
+    // nullable: the column is nullable, and a null must not make a whole list fail to load
+    @SerialName("accuracy_score") val accuracyScore: Double? = null,
     @SerialName("range_of_motion") val rangeOfMotion: Double? = null,
     val notes: String? = null,
     @SerialName("created_at") val createdAt: String? = null

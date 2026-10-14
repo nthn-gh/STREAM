@@ -6,6 +6,7 @@ import com.tech.stream.data.model.Session
 import com.tech.stream.data.model.SessionHistoryItem
 import com.tech.stream.data.model.SessionLog
 import com.tech.stream.util.SafeLog
+import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.serialization.SerialName
@@ -14,7 +15,7 @@ import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.util.UUID
 
-class SessionRepository {
+class SessionRepository(private val client: SupabaseClient = supabase) {
 
     suspend fun startSession(
         patientId: String,
@@ -23,7 +24,7 @@ class SessionRepository {
     ): Result<Session> {
         return try {
             val now = OffsetDateTime.now().toString()
-            val existingPausedSession = supabase.from("sessions")
+            val existingPausedSession = client.from("sessions")
                 .select {
                     filter {
                         eq("patient_id", patientId)
@@ -39,11 +40,8 @@ class SessionRepository {
 
             if (existingPausedSession != null) {
                 val resumedStartedAt = existingPausedSession.startedAt ?: now
-                supabase.from("sessions").update(
-                    mapOf(
-                        "status" to STATUS_IN_PROGRESS,
-                        "started_at" to resumedStartedAt
-                    )
+                client.from("sessions").update(
+                    SessionResumeBody(status = STATUS_IN_PROGRESS, startedAt = resumedStartedAt)
                 ) {
                     filter { eq("id", existingPausedSession.id) }
                 }
@@ -64,7 +62,7 @@ class SessionRepository {
                 status = STATUS_IN_PROGRESS,
                 durationSeconds = 0
             )
-            supabase.from("sessions").insert(session)
+            client.from("sessions").insert(session)
             Result.success(
                 Session(
                     id = session.id,
@@ -113,17 +111,16 @@ class SessionRepository {
     ): Result<Unit> {
         return try {
             val completedAt = OffsetDateTime.now().toString()
-            supabase.from("sessions").update(
-                mapOf(
-                    "status" to STATUS_COMPLETED,
-                    "duration_seconds" to durationSeconds,
-                    "completed_at" to completedAt
-                )
+            // select() asks for the updated row back: no row means nothing was saved (see requireUpdated)
+            val updated = client.from("sessions").update(
+                SessionCompletionBody(status = STATUS_COMPLETED, durationSeconds = durationSeconds, completedAt = completedAt)
             ) {
+                select()
                 filter { eq("id", sessionId) }
-            }
+            }.decodeList<Session>()
+            requireUpdated(updated, "completeSession")
 
-            supabase.from("session_logs").insert(
+            client.from("session_logs").insert(
                 SessionLogInsertPayload(
                     id = UUID.randomUUID().toString(),
                     sessionId = sessionId,
@@ -138,6 +135,7 @@ class SessionRepository {
 
             Result.success(Unit)
         } catch (e: Exception) {
+            SafeLog.warn(TAG, "completeSession failed (session=$sessionId)", e)
             Result.failure(e)
         }
     }
@@ -147,7 +145,7 @@ class SessionRepository {
         limit: Int = 10
     ): Result<List<SessionHistoryItem>> {
         return try {
-            val sessions = supabase.from("sessions")
+            val sessions = client.from("sessions")
                 .select {
                     filter { eq("patient_id", patientId) }
                     order("started_at", Order.DESCENDING)
@@ -203,16 +201,17 @@ class SessionRepository {
         durationSeconds: Int
     ): Result<Unit> {
         return try {
-            supabase.from("sessions").update(
-                mapOf(
-                    "status" to status,
-                    "duration_seconds" to durationSeconds
-                )
+            val updated = client.from("sessions").update(
+                SessionStatusBody(status = status, durationSeconds = durationSeconds)
             ) {
+                select()
                 filter { eq("id", sessionId) }
-            }
+            }.decodeList<Session>()
+            requireUpdated(updated, "updateSessionStatus($status)")
             Result.success(Unit)
         } catch (e: Exception) {
+            // nobody waits for pause and resume (they are instant for the patient), so the cause is logged
+            SafeLog.warn(TAG, "updateSessionStatus($status) failed (session=$sessionId)", e)
             Result.failure(e)
         }
     }
@@ -224,7 +223,7 @@ class SessionRepository {
         val planIds = sessions.mapNotNull { it.planId }.toSet()
         val exerciseIds = sessions.mapNotNull { it.exerciseId }.toSet()
 
-        val logsBySessionId = supabase.from("session_logs")
+        val logsBySessionId = client.from("session_logs")
             .select {
                 filter { isIn("session_id", sessionIds.toList()) }
                 order("created_at", Order.DESCENDING)
@@ -235,12 +234,12 @@ class SessionRepository {
             .groupBy { it.sessionId }
             .mapValues { (_, sessionLogs) -> sessionLogs.first() }
 
-        val exercisesById = supabase.from("exercises")
+        val exercisesById = client.from("exercises")
             .select()
             .decodeList<Exercise>()
             .associateBy { it.id }
 
-        val planExercisesByAssignment = supabase.from("plan_exercises")
+        val planExercisesByAssignment = client.from("plan_exercises")
             .select {
                 filter { isIn("plan_id", planIds.toList()) }
                 order("order", Order.ASCENDING)
@@ -271,10 +270,10 @@ class SessionRepository {
                 exerciseName = exercise?.name ?: "Exercise",
                 startedAt = session.startedAt,
                 completedAt = session.completedAt,
-                status = session.status,
+                status = session.status.orEmpty(),
                 repsCompleted = log?.repsCompleted ?: 0,
                 targetReps = assignedPlanExercise?.reps ?: 0,
-                accuracyScore = log?.accuracyScore ?: 0.0,
+                accuracyScore = log?.accuracyScore,
                 rangeOfMotion = log?.rangeOfMotion,
                 notes = log?.notes,
                 durationSeconds = session.durationSeconds

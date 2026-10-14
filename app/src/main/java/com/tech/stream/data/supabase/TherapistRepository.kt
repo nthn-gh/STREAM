@@ -247,10 +247,10 @@ class TherapistRepository {
                         exerciseName = exercisesById[resolvedExerciseId]?.name ?: "Exercise",
                         startedAt = session.startedAt,
                         completedAt = session.completedAt,
-                        status = session.status,
+                        status = session.status.orEmpty(),
                         repsCompleted = log?.repsCompleted ?: 0,
                         targetReps = assignedPlanExercise?.reps ?: 0,
-                        accuracyScore = log?.accuracyScore ?: 0.0,
+                        accuracyScore = log?.accuracyScore,
                         notes = log?.notes,
                         durationSeconds = session.durationSeconds
                     )
@@ -330,12 +330,12 @@ class TherapistRepository {
 
             if (matchingExercise != null) {
                 supabase.from("plan_exercises").update(
-                    mapOf(
-                        "sets" to sets,
-                        "reps" to reps,
-                        "duration_seconds" to durationMinutes * 60,
-                        "difficulty" to difficulty,
-                        "special_instructions" to specialInstructions
+                    PlanExerciseUpdateBody(
+                        sets = sets,
+                        reps = reps,
+                        durationSeconds = durationMinutes * 60,
+                        difficulty = difficulty,
+                        specialInstructions = specialInstructions
                     )
                 ) {
                     filter { eq("id", matchingExercise.id) }
@@ -371,10 +371,7 @@ class TherapistRepository {
     suspend fun resolveAlert(alertId: String): Result<Unit> {
         return try {
             supabase.from("alerts").update(
-                mapOf(
-                    "resolved" to true,
-                    "resolved_at" to OffsetDateTime.now().toString()
-                )
+                AlertResolveBody(resolved = true, resolvedAt = OffsetDateTime.now().toString())
             ) {
                 filter { eq("id", alertId) }
             }
