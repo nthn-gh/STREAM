@@ -79,6 +79,37 @@ The earlier sections 1 to 8 below were written before this check; where they say
 
 The minimal version (hide the stale values, dashes while unknown, hide "Plan followed") is still correct and still needs no database change, but its premise changed: the columns are not dead, they are **wrong and stale**. As instructed, I did **not** build it, because something does maintain them. Say go and I will.
 
+### 0.7 Completion-failure investigation (2026-10-14)
+
+**Question:** why does the live database hold 0 completed sessions and 0 logs?
+
+**Database side: nothing in the trigger chain can fail for a patient.** All five functions (`trg_fn_after_session_status_update`, `trg_fn_after_session_log_insert`, `recalculate_patient_stats`, `create_low_accuracy_alert`, `create_missed_session_alerts`) are `SECURITY DEFINER`, owned by `postgres` (which has `BYPASSRLS`), with `search_path = public`. The call chain is: status update -> `recalculate_patient_stats`; log insert -> `recalculate_patient_stats` and `create_low_accuracy_alert`. Because they run as the owner, the patient's own row-level policies and privileges are not involved in what they read or write (`patients`, `alerts`); the values they write satisfy the constraints (`alerts_type_check`, `alerts_priority_check`, the numeric columns). No statement in them raises for a patient caller.
+
+**Simulation (rolled back, as approved):** in one transaction, `SET LOCAL ROLE authenticated` with the claims of a test patient who has in-progress sessions, then exactly the two writes the app makes (the statuses, duration and `completed_at` update on `sessions`, then the `session_logs` insert with the app's columns). Result:
+
+| Step | Result |
+|---|---|
+| write 1: `UPDATE sessions SET status='completed', duration_seconds, completed_at` | 1 row updated |
+| write 2: `INSERT INTO session_logs (...)` | 1 row inserted |
+| triggers | fired: the patient's stored `total_sessions` went 0 -> 1 and `current_streak` to 1; no alert (score above the threshold) |
+| `ROLLBACK`, then a check from outside | nothing persisted: 19 sessions (17 in progress, 2 paused, 0 completed), 0 logs, 1 alert, the same 3 patients with stored values; identical to before |
+
+An earlier attempt failed before any write (my script looked up the wrong test patient); the first run changed nothing, as the check afterwards confirmed. The timestamp format the app sends (`OffsetDateTime.toString()`, up to nine fractional digits and an offset) parses as `timestamptz`.
+
+**Conclusion: on the database side a completion by a patient succeeds.** The empty result is not caused by the triggers, the policies or the column types. The Android build points at the same Supabase project as the linked one (project refs compared, not printed here).
+
+**Android completion path (`ExerciseSessionViewModel.completeSession` -> `SessionRepository.completeSession`):**
+1. the view model sets `isPersisting = true, isActive = false`, stops the timer and the camera frames;
+2. `UPDATE sessions SET status='completed', duration_seconds, completed_at WHERE id = ...` (PostgREST; **if row-level security filtered the row out, this returns success with 0 rows and the app cannot tell**);
+3. `INSERT INTO session_logs (id, session_id, exercise_id, reps_completed, accuracy_score, range_of_motion, notes, created_at)`;
+4. on success `isCompleted = true` -> `onSessionEnd` opens the summary. On **any** exception: `isPersisting = false`, `isActive = true`, `isPaused = true`, `error = <plain sentence>` (network, "Something went wrong", ...), shown as a banner over the camera; Finish stays enabled, so pressing it again repeats steps 2 and 3.
+Two writes, not one transaction: a failure after step 2 leaves a `completed` row with no log (and a retry then inserts the log, or a second one if the first reached the server but its answer was lost).
+
+**What this leaves (hypotheses, none provable read-only):**
+- completion has simply never been run against this data since the last clean-up (the newest session started 2026-10-08, and the 16 in-progress rows of one test account look like repeated starts and Back presses; B6 shows that leaving does not save);
+- completion fails on the phone, **before** reaching the database: e.g. Finish never enabled (`sessionId` null), the app killed during "Saving", a network error shown only briefly, or a different build of the app;
+- the user's real session on a phone, with the Supabase logs open, will settle it: look at the API logs for a `PATCH /rest/v1/sessions` and a `POST /rest/v1/session_logs` and their status codes.
+
 ## 1. Where each column is read
 
 All four columns are on `public.patients`: `adherence_rate` (int), `total_sessions` (int), `avg_accuracy` (numeric), `current_streak` (int). A **fifth column, `last_session`, has the same problem** (read by the portal, never written by app code; `PatientRepository.updatePatientStats` is the only writer in either repo, it takes all five, and nothing calls it).
