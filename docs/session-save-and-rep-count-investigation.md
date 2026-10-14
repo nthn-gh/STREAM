@@ -209,3 +209,64 @@ How to read it (`adb logcat -v time -s STREAM_CAL:D`): `angle` is the last angle
 > **The "at least 3 fingers extended" gate blocks elbow-exercise reps for patients with a flexed or spastic hand. Should it be non-blocking for elbow exercises?**
 
 Today (`RepCounter.countElbowFlexion`, gate 3) a frame in which fewer than three fingers read as extended is ignored and shows "Open at least 3 fingers on your hand", so a patient who cannot open the hand (common after a stroke) can move the arm correctly and never have a rep counted. The elbow angle itself does not use the hand at all. The gate exists to make sure the hand is visible and tracked; the hand-visible check (gate 2) is a separate gate. Options for the adviser: keep it blocking; make the finger count advisory (logged, not blocking) for elbow exercises; or keep gate 2 (hand visible) but drop gate 3 for elbow. The gate is **unchanged**.
+
+
+## C. Calibration never finishes (phone test, 2026-10-14 20:12, debug build, Elbow Extension)
+
+Investigation only; no code changed. The Logcat lines are quoted by field name; no patient data.
+
+### C1. What calibration needs before it can accept the arm (current code)
+
+| # | Condition | Where |
+|---|---|---|
+| 1 | The session must be active and not paused; the camera analyzer only runs frames while `isActive && !isPaused` | `ExerciseSessionScreen.kt:221` (`currentActive`), `:345` |
+| 2 | A pose with landmarks must come back (otherwise the frame never reaches the view model) | `ExerciseSessionScreen.kt:246-247` |
+| 3 | Pose model confidences: detection, presence and tracking each 0.5 (one pose) | `PoseLandmarkerHelper.kt:35-38` |
+| 4 | **3 s countdown** (frames ignored), then **up to 15 s of capture** | `ExerciseSessionViewModel.kt:252-289`, `COUNTDOWN_SECONDS` `:563`, `BaselineCalibrator.Config.timeoutMs` `BaselineCalibrator.kt:23` |
+| 5 | An arm must be selected: preferred side, else the calibrated side, else the arm with the larger shoulder-elbow-wrist length | `RepCounter.kt:170-173`, `selectTrackedArm` `:461-483`, `armScore` `:550` |
+| 6 | **Shoulder, elbow, wrist and HIP of that arm must all have `visibility >= 0.5`** (the hip is the same-side hip: landmarks 23 or 24). For a wrist exercise only elbow and wrist are needed | `RepCounter.kt:175-181`, `MIN_LANDMARK_VISIBILITY = 0.5f` `:584` |
+| 7 | Hand: **not** needed to calibrate an elbow or shoulder exercise (only for wrist rotation) | `RepCounter.kt:183-186` |
+| 8 | The elbow angle must be computable and above 0 | `RepCounter.kt:188-191` |
+| 9 | Then in a 2.5 s sliding window: at least 12 valid frames, spanning at least 2.0 s, at least 80% of the frames valid, standard deviation of the angle at most 5 degrees; a jump of more than 10 degrees from the median clears the window | `BaselineCalibrator.kt:17-23`, `evaluate` `:194-202`, outlier check `:105-110` |
+| 10 | The baseline must then be accepted by the thresholds (reachable peak, at least 10 degrees between peak and reset) | `RepCounter.computeThresholds`, `ExerciseSessionViewModel.kt:323-339` |
+| 11 | Failure after 15 s: "Can't see your arm" if more than 20% of the frames were invalid because of a missing arm or landmark (**the same reason is used for any of the four landmarks**), "Hold still" otherwise; after two failures "Count with standard settings" | `BaselineCalibrator.kt:185-192`, `ExerciseSessionViewModel.kt:369-372`, `MAX_CALIBRATION_ATTEMPTS` `:562` |
+
+### C2. Which condition fails in your log
+
+**Condition 6, and only the hip.** Evidence (every frame of attempt 1, 450 of 450):
+
+- `vis_low_by{sh=0 el=0 wr=0 hip=450}` and `only_hip=450`: the hip is the **only** landmark below 0.5, in every frame.
+- `vis{sh=1.00/1.00 el=0.96/0.97 wr=0.99/1.00 hip=0.00/0.00}` (min/mean): shoulder, elbow, wrist are seen with near-full confidence; the hip is at **0.00**. The one-off `probe` shows the same: `lm23{vis=0.00} lm24{vis=0.00}`, both hips.
+- Everything upstream works: `pose_cb` about 30 per second, `lm_missing=0` (a pose is found every frame), `hand present=30/30`, `open_ok=30/30`, no `vis_empty`, thermal NONE, latencies normal.
+- So the timeout `ARM_NOT_VISIBLE path=INVALID_RATIO inv_ratio=1.00` is the **hips not being in the picture**, not the arm. The on-screen text "Can't see your arm" is misleading: the arm is seen perfectly; the hip is not.
+- Other numbers (not blockers here): the right arm (`lm14`, `lm16`) is not visible, which is fine (one arm is enough); the elbow's `pres` is low (0.18/0.35), but calibration uses visibility, not presence.
+
+MediaPipe reports a visibility near 0 for a landmark outside the frame. At 640 x 480 the vertical field is small, so a patient standing or sitting close enough to fill the frame with the arm easily cuts off the hips.
+
+**One thing in the log to confirm:** the session line says `res=640x480 rot=0`. The first frame the camera delivered was 640 wide and 480 high with **no rotation**, i.e. landscape. For a phone held upright (portrait, which the activity is locked to in the manifest, `AndroidManifest.xml:28`) this would normally be 480 x 640 after a 90/270 degree rotation. Either the phone was held sideways, or this device (a model number `25097RP43G`, Android 16 / API 36) reports its front camera in a way that CameraX does not rotate. In a landscape 4:3 frame the vertical coverage is a quarter smaller, which makes cutting off the hips even more likely. **Please say how the phone was held and how far away you stood.** (This is also the first real resolution/rotation reading from a phone: it is the precondition the angle workstream was waiting for, and it differs from the portrait 480 x 640 assumed in `angle-aspect-investigation.md`.)
+
+### C3. Did a change since B6 affect the camera or calibration input? No.
+
+Checked by diffing the code before B6 (`abb4eca`) against now:
+
+- **The whole camera setup is identical:** the `AndroidView` block (PreviewView with FILL_CENTER, `Preview`, `ImageAnalysis.Builder` with `STRATEGY_KEEP_ONLY_LATEST` and no target rotation or resolution, `DEFAULT_FRONT_CAMERA`, the bind) is byte-identical (`diff` of the block: no difference).
+- **The pipeline is untouched:** `LiveStreamFrameProcessor.kt` (rotation, bitmap), `PoseLandmarkerHelper.kt`, `HandLandmarkerHelper.kt`, `BaselineCalibrator.kt` have no commit since the telemetry commit of 2 October (`703061f`).
+- **`RepCounter.kt` and the view model changed only in `a8fe177`** (the debug telemetry line: read-only fields and one call), and the golden test (fixed landmarks) plus `RepCounterGateReportTest` pin that the decisions are unchanged. Calibration's logic (`observeForCalibration`, thresholds) was not touched.
+- The manifest, Gradle files and library versions are unchanged (the only build file change is the test-only `ktor-client-mock` dependency).
+- What B6 did change is the **overlay drawing and the layout around the camera** (the preview area is a different size); that does not alter what the analyzer receives. As you said, the golden test cannot see a camera change; for that reason the diff above is the check, not the test.
+
+**One telemetry defect I found while reading your log (mine, debug only):** the first lines show a stale `rep ... reps=1 frames=14 ... gate=HAND_MISSING` printed at the start of the new session: the rep window of the previous session was not cleared when this session started. Harmless (debug log only, nothing reads it); the fix is one line (clear the aggregator in `onSessionStart`). Not applied (you asked for no changes).
+
+### C4. Did this also fail before B6? Almost certainly yes, for the same framing.
+
+The hip requirement is in the calibration code since it was added (`4e1dcb6`, 2 October) and is character-for-character the same at `703061f`, `abb4eca` (before B6) and now (`RepCounter.kt`, the `listOf(arm.shoulder, arm.elbow, arm.wrist, arm.hip)` line, 154 then, 177 now). The phone test protocol written with it already says "both arms and torso (hips if possible) in frame" (`CALIBRATION_PHONE_TEST_PROTOCOL.md:17`) and lists "too close, arm or hip leaves the frame" as an expected failure (scenario 3). So with the hips out of the picture it would have failed the same way before B6. What the history cannot tell is whether your earlier sessions had the hips in view (there is no earlier log).
+
+### C5. Smallest fix, and what kind of change it is
+
+**Guidance and setup only, no clinical logic:**
+
+1. **Say what is actually wrong.** The calibration failure message "Can't see your arm" should also say where to stand: "Can't see your arm. Step back so your whole upper body, down to your hips, is in the picture." A text change (a string and its Filipino draft; the failure prompt is `ExerciseSessionViewModel.timeoutMessage`, which is also what is stored as nothing, display only). No threshold, no landmark rule changes.
+2. **Say it before calibration, too:** under the countdown prompt "Get into your starting position", one more line: "Hold the phone upright and stand back so your head to your hips are in the picture." (A string in the calibration overlay; and the same sentence on the exercise detail screen before Start.)
+3. **For the phone test now:** hold the phone upright, prop it at chest height, step back to about 1.5 to 2 m, and watch the debug overlay (long-press the exercise card) line `vis sh el wr hip`: **step back until `hip` shows 0.50 or more** with the arm still in view, then stand still. If it still reads 0.00 with the whole body visible, send the new log.
+
+**What would be clinical logic, not proposed:** dropping or lowering the hip requirement (for example calibrating from shoulder, elbow and wrist only). The hip is used for the elbow-to-hip gate and the torso length in the baseline (`RepCounter.kt:174` ff.), so it cannot simply be skipped; if a patient cannot be framed from head to hips (a seated patient close to the phone), that is a question for your adviser (for example a different gate for seated patients). No change made.
