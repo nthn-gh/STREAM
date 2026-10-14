@@ -6,6 +6,7 @@ import com.google.mediapipe.tasks.vision.handlandmarker.TestHandResults
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
+import java.util.Locale
 import java.util.Optional
 import kotlin.math.cos
 import kotlin.math.sin
@@ -155,7 +156,7 @@ class MlOutputsGoldenTest {
             return
         }
         assertEquals("golden file missing; record with GOLDEN_RECORD=1", true, goldenFile.isFile)
-        val expected = goldenFile.readText()
+        val expected = goldenFile.readText().replace("\r\n", "\n") // a checkout may have changed the line endings
         if (expected != actual) {
             val e = expected.lines()
             val a = actual.lines()
@@ -163,6 +164,26 @@ class MlOutputsGoldenTest {
             throw AssertionError("outputs differ from the golden file at line ${firstDiff + 1}:\n  expected: ${e.getOrNull(firstDiff)}\n  actual:   ${a.getOrNull(firstDiff)}")
         }
         assertEquals(expected.toByteArray().toList(), actual.toByteArray().toList())
+    }
+
+    /**
+     * session_logs.notes is the last coaching sentence the counter produced, and the counter has no idea
+     * what language the phone is in. Run the same fixture on a Filipino phone (and a few others): every
+     * output, including every sentence, is byte for byte the English-phone recording. The screen
+     * translates for display only (SessionTextTest); what is stored does not depend on the locale.
+     */
+    @Test
+    fun theSameOutputsOnAFilipinoPhoneSoTheStoredNotesDoNotChange() {
+        val expected = goldenFile.readText().replace("\r\n", "\n")
+        val saved = Locale.getDefault()
+        try {
+            listOf("fil-PH", "tl", "de-DE", "ar").forEach { tag ->
+                Locale.setDefault(Locale.forLanguageTag(tag))
+                assertEquals("outputs changed under locale $tag", expected, record())
+            }
+        } finally {
+            Locale.setDefault(saved)
+        }
     }
 
     @Test

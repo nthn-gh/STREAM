@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.height
 import com.tech.stream.ui.theme.StreamTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -131,6 +132,9 @@ class SessionPanelHeadroomTest(
                     bannersScroll = true
                 }
             }
+            // The fade at the bottom edge says "there is more": it shows exactly when the list scrolls.
+            val fade = rule.onNodeWithTag("session_banners_fade")
+            if (bannersScroll) fade.assertExists() else fade.assertDoesNotExist()
         }
 
         // Both languages up to (not including) 2.0x; from 2.0x the sentence is shown once (English on
@@ -143,16 +147,15 @@ class SessionPanelHeadroomTest(
         rule.onNodeWithText("Call 911").assertFullyVisible("Call 911 button")
         if (fontScale >= 2.0f) filipinoLine.assertDoesNotExist() else filipinoLine.assertIsDisplayed()
 
-        // Information only (not a pass condition): is the main figure visible without scrolling?
+        // Pass condition (since B6): the main figure, the rep counter, is visible without scrolling.
         val mainFigure = if (state.isTrackingSupported) "${state.repsCompleted} / ${state.targetReps} reps"
         else "Target: ${state.targetSets} sets \u00d7 ${state.targetReps} reps"
         val figureVisible = try {
-            rule.onNodeWithText(mainFigure).assertIsDisplayed()
+            rule.onNodeWithText(mainFigure).assertFullyVisible("Main figure")
             true
         } catch (e: AssertionError) {
             false
         }
-
         val pauseBounds = pause.getUnclippedBoundsInRoot()
         val finishBounds = finish.getUnclippedBoundsInRoot()
         println(
@@ -160,8 +163,30 @@ class SessionPanelHeadroomTest(
                 "cameraPct=${"%.0f".format(cameraDp / VIEWPORT_HEIGHT_DP * 100)} " +
                 "panelDp=${"%.1f".format(VIEWPORT_HEIGHT_DP - cameraDp)} " +
                 "buttonsBottomDp=${"%.1f".format(maxOf(pauseBounds.bottom.value, finishBounds.bottom.value))} " +
-                "bannersNeedScroll=$bannersScroll mainFigureVisibleWithoutScroll=$figureVisible"
+                "bannersNeedScroll=$bannersScroll mainFigureVisibleWithoutScroll=$figureVisible " +
+                "mainFigure=${rule.onNodeWithText(mainFigure).getUnclippedBoundsInRoot().let { "${it.top.value.toInt()}-${it.bottom.value.toInt()}" }} " +
+                "call911=${rule.onNodeWithText("Call 911").getUnclippedBoundsInRoot().let { "${it.top.value.toInt()}-${it.bottom.value.toInt()}" }} " +
+                "pause=${pauseBounds.top.value.toInt()}-${pauseBounds.bottom.value.toInt()}"
         )
+
+        assertTrue("the rep counter (\"$mainFigure\") must be visible without scrolling", figureVisible)
+
+        // Over the camera: the info card and the form pill never cover more than half the camera area.
+        val cameraHeightDp = rule.onNodeWithTag("camera_area").getBoundsInRoot().height.value
+        val info = rule.onNodeWithTag("session_info_card").getBoundsInRoot()
+        val pillHeight = if (state.isCorrectForm) 0f else rule.onNodeWithTag("form_pill").getBoundsInRoot().height.value
+        assertTrue(
+            "info card + pill cover ${info.height.value + pillHeight}dp of a ${cameraHeightDp}dp camera area",
+            info.height.value + pillHeight <= cameraHeightDp * 0.5f + 0.5f
+        )
+        if (!state.isCorrectForm && state.isTrackingSupported) rule.onNodeWithTag("form_pill").assertIsDisplayed()
+        // From 1.3x the card starts collapsed to its one row.
+        if (fontScale >= 1.3f) {
+            rule.onNodeWithTag("session_info_toggle").assertIsDisplayed()
+            rule.onNodeWithText("About this exercise").assertIsDisplayed()
+        } else {
+            rule.onNodeWithTag("session_info_toggle").assertDoesNotExist()
+        }
 
         assertTrue(
             "camera area must stay at least 40% of the viewport but is ${cameraDp}dp",

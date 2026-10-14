@@ -16,7 +16,8 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,9 +31,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
@@ -43,10 +43,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -59,17 +58,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -83,33 +82,33 @@ import com.google.accompanist.permissions.shouldShowRationale
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarkerResult
 import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarkerResult
 import com.tech.stream.R
+import com.tech.stream.ui.components.ConfirmDialog
 import com.tech.stream.ui.components.DeadEndScreen
+import com.tech.stream.ui.components.isLargeText
 import com.tech.stream.debug.CalDebugOverlay
 import com.tech.stream.debug.StreamCal
 import com.tech.stream.debug.calDebugToggle
 import com.tech.stream.ml.HandLandmarkerHelper
 import com.tech.stream.ml.PoseLandmarkerHelper
-import com.tech.stream.ml.RepCounter
 import com.tech.stream.ml.toProcessedLiveFrame
 import com.tech.stream.ui.components.PoseOverlayCanvas
 import com.tech.stream.ui.screens.patient.EmergencyCompactMessage
 import com.tech.stream.ui.screens.patient.EmergencyNoticeCard
 import com.tech.stream.ui.screens.patient.LARGE_FONT_SCALE
-import com.tech.stream.ui.theme.Black
+import com.tech.stream.ui.theme.CameraScrim
 import com.tech.stream.ui.theme.ErrorRedLight
 import com.tech.stream.ui.theme.Slate900
 import com.tech.stream.ui.theme.White
-import com.tech.stream.ui.theme.PrimaryBlueLight
 import com.tech.stream.ui.theme.PrimaryBlueSolid
 import com.tech.stream.ui.theme.SuccessGreenSolid
 import com.tech.stream.ui.theme.PanelDisabledContainer
 import com.tech.stream.ui.theme.PanelDisabledContent
 import com.tech.stream.util.SafeLog
 import com.tech.stream.util.toTrackingMessage
-import com.tech.stream.viewmodel.CalibrationPhase
 import com.tech.stream.viewmodel.ExerciseSessionUiState
 import com.tech.stream.viewmodel.ExerciseSessionViewModel
 import java.util.concurrent.Executors
+import com.tech.stream.ui.theme.Spacing
 import com.tech.stream.ui.theme.StreamShapes
 
 @OptIn(ExperimentalPermissionsApi::class)
@@ -300,14 +299,25 @@ private fun ExerciseSessionContent(
         return
     }
 
+    // Dialog state only: whether each question is open. Nothing is decided here beyond asking first.
+    var showLeaveConfirm by rememberSaveable { mutableStateOf(false) }
+    var showFinishConfirm by rememberSaveable { mutableStateOf(false) }
+    val askBeforeLeaving = leaveNeedsConfirm(uiState)
+    val requestLeave = { if (askBeforeLeaving) showLeaveConfirm = true else onNavigateBack() }
+    BackHandler(enabled = askBeforeLeaving) { showLeaveConfirm = true }
+
     SessionScreenLayout(
         uiState = uiState,
         onTogglePause = {
             if (uiState.isPaused) sessionViewModel.resumeSession()
             else sessionViewModel.pauseSession()
         },
-        onFinish = { sessionViewModel.completeSession() }
+        onFinish = {
+            if (finishNeedsConfirm(uiState)) showFinishConfirm = true
+            else sessionViewModel.completeSession()
+        }
     ) {
+        val cameraHeight = maxHeight
         AndroidView(
             factory = { ctx ->
                 val previewView = PreviewView(ctx).apply {
@@ -373,6 +383,8 @@ private fun ExerciseSessionContent(
             modifier = Modifier.fillMaxSize()
         )
 
+        // Same crop and mirror as the preview underneath; the frame size is the size of the frame the
+        // models actually analysed (reported with each result), never an assumed 640 x 480.
         PoseOverlayCanvas(
             result = poseResult,
             handResult = handResult,
@@ -381,120 +393,106 @@ private fun ExerciseSessionContent(
             isGoodForm = uiState.isCorrectForm,
             trackedArm = uiState.trackedArm,
             trackedHandIndex = uiState.trackedHandIndex,
+            mirrored = true,
             modifier = Modifier.fillMaxSize()
         )
 
-        IconButton(
-            onClick = onNavigateBack,
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(16.dp)
-                .clip(CircleShape)
-                .background(Black.copy(alpha = 0.45f))
-        ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = White)
-        }
-
-        Card(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Black.copy(alpha = 0.45f))
-        ) {
-            Text(
-                text = formatDuration(uiState.elapsedSeconds),
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                color = White,
-                fontWeight = FontWeight.Bold
-            )
-        }
-
-        Card(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(16.dp)
-                .calDebugToggle(),
-            colors = CardDefaults.cardColors(containerColor = Black.copy(alpha = 0.55f))
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(uiState.exerciseName, color = White, fontWeight = FontWeight.Bold)
-                uiState.assignedArm?.let { assignedArm ->
-                    Text(
-                        text = "Assigned focus: ${assignedArm.displayLabel()}",
-                        color = White.copy(alpha = 0.85f),
-                        textAlign = TextAlign.Center
-                    )
-                }
-                uiState.therapistInstructions?.let { instructions ->
-                    Text(
-                        text = "Therapist: $instructions",
-                        color = White.copy(alpha = 0.85f),
-                        textAlign = TextAlign.Center
-                    )
-                }
-                Text(uiState.feedbackText, color = White, textAlign = TextAlign.Center)
-                if (uiState.isTrackingSupported) {
-                    Text(
-                        text = "ROM ${uiState.maxRangeOfMotion.toInt()}° • Accuracy ${uiState.averageAccuracy.toInt()}%",
-                        color = White
-                    )
-                    Text(
-                        text = buildTrackingStatus(uiState),
-                        color = White.copy(alpha = 0.78f),
-                        textAlign = TextAlign.Center
-                    )
-                } else {
-                    Text(
-                        text = "Not tracked automatically",
-                        color = White.copy(alpha = 0.55f),
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-        }
-
-        if (uiState.isCalibrating) {
-            CalibrationOverlay(
-                uiState = uiState,
-                onRetry = sessionViewModel::retryCalibration,
-                onUseStandardThresholds = sessionViewModel::continueWithStandardThresholds,
-                modifier = Modifier.align(Alignment.Center)
-            )
-        }
+        SessionCameraOverlays(
+            uiState = uiState,
+            cameraError = cameraError,
+            cameraHeight = cameraHeight,
+            onBack = requestLeave,
+            onRetryCalibration = sessionViewModel::retryCalibration,
+            onUseStandardThresholds = sessionViewModel::continueWithStandardThresholds,
+            infoCardModifier = Modifier.calDebugToggle()
+        )
 
         CalDebugOverlay(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 72.dp)
+                .padding(top = SESSION_BANNER_TOP_OFFSET)
         )
+    }
 
-        cameraError?.let { error ->
-            Card(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(24.dp)
-            ) {
-                Text(
-                    text = error,
-                    modifier = Modifier.padding(16.dp),
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
+    SessionConfirmDialogs(
+        uiState = uiState,
+        showLeave = showLeaveConfirm,
+        showFinish = showFinishConfirm,
+        onLeave = {
+            showLeaveConfirm = false
+            onNavigateBack()
+        },
+        onStay = { showLeaveConfirm = false },
+        onEnd = {
+            showFinishConfirm = false
+            sessionViewModel.completeSession()
+        },
+        onKeepGoing = { showFinishConfirm = false }
+    )
+}
+
+/**
+ * The two questions: leaving mid-session ("won't be saved") and finishing before the rep goal ("You did
+ * X of Y reps"). A question only shows while it still applies to the current state, so a dialog left
+ * open when the state moves on (the goal is reached, the save starts) goes away by itself.
+ */
+@Composable
+internal fun SessionConfirmDialogs(
+    uiState: ExerciseSessionUiState,
+    showLeave: Boolean,
+    showFinish: Boolean,
+    onLeave: () -> Unit,
+    onStay: () -> Unit,
+    onEnd: () -> Unit,
+    onKeepGoing: () -> Unit
+) {
+    if (showLeave && leaveNeedsConfirm(uiState)) {
+        ConfirmDialog(
+            icon = Icons.AutoMirrored.Filled.ExitToApp,
+            title = stringResource(R.string.leave_title),
+            message = stringResource(R.string.leave_message),
+            confirmLabel = stringResource(R.string.leave_confirm),
+            onConfirm = onLeave,
+            onDismiss = onStay,
+            dismissLabel = stringResource(R.string.leave_stay)
+        )
+    }
+    if (showFinish && finishNeedsConfirm(uiState)) {
+        ConfirmDialog(
+            icon = Icons.Default.Stop,
+            title = stringResource(R.string.finish_title),
+            message = stringResource(R.string.finish_message, uiState.repsCompleted, uiState.targetReps),
+            confirmLabel = stringResource(R.string.finish_confirm),
+            onConfirm = onEnd,
+            onDismiss = onKeepGoing,
+            dismissLabel = stringResource(R.string.leave_stay),
+            destructive = false
+        )
     }
 }
+
+/**
+ * Whether Back needs a question first: a session is under way (started, not being saved, not
+ * finished). Leaving then saves nothing: the session row stays "in progress" on the server and the
+ * reps and scores so far are discarded, which is what the dialog says. Before the session has started
+ * or while it is being saved there is nothing to lose (or the save is already under way), so Back just goes.
+ */
+internal fun leaveNeedsConfirm(uiState: ExerciseSessionUiState): Boolean =
+    uiState.sessionId != null && !uiState.isStarting && !uiState.isPersisting && !uiState.isCompleted
+
+/**
+ * Whether Finish needs a question first: only when reps are counted automatically and the goal is not
+ * reached yet. At or past the goal, and for exercises that are not counted, Finish ends the session
+ * straight away (there is no goal the app can tell you have missed).
+ */
+internal fun finishNeedsConfirm(uiState: ExerciseSessionUiState): Boolean =
+    uiState.isTrackingSupported && uiState.repsCompleted < uiState.targetReps
 
 /** The panel never takes more than this share of the screen, so the camera keeps at least 40%. */
 internal const val SESSION_PANEL_MAX_FRACTION = 0.6f
 
 /** Banners start this far from the top of the camera area, clearing the Back button and the timer. */
 internal val SESSION_BANNER_TOP_OFFSET = 72.dp
-
-/** Opacity of the dark box behind banners drawn over the camera (at least 75%, so text stays readable). */
-internal const val SESSION_BANNER_SCRIM_ALPHA = 0.8f
 
 /**
  * Camera on top, control panel underneath.
@@ -512,7 +510,7 @@ internal fun SessionScreenLayout(
     onTogglePause: () -> Unit,
     onFinish: () -> Unit,
     modifier: Modifier = Modifier,
-    camera: @Composable BoxScope.() -> Unit
+    camera: @Composable BoxWithConstraintsScope.() -> Unit
 ) {
     BoxWithConstraints(
         modifier = modifier
@@ -555,31 +553,48 @@ private fun SessionBanners(uiState: ExerciseSessionUiState, modifier: Modifier =
     val scrollState = rememberScrollState()
     if (!busy && error == null) return
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("session_banners")
-            .verticalScroll(scrollState),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        if (busy) {
-            BannerCard {
-                CircularProgressIndicator(color = White, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
-                Text(
-                    text = if (uiState.isPersisting) "Saving session..." else "Preparing session...",
-                    color = White
-                )
+    Box(modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("session_banners")
+                .verticalScroll(scrollState),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+        ) {
+            if (busy) {
+                BannerCard {
+                    CircularProgressIndicator(color = White, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                    Text(
+                        text = stringResource(if (uiState.isPersisting) R.string.session_saving else R.string.session_preparing),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = White
+                    )
+                }
+            }
+            if (error != null) {
+                BannerCard {
+                    // The icon means the message is not carried by colour alone.
+                    Icon(Icons.Default.Warning, contentDescription = null, tint = ErrorRedLight)
+                    Text(text = sessionErrorText(error), style = MaterialTheme.typography.bodyMedium, color = White)
+                }
             }
         }
-        if (error != null) {
-            BannerCard {
-                // The icon means the message is not carried by colour alone.
-                Icon(Icons.Default.Warning, contentDescription = null, tint = ErrorRedLight)
-                Text(text = error, color = White)
-            }
+        // More below than fits: the bottom edge fades out, so it reads as "scroll for more".
+        if (scrollState.canScrollForward) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(SESSION_BANNER_FADE_HEIGHT)
+                    .testTag("session_banners_fade")
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, CameraScrim)))
+            )
         }
     }
 }
+
+/** Height of the fade at the bottom edge of a banner list that scrolls. */
+internal val SESSION_BANNER_FADE_HEIGHT = 28.dp
 
 @Composable
 private fun BannerCard(content: @Composable RowScope.() -> Unit) {
@@ -587,11 +602,11 @@ private fun BannerCard(content: @Composable RowScope.() -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .semantics { liveRegion = LiveRegionMode.Polite },
-        colors = CardDefaults.cardColors(containerColor = Black.copy(alpha = SESSION_BANNER_SCRIM_ALPHA))
+        colors = CardDefaults.cardColors(containerColor = CameraScrim)
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(Spacing.md),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
             content = content
         )
@@ -617,13 +632,13 @@ internal fun SessionControlPanel(
             .navigationBarsPadding(),
         colors = CardDefaults.cardColors(containerColor = Slate900)
     ) {
-        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(modifier = Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             // Takes only the room left above the buttons, and scrolls if there is more than that.
             Column(
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
                 // Always visible while exercising: stop if it hurts, and a one-tap way to the dialer.
                 // At the top of the panel, away from Pause/Finish, so it is not hit by accident.
@@ -635,25 +650,34 @@ internal fun SessionControlPanel(
                 )
 
                 if (uiState.isTrackingSupported) {
+                    // The big number. A polite live region: the screen reader says "4 of 10 reps done"
+                    // when a rep is counted, without interrupting whatever it is reading.
+                    val repsDescription = stringResource(R.string.session_reps_desc, uiState.repsCompleted, uiState.targetReps)
                     Text(
-                        text = "${uiState.repsCompleted} / ${uiState.targetReps} reps",
-                        style = MaterialTheme.typography.headlineMedium,
+                        text = stringResource(R.string.session_reps, uiState.repsCompleted, uiState.targetReps),
+                        modifier = Modifier
+                            .testTag("session_rep_counter")
+                            .semantics {
+                                liveRegion = LiveRegionMode.Polite
+                                contentDescription = repsDescription
+                            },
+                        style = MaterialTheme.typography.headlineLarge,
                         color = White,
                         fontWeight = FontWeight.Bold
                     )
                 } else {
                     Column {
                         Text(
-                            text = "Target: ${uiState.targetSets} sets × ${uiState.targetReps} reps",
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = White.copy(alpha = 0.45f),
+                            text = stringResource(R.string.session_target_untracked, uiState.targetSets, uiState.targetReps),
+                            // already large at big text sizes, so a step smaller there keeps it on screen
+                            style = if (isLargeText()) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleLarge,
+                            color = White,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Automatic rep counting isn't available for this exercise yet. " +
-                                "Follow the instructions and pace yourself.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = White.copy(alpha = 0.6f)
+                            text = stringResource(R.string.session_untracked_help),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = White
                         )
                     }
                 }
@@ -694,7 +718,7 @@ private fun PauseButton(uiState: ExerciseSessionUiState, onClick: () -> Unit, mo
             if (uiState.isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
             contentDescription = null
         )
-        Text(if (uiState.isPaused) "Resume" else "Pause")
+        Text(stringResource(if (uiState.isPaused) R.string.session_resume else R.string.session_pause))
     }
 }
 
@@ -713,7 +737,7 @@ private fun FinishButton(uiState: ExerciseSessionUiState, onClick: () -> Unit, m
         shape = StreamShapes.Medium
     ) {
         Icon(Icons.Default.Stop, contentDescription = null)
-        Text(text = if (uiState.isPersisting) "Saving..." else "Finish")
+        Text(text = stringResource(if (uiState.isPersisting) R.string.session_saving_button else R.string.session_finish))
     }
 }
 
@@ -721,107 +745,4 @@ fun formatDuration(seconds: Int): String {
     val minutes = seconds / 60
     val remainingSeconds = seconds % 60
     return "%02d:%02d".format(minutes, remainingSeconds)
-}
-
-@Composable
-private fun CalibrationOverlay(
-    uiState: ExerciseSessionUiState,
-    onRetry: () -> Unit,
-    onUseStandardThresholds: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier.padding(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Black.copy(alpha = 0.75f))
-    ) {
-        Column(
-            modifier = Modifier.padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            when (uiState.calibrationPhase) {
-                CalibrationPhase.COUNTDOWN -> {
-                    Text(
-                        text = "Get into your starting position",
-                        color = White,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        text = uiState.calibrationCountdown.toString(),
-                        style = MaterialTheme.typography.displayMedium,
-                        color = White,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                CalibrationPhase.CAPTURING -> {
-                    Text(
-                        text = "Hold still...",
-                        color = White,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
-                    CircularProgressIndicator(
-                        progress = { uiState.calibrationProgress },
-                        color = PrimaryBlueLight,
-                        modifier = Modifier.size(64.dp)
-                    )
-                }
-                CalibrationPhase.FAILED -> {
-                    Text(
-                        text = uiState.calibrationFailure ?: "Hold still",
-                        color = White,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
-                    Button(
-                        onClick = onRetry,
-                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlueSolid)
-                    ) {
-                        Text("Retry", color = White)
-                    }
-                    if (uiState.canUseStandardThresholds) {
-                        Text(
-                            text = "Still not working? You can continue without calibration, " +
-                                "but rep counting will be less accurate.",
-                            color = White.copy(alpha = 0.8f),
-                            style = MaterialTheme.typography.bodySmall,
-                            textAlign = TextAlign.Center
-                        )
-                        OutlinedButton(onClick = onUseStandardThresholds) {
-                            Text("Continue with standard thresholds", color = White)
-                        }
-                    }
-                }
-                CalibrationPhase.NONE, CalibrationPhase.DONE -> Unit
-            }
-        }
-    }
-}
-
-private fun buildTrackingStatus(uiState: ExerciseSessionUiState): String {
-    val calibrationStatus = if (uiState.isUncalibrated) "Uncalibrated \u2022 " else ""
-    return calibrationStatus + buildArmAndHandStatus(uiState)
-}
-
-private fun buildArmAndHandStatus(uiState: ExerciseSessionUiState): String {
-    val armStatus = when {
-        uiState.assignedArm != null -> "Tracking ${uiState.assignedArm.displayLabel()}"
-        uiState.trackedArm != null -> "Tracking ${uiState.trackedArm.displayLabel()}"
-        else -> "Waiting to lock onto your movement"
-    }
-    val handStatus = when {
-        uiState.handDetected && uiState.trackedHandIndex != null -> "hand detected"
-        uiState.assignedArm != null -> "looking for ${uiState.assignedArm.displayName()} hand"
-        else -> "looking for hand landmarks"
-    }
-    return "$armStatus • $handStatus"
-}
-
-private fun RepCounter.ArmSide.displayLabel(): String {
-    return if (this == RepCounter.ArmSide.LEFT) "Left arm" else "Right arm"
-}
-
-private fun RepCounter.ArmSide.displayName(): String {
-    return if (this == RepCounter.ArmSide.LEFT) "left" else "right"
 }

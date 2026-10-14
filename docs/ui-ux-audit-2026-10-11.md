@@ -204,6 +204,9 @@ Standing rules: style only (no ViewModel, Supabase, state or navigation changes 
 - **App size (not for now):** the release APK is **58.8 MiB** (debug 80.7 MiB), almost all of it MediaPipe: native libraries for three ABIs (x86 21 MB, arm64 14 MB, armeabi-v7a 8 MB) and the two model files (`hand_landmarker.task` 7.8 MB, `pose_landmarker_lite.task` 5.8 MB). Investigate publishing an App Bundle (so each phone gets one ABI) or ABI splits, and whether the model files can be smaller or downloaded after install. Check the effect on cold start and on the first session.
 - **Angle calculation (separate workstream after this audit):** see `docs/angle-aspect-investigation.md`, section 7 (preconditions, cross-repo plan with the stream-frontend migration, therapist communication).
 
+- **Angle aspect fix: defer until after the defense; present it as a known, quantified limitation.** The error (typical 5-6 degrees, at most 11-15 degrees at 3:4, see `docs/angle-aspect-investigation.md`) comes from computing joint angles in normalised coordinates of a non-square frame. B6 fixes only where the overlay is *drawn*; the numbers the app stores and scores are unchanged (guarded byte for byte by `MlOutputsGoldenTest`).
+- **Spoken cues are English only (found in B6).** `FeedbackEngine` speaks the counter's English sentence with a US English voice whatever the phone's language. Not part of this audit (audio, not layout); needs a decision (translate the cue table for speech and pick the voice from the phone's language).
+
 ## 8. Batch log
 
 ### B1: emergency and help (F-01, F-02, F-03, F-26)
@@ -468,3 +471,31 @@ Why there is nothing that could read them: the Android app has no sender (no Wor
 **Wrapping sweep: 4 known breaks before B8, 1 after** (message timestamp, "exerc/ises" and "update/d" in the notification cards are fixed; only the camera "blocked" step at 2.0x remains).
 
 **Not done here (needs a decision or a device):** status-bar insets for the headers (F-19, only the chat gets keyboard handling); the emergency notice on the chat stays fully visible while the keyboard is open, so the message list can get short (MSG-3 asks you to count lines; the option is to collapse it while typing).
+
+### B6: exercise session screen (F-09, F-10, F-16, F-24 and the camera-area leftovers)
+**Guard first.** Before any change, `MlOutputsGoldenTest` recorded the angle, excursion, rep count, form flag, coaching sentence, peak and accuracy score for a fixed landmark fixture (448 lines, elbow, shoulder, wrist, uncalibrated; commit `03d4b7c`). After B6 the outputs are **byte-identical**, and also identical when the same fixture runs under Filipino, German and Arabic locales.
+
+**1. Overlay mapping.** `OverlayTransform` maps a normalised landmark with the same FILL_CENTER scale (`max(viewW/frameW, viewH/frameH)`), centre crop and front-camera mirror as `PreviewView`. The frame size is the size of the frame the models analysed (the MPImage reported with each result), never an assumed 640 x 480. Tests: 3:4, taller, wider, square, mirrored, off-screen points (`OverlayTransformTest`). Needs a device: SES-2d. No angle or score code was touched; the angle aspect error is unchanged (deferred, see section 7).
+
+**2. Text over the camera.** New token `CameraScrim` (black at 80%) behind every piece of camera text (Back button, timer, banners, exercise card, form pill, calibration prompt), opaque white text, 12.6:1 even over a white wall. Six pairs added to `ColorPairs` (so `ColorContrastTest` covers them) and `CameraTokensTest` fails if the scrim drops below 75%.
+
+**3. Form feedback not colour only.** A form pill with a tick + "Good form" / a warning triangle + "Adjust: <sentence>". Skeleton: `FormGood` (teal) solid line with filled joints versus `FormAdjust` (orange) dashed line with hollow joints, each with a dark halo. Colour-blind check (`CameraTokensTest`, Machado simulation): teal and orange stay at least 40 CIE76 units apart for protan, deutan and tritan vision (74, 80, 107). In greyscale they are almost the same grey (L* 67 vs 72), which is why the shape carries the message; `SkeletonShapeTest` draws both and counts lit pixels: dashed/hollow lights clearly fewer than solid/filled, in the same grey. Renders: `session_skeleton_pair_colour` and `session_skeleton_pair_greyscale`.
+
+**4. TalkBack.** The rep counter ("4 / 10 reps", headlineLarge) is a polite live region that reads "4 of 10 reps done". The coaching sentence is announced through the pill (and through the card when there is no pill), never twice, only when the sentence changes, at most once per 4 seconds, the newest sentence winning (`rememberThrottled`, tested with a controlled clock).
+
+**5. Plain words and the data rule.** "ROM", "Uncalibrated", "hand landmarks", "thresholds", "Retry" and the rest are gone from the screen (`SessionTextTest` bans them in code and in both string files). About 80 strings, English and Filipino drafts. The counter, scorer and view model keep producing the same English sentences; the screen looks each up for display only (`SessionPhrases`, a regex table; the test fails if the engine gains a sentence with no entry). **`session_logs.notes` is unchanged**: the view model still writes `state.feedbackText`, in English (`SessionNotesRuleTest`: one write, the view model and engines cannot reach a translated string, the lookup exists only in the session UI; plus the golden fixture under a Filipino locale). Where the engine's own English wording was jargon ("for full tracking", "wrist rotation"), the English *display* is plainer too; those eight sentences are listed in the test.
+
+**6. Ask before leaving.** `SessionConfirmDialogs` (shared `ConfirmDialog`): Back (button and system gesture) during a started session, and Finish before the rep goal. **Checked real behaviour:** leaving writes nothing (the session row stays `in_progress`, no `session_logs` row, the timer lives on until the next `clearSession()`), so the text is "Your reps and scores from this session will not be saved." Finish asks only when reps are counted automatically and the goal is not reached; at the goal, or for an exercise that is not counted, it ends at once. No Back question while saving. **No ViewModel change was needed.**
+
+**7. Camera-area leftovers.** The banner list fades at its bottom edge when it scrolls (`session_banners_fade`, checked against whether the text really overflows at every state and size). The exercise card, from 1.3x, is one row, "About this exercise", until tapped; pill and card together never cover more than half the camera area (checked in all 18 cases). At 2.0x the pill keeps two lines of its sentence and ends with "..." (the whole sentence is in the opened card and in what TalkBack reads).
+
+**Layout pass conditions** (`SessionPanelHeadroomTest`, 6 states x 3 sizes, now including the overlays; the rep counter being visible without scrolling is now a pass condition, not just a measurement): Pause, Finish and Call 911 fully visible, the main figure fully visible, camera at least 40% (lowest case exactly 40.0%).
+
+| State | 1.0x | 1.3x | 2.0x |
+|---|---|---|---|
+| Counting (normal, form adjust, calibrating, banners) | 455 dp (57%) | 327 dp (41%) | 354 dp (44%) |
+| Not counted, and worst case (both banners) | 404 dp (51%) | 320 dp (40%) | 320 dp (40%) |
+
+To make the figure fit at 1.3x and 2.0x the panel padding and gaps moved onto the Spacing tokens (20 and 16 dp became 16 and 12 dp), and the "Target" line of a not-counted exercise uses one step smaller type at large text sizes.
+
+**Wrapping sweep:** no new breaks (baseline 1). Snapshots: 143 PNGs, 12 MB (was 132, 11 MB).

@@ -18,8 +18,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.tech.stream.ml.RepCounter
+import com.tech.stream.ui.screens.session.SessionCameraOverlays
 import com.tech.stream.ui.screens.session.SessionScreenLayout
 import com.tech.stream.util.UserMessages
+import com.tech.stream.viewmodel.CalibrationPhase
 import com.tech.stream.viewmodel.ExerciseSessionUiState
 import kotlin.math.roundToInt
 
@@ -57,11 +60,36 @@ object SessionPanelFixtures {
         error = UserMessages.TRACKING
     )
 
+    /**
+     * The tallest thing over the camera: form needs adjusting (pill with a sentence), a long note from
+     * the therapist, an arm to use, the standard-settings status line. The sentences are the counter's
+     * real English ones.
+     */
+    val formAdjust = normal.copy(
+        isCorrectForm = false,
+        feedbackText = "Keep your left elbow close to your side",
+        assignedArm = RepCounter.ArmSide.LEFT,
+        trackedArm = RepCounter.ArmSide.LEFT,
+        therapistInstructions = "Raise slowly to shoulder height, hold for two seconds, then lower with control.",
+        isUncalibrated = true,
+        maxRangeOfMotion = 95.0,
+        averageAccuracy = 82.0,
+        elapsedSeconds = 125
+    )
+
+    /** Calibration asks for the starting position over the camera. */
+    val calibrating = normal.copy(
+        calibrationPhase = CalibrationPhase.COUNTDOWN,
+        calibrationCountdown = 3
+    )
+
     val all: List<Pair<String, ExerciseSessionUiState>> = listOf(
         "normal" to normal,
         "notTracked" to notTracked,
         "busyWithError" to busyWithError,
-        "worstCase" to worstCase
+        "worstCase" to worstCase,
+        "formAdjust" to formAdjust,
+        "calibrating" to calibrating
     )
 }
 
@@ -89,7 +117,7 @@ fun SessionPanelViewport(
                         cameraDp = it.height / density
                         onCameraAreaMeasured(cameraDp)
                     },
-                contentAlignment = Alignment.BottomCenter
+                contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "Camera area: ${cameraDp.roundToInt()} dp of 800",
@@ -97,6 +125,15 @@ fun SessionPanelViewport(
                     textAlign = TextAlign.Center
                 )
             }
+            // the real Back button, timer, form pill, info card and calibration prompt, over the camera
+            SessionCameraOverlays(
+                uiState = state,
+                cameraError = null,
+                cameraHeight = maxHeight,
+                onBack = {},
+                onRetryCalibration = {},
+                onUseStandardThresholds = {}
+            )
         }
     }
 }

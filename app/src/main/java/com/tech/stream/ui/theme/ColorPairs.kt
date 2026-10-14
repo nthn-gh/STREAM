@@ -86,8 +86,12 @@ object ColorPairs {
         ContrastPair("Disabled button label on its fill", PanelDisabledContent, PanelDisabledContainer, text),
         ContrastPair("Emergency button: White on PrimaryBlueSolid", White, PrimaryBlueSolid, text),
 
-        // ── Over the camera (worst case: bright wall behind a scrim) ──
-        ContrastPair("White text on 80% banner scrim", White, Black.copy(alpha = 0.8f), text),
-        ContrastPair("Banner warning icon on 80% scrim", ErrorRedLight, Black.copy(alpha = 0.8f), graphic)
+        // ── Over the camera (worst case: a white wall behind the scrim) ──
+        ContrastPair("White text on CameraScrim (timer, coaching, status, banners, form pill)", White, CameraScrim, text),
+        ContrastPair("White icon on CameraScrim (Back button, pill chevron)", White, CameraScrim, graphic),
+        ContrastPair("Banner warning icon on CameraScrim", ErrorRedLight, CameraScrim, graphic),
+        ContrastPair("FormGood (teal) skeleton and pill icon on CameraScrim", FormGood, CameraScrim, graphic),
+        ContrastPair("FormAdjust (orange) skeleton and pill icon on CameraScrim", FormAdjust, CameraScrim, graphic),
+        ContrastPair("Camera error card: TextPrimary on White", TextPrimary, White, text)
     )
 }

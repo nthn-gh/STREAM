@@ -229,6 +229,12 @@ object BaselineSamples {
         // The control panel under a fixed 360x800dp viewport; the grey box reports the camera area left.
         Sample("session_panel_in_360x800_viewport") { SessionPanelViewport() },
         Sample("session_panel_worst_case_360x800") { SessionPanelViewport(SessionPanelFixtures.worstCase) },
+        // B6: what is drawn over the camera, with the real panel under it
+        Sample("session_panel_form_adjust_360x800") { SessionPanelViewport(SessionPanelFixtures.formAdjust) },
+        Sample("session_calibration_prompt_360x800") { SessionPanelViewport(SessionPanelFixtures.calibrating) },
+        Sample("session_form_pill_states") { SessionSamples.PillStates() },
+        Sample("session_skeleton_pair_colour", atNormalFontOnly = true) { SessionSamples.SkeletonPair(greyscale = false) },
+        Sample("session_skeleton_pair_greyscale", atNormalFontOnly = true) { SessionSamples.SkeletonPair(greyscale = true) },
         // ── B3: every approved colour pairing, drawn the way the app uses it (for review) ──
         Sample("color_pairs", atNormalFontOnly = true) {
             Column(

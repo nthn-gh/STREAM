@@ -384,6 +384,62 @@ For each of Home, Exercises, Progress, Messages, Notifications, Settings, Help a
 
 ---
 
+## Exercise session screen (B6)
+
+Run these on a real phone with the front camera, in a room with a window or a bright wall behind you for SES-1, and once at font size 1.0, 1.3 and 2.0 (Settings > Display) for the layout items.
+
+### SES-2d Does the skeleton sit on your body? (do this first)
+The overlay is now placed with the same crop and mirror as the camera picture, using the size of the frame the phone really analysed (see the `session ... res=` line in the debug build's log). Before, it assumed 640 x 480 and could be off at the edges.
+1. Start a counted exercise (for example shoulder flexion), stand about 1.5 m from the phone, whole upper body in view.
+2. Raise your **left** arm. Watch the lines and joints on the screen.
+3. Move your arm to the far left, far right, top and bottom of the picture, and stand closer so your shoulder is near the edge of the screen.
+4. If you have a second phone with a different screen shape (taller, or nearly square), repeat on it.
+
+**Expected:** the dots sit on your shoulder, elbow and wrist, within about a hand's width, in the middle **and** near the edges, and they do not drift apart from your body as you move outward. Your left arm is drawn on the same side of the screen as you see it (like a mirror). Write down the phone model(s) and the `res=` value: ______ If the dots are shifted in one direction, or the arm that moves is the opposite one, tell me which way and by roughly how much.
+
+### SES-1 Text over the camera (bright room)
+1. Sit with a bright window or a white wall behind you. Look at the timer (top right), the Back button (top left), the form pill and the exercise card at the bottom, and, if you can, the "Get into your starting position" prompt.
+
+**Expected:** every word is white on a dark box and readable at a glance, not washed out by the picture behind. Tell me if any text is hard to read.
+
+### SES-3 Good form or adjust, without relying on colour
+1. During an exercise, move well (the pill says "Good form" with a tick) and then badly on purpose (it says "Adjust: ..." with a warning triangle, and the arm lines turn **dashed** orange with hollow dots).
+2. Turn on a colour filter in the phone (Settings > Accessibility > Colour correction or Grayscale) and repeat.
+
+**Expected:** you can tell good from adjust by the words, the icon and the line (solid / dashed) in every colour mode, including greyscale.
+
+### SES-4 TalkBack and the rep counter
+1. TalkBack on. Do three reps.
+2. Let the coaching text change quickly (move in and out of position).
+
+**Expected:** each rep is announced once as "N of M reps done", without interrupting what is being read. The coaching sentence is read when it really changes, **no more than once every few seconds**, and the same sentence is not repeated. Tell me if it is still too chatty or if you miss a hint.
+
+### SES-5 Plain words, Filipino, and what is saved
+1. English phone: read the exercise card, the status line and the calibration prompts. **Expected:** no "ROM", "Uncalibrated", "landmarks" or "MediaPipe"; it says "How far you moved" and "Movement score".
+2. Filipino phone: do the same, including a rep ("Rep 3! ..."). **Expected:** the coaching and status lines are in Filipino; mark any that sound wrong: ______
+3. Finish a session on the Filipino phone. In the portal (or Supabase, `session_logs.notes`), look at the new row. **Expected:** the note is the **English** sentence, exactly as on an English phone (this is deliberate; the stored value must not change with the phone's language).
+4. Known and not changed: the spoken cues (text to speech) are always English.
+
+### SES-6 Back and Finish ask first
+1. During a session press the on-screen Back arrow, then the phone's own Back (button or gesture). **Expected:** "Leave this exercise?" with "Your reps and scores from this session will not be saved." Choose **Keep exercising**: you stay, the camera carries on. Choose **Leave**: you return to the previous screen. In Supabase the session row stays `in_progress` and no `session_logs` row is added (so the sentence is true).
+2. Press **Finish** before the rep goal. **Expected:** "End now?" "You did X of Y reps." with the real numbers. **End session** saves as before; **Keep exercising** closes it.
+3. Reach the goal, then press Finish. **Expected:** no question.
+4. An exercise that is not counted: **Finish** ends without a question.
+
+### SES-7 The exercise card at large text
+1. Font 1.3, then 2.0. **Expected:** under the camera the card is one row, "About this exercise", with an arrow. Tap it: the name, arm, therapist note and figures open (and scroll if there is more than fits); tap again to close. Together with the form pill it never covers more than half of the camera picture.
+2. At 2.0 with a long "Adjust: ..." sentence, the pill shows two lines and ends with "..."; the whole sentence is in the opened card. Tell me if that is acceptable.
+
+### SES-8 Messages over the camera (banners)
+1. Font 2.0. Turn on airplane mode and press **Finish** (a "Saving session..." box and an error appear over the camera).
+
+**Expected:** if the text is longer than the space, the bottom edge of the boxes fades out; scroll the boxes to read the rest. With short text there is no fade.
+
+### SES-9 Panel at large text
+1. Font 1.3 and 2.0, any exercise. **Expected:** "4 / 10 reps" (or the target, for an exercise that is not counted) is fully visible without scrolling the panel, Pause and Finish are not cut off, Call 911 is fully visible, and the camera is at least 40% of the screen height.
+
+---
+
 ## Shared components (B5)
 
 ### HDR-1 Screen headers

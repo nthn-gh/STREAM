@@ -117,3 +117,13 @@ val PanelDark = Slate900
 // is what makes it read as disabled; Material's own disabled colours were nearly invisible here.
 val PanelDisabledContainer = Slate500
 val PanelDisabledContent = White
+
+// ── Over the camera (exercise session) ────────────────────────────────
+// Everything written over the live picture sits on this dark box (at least 75% black, here 80%) with
+// opaque white text: 12.6:1 even when the wall behind the phone is white.
+val CameraScrim = Black.copy(alpha = 0.8f)
+// The skeleton: a colour-blind-safe pair (teal and orange differ on the blue-yellow axis, not red-green).
+// They are nearly the same grey in a greyscale render, so form is also told apart by shape: good form is
+// a solid line with filled joints, "adjust" a dashed line with hollow ring joints.
+val FormGood = Teal500
+val FormAdjust = WarningOrange
