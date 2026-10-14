@@ -176,8 +176,15 @@ class RepCounter(
             ExerciseType.WRIST_ROTATION -> listOf(arm.elbow, arm.wrist)
             else -> listOf(arm.shoulder, arm.elbow, arm.wrist, arm.hip)
         }
-        if (required.any { it.visibility().orElse(0f) < MIN_LANDMARK_VISIBILITY }) {
-            return CalibrationObservation.Invalid(BaselineCalibrator.FailureReason.ARM_NOT_VISIBLE)
+        val notVisible = required.filter { it.visibility().orElse(0f) < MIN_LANDMARK_VISIBILITY }
+        if (notVisible.isNotEmpty()) {
+            // Same invalid frame as before; only the label says what to tell the patient: the hip alone
+            // (head to hips must be in the picture) or the arm.
+            val onlyTheHip = notVisible.size == 1 && notVisible[0] === arm.hip
+            return CalibrationObservation.Invalid(
+                if (onlyTheHip) BaselineCalibrator.FailureReason.HIP_NOT_VISIBLE
+                else BaselineCalibrator.FailureReason.ARM_NOT_VISIBLE
+            )
         }
 
         val hand = selectTrackedHand(handLandmarkerResult, arm)

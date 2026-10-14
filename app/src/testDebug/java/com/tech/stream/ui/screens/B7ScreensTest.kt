@@ -228,6 +228,15 @@ class B7ScreensTest {
     }
 
     @Test
+    fun detailTellsYouBeforeStartToHoldThePhoneUprightAndStandBackSoTheHipsShow() {
+        listOf(1.0f, 2.0f).forEach { scale ->
+            run(scale, { ExerciseDetailContent(ExerciseFixtures.shoulder, onNavigateBack = {}, onStartSession = {}) }) {
+                onNodeWithText("Hold the phone upright and stand back so your head to your hips are in the picture.").performScrollTo().assertIsDisplayed()
+            }
+        }
+    }
+
+    @Test
     fun detailShowsOnlyWhatIsProvidedAndNeverTheVideoAddressOrInventedText() = run(1.0f, {
         ExerciseDetailContent(ExerciseFixtures.wristSparse, onNavigateBack = {}, onStartSession = {})
     }) {

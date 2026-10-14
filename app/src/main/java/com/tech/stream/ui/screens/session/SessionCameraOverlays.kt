@@ -145,7 +145,12 @@ internal fun BoxScope.SessionCameraOverlays(
             uiState = uiState,
             onRetry = onRetryCalibration,
             onUseStandardThresholds = onUseStandardThresholds,
-            modifier = Modifier.align(Alignment.Center)
+            // between the Back button / timer above and the info card below, and never taller than that:
+            // at large text the prompt scrolls instead of running over them
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = SESSION_CALIBRATION_CLEARANCE)
+                .heightIn(max = (cameraHeight - SESSION_CALIBRATION_CLEARANCE * 2).coerceAtLeast(0.dp))
         )
     }
 
@@ -398,11 +403,13 @@ internal fun CalibrationOverlay(
     modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = modifier.padding(Spacing.xxl),
+        modifier = modifier.padding(horizontal = Spacing.xxl),
         colors = CardDefaults.cardColors(containerColor = CameraScrim)
     ) {
         Column(
-            modifier = Modifier.padding(Spacing.xxl),
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(Spacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
@@ -415,6 +422,15 @@ internal fun CalibrationOverlay(
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
                     )
+                    // calibration needs the hip in the picture: say so before it starts, not only when it fails
+                    Text(
+                        text = stringResource(R.string.frame_hint),
+                        modifier = Modifier.testTag("calibration_frame_hint"),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = White,
+                        textAlign = TextAlign.Center
+                    )
+                    // the count comes last: at large text the prompt scrolls and the sentence matters more than the number
                     Text(
                         text = uiState.calibrationCountdown.toString(),
                         style = MaterialTheme.typography.displayMedium,
@@ -468,3 +484,6 @@ internal fun CalibrationOverlay(
         }
     }
 }
+
+/** Room kept above and below the calibration prompt: the Back button and timer on top, the info row below. */
+internal val SESSION_CALIBRATION_CLEARANCE = 72.dp

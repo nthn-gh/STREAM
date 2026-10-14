@@ -126,6 +126,10 @@ object StreamCal {
         if (!on()) return
         synchronized(lock) {
             appContext = context.applicationContext
+            repAgg.clear() // the last second of the previous session must not be printed in this one
+            repBaseline = null
+            repPeak = null
+            repReset = null
             exType = type
             armName = arm?.name ?: "unassigned"
             romMin = romMinDegrees

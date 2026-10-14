@@ -578,4 +578,12 @@ class CalTelemetryCoreTest {
         val line = CalFormat.rep(agg.take()!!, "ELBOW_FLEXION", "unassigned", baseline = null, peak = null, reset = null)
         assertTrue(line, line.contains("base=n/a") && line.contains("peak_delta=n/a") && line.contains("gate=none"))
     }
+
+    @Test
+    fun `a new session clears the previous session's last rep window`() {
+        val agg = RepAggregator()
+        agg.add(120f, 50f, null, "HAND_MISSING", 1)
+        agg.clear()
+        assertEquals("nothing left to print in the new session", null, agg.take())
+    }
 }

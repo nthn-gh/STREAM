@@ -490,6 +490,11 @@ class RepAggregator {
         gates[gate] = (gates[gate] ?: 0) + 1
     }
 
+    /** Drops what was collected (a new session starts clean). */
+    fun clear() {
+        take()
+    }
+
     /** The window so far, and a fresh start; null when no frame arrived. */
     fun take(): RepWindow? {
         if (frames == 0) return null

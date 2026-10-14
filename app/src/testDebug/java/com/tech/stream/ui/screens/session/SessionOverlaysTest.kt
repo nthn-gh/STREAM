@@ -325,6 +325,29 @@ class SessionOverlaysTest {
     // ------------------------------------------------------------------ the camera area keeps its own
 
     @Test
+    fun theCountdownTellsYouToHoldThePhoneUprightAndStandBackSoTheHipsShow() {
+        run(content = { SessionPanelViewport(SessionPanelFixtures.calibrating) }) {
+            onNodeWithTag("calibration_frame_hint").assertIsDisplayed()
+            onNodeWithText("Hold the phone upright and stand back so your head to your hips are in the picture.").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun theFailurePromptNamesTheLandmarkThatFailed() {
+        val hips = SessionPanelFixtures.calibrating.copy(
+            calibrationPhase = com.tech.stream.viewmodel.CalibrationPhase.FAILED,
+            calibrationFailure = com.tech.stream.viewmodel.CalibrationMessages.HIPS
+        )
+        run(content = { SessionPanelViewport(hips) }) {
+            onNodeWithText("Can't see your hips. Step back so your head to your hips are in the picture.").assertIsDisplayed()
+        }
+        val arm = hips.copy(calibrationFailure = com.tech.stream.viewmodel.CalibrationMessages.ARM)
+        run(content = { SessionPanelViewport(arm) }) {
+            onNodeWithText("Can't see your arm. Keep your whole arm in the picture.").assertIsDisplayed()
+        }
+    }
+
+    @Test
     fun theCalibrationPromptAndTheStatusLineUsePlainWords() {
         run(content = { SessionPanelViewport(SessionPanelFixtures.calibrating) }) {
             onNodeWithText("Get into your starting position").assertIsDisplayed()

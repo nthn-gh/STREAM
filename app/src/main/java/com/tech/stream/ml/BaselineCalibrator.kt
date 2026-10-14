@@ -23,7 +23,12 @@ class BaselineCalibrator(private val config: Config = Config()) {
         val timeoutMs: Long = 15_000L
     )
 
-    enum class FailureReason { ARM_NOT_VISIBLE, HAND_NOT_VISIBLE, NOT_STABLE }
+    /**
+     * Why frames or the attempt failed. [HIP_NOT_VISIBLE] is a **label** for "the hip was the only required
+     * landmark that was not visible": a frame with it is invalid exactly like [ARM_NOT_VISIBLE] (same window,
+     * same counts, same timeout); only the sentence the patient reads differs.
+     */
+    enum class FailureReason { ARM_NOT_VISIBLE, HIP_NOT_VISIBLE, HAND_NOT_VISIBLE, NOT_STABLE }
 
     data class Sample(
         val timestampMs: Long,

@@ -270,3 +270,58 @@ The hip requirement is in the calibration code since it was added (`4e1dcb6`, 2 
 3. **For the phone test now:** hold the phone upright, prop it at chest height, step back to about 1.5 to 2 m, and watch the debug overlay (long-press the exercise card) line `vis sh el wr hip`: **step back until `hip` shows 0.50 or more** with the arm still in view, then stand still. If it still reads 0.00 with the whole body visible, send the new log.
 
 **What would be clinical logic, not proposed:** dropping or lowering the hip requirement (for example calibrating from shoulder, elbow and wrist only). The hip is used for the elbow-to-hip gate and the torso length in the baseline (`RepCounter.kt:174` ff.), so it cannot simply be skipped; if a patient cannot be framed from head to hips (a seated patient close to the phone), that is a question for your adviser (for example a different gate for seated patients). No change made.
+
+
+### C-fix. Applied (2026-10-14, approved): the failure message names what failed
+
+Display text and one label only; **no threshold, landmark or calibration-logic change**.
+
+- **The label.** `BaselineCalibrator.FailureReason` has a new value `HIP_NOT_VISIBLE`. `RepCounter.observeForCalibration` returns it when the hip is the **only** required landmark below the 0.5 visibility minimum, and `ARM_NOT_VISIBLE` when any arm landmark is (alone or together with the hip). The frame is invalid in exactly the same cases as before: the same `if` (a required landmark below the minimum) decides, the calibrator counts both labels alike (same window, same ratio, same 15 s timeout), and only the sentence differs. `CalibrationFailureLabelTest` pins this: valid exactly when all four are visible, a timeout at the same moment for both labels, a wrist exercise still not needing the hip.
+- **The sentences** (`viewmodel/CalibrationMessages.kt`, English like every sentence the counter produces; the screen shows them in the phone's language): hip only: "Can't see your hips. Step back so your head to your hips are in the picture."; arm: "Can't see your arm. Keep your whole arm in the picture."; hand and "Hold still" unchanged. Strings in English and Filipino (drafts for review): `coach_cant_see_hips`, `coach_cant_see_arm` (new wording), `frame_hint`.
+- **Before calibration.** The countdown now shows "Hold the phone upright and stand back so your head to your hips are in the picture." under "Get into your starting position", and the same sentence is a row in the Exercise Detail "Before you start" card (so it is read before Start, and scrolls with the page).
+- **Telemetry cleanup.** A new session clears the previous session's rep window, so a stale `rep` line is no longer printed at the start.
+- **Note on what is stored.** If a patient finishes while the failure message is still showing, the stored note is that English sentence (it was "Can't see your arm" before). This only concerns the wording of a note in that rare case.
+
+## D. `res=640x480 rot=0` with a portrait-locked activity
+
+Investigation only. Setup of the test (how the phone was held, how far, standing or sitting) was left blank in the request; the conclusions below say what they depend on.
+
+### D1. Where the rotation is read, logged and applied
+
+- **Read and logged:** `LiveStreamFrameProcessor.kt:18`, `StreamCal.onFrameInfo(width, height, imageInfo.rotationDegrees)`. Yes, it is `imageProxy.imageInfo.rotationDegrees`, and `width`/`height` are those of the ImageProxy, i.e. the **camera buffer before any rotation**. It is logged once per session, from the first frame (`StreamCal.kt:187-195`), so the `session` line is a real reading, not a default.
+- **Applied before MediaPipe:** `LiveStreamFrameProcessor.kt:20-41`. `imageProxy.toBitmap()` gives the buffer unrotated; `Matrix.postRotate(rotationDegrees)` and `Bitmap.createBitmap(..., matrix, true)` rotate it; the **rotated bitmap** is wrapped (`BitmapImageBuilder`) and handed to both landmarkers. The helpers call `detectAsync(mpImage, timestamp)` with **no `ImageProcessingOptions`**, so MediaPipe applies no rotation of its own (`PoseLandmarkerHelper.kt:55-57`). The size the overlay uses (B6) is the size of that rotated image, reported with each result.
+- The camera is set up without a target rotation or resolution (`ExerciseSessionScreen.kt:340-342`), so CameraX uses its default analysis size and the display's rotation when the use case is created.
+
+### D2. What a front camera should report with the phone upright
+
+An upright phone, activity locked to portrait (display rotation 0), the front camera: the buffer is the sensor's native landscape **640 x 480**, and CameraX reports the rotation from sensor to display, which for a typical front sensor (mounted at 270 degrees) is **`rot=270`** (some devices `90`). Rotating by that gives **480 x 640 (3:4 portrait)**, the shape `angle-aspect-investigation.md` section 1 assumed (and the example line in `CalTelemetryCoreTest` reads `res=640x480 rot=270`).
+
+Your reading is **`res=640x480 rot=0`**: the buffer reaches MediaPipe **landscape and unrotated**. For a portrait phone that cannot be the upright case. Three possibilities:
+
+1. **The phone (or the app's window) was in landscape.** The display rotation then matches the sensor and CameraX reports 0. With a `screenOrientation="portrait"` activity this should not happen on a phone, but Android 16 (API 36) and some manufacturers' per-app "orientation / aspect ratio" overrides can show a locked app rotated, and on a tablet-like or large-screen device the lock is ignored.
+2. **A device whose front sensor is mounted differently** (a tablet-style device whose natural orientation is landscape) with a display rotation that gives 0.
+3. **Sideways frames** (upright phone, but CameraX reporting the wrong rotation). I think this is **unlikely** from your own log: the pose model returned shoulder visibility 1.00, elbow 0.96, wrist 0.99, the hand model found a hand in 30 of 30 frames with plausible finger counts, and both models are strongly orientation-dependent (a person lying sideways in the image typically gives poor or no landmarks). So **the frames reaching MediaPipe look upright**, just landscape-shaped.
+
+So my answer to "do frames reach MediaPipe sideways?": **probably not**; they arrive upright but as a 640 x 480 landscape image. What I cannot tell from the log is **why the buffer is landscape**: which of 1 or 2 applies depends on how the phone was held and on the device. That is the one thing to settle before anyone touches the pipeline.
+
+**To settle it (read-only, nothing applied):** (a) tell me how the phone was held; (b) from the computer, `adb shell wm size` and `adb shell dumpsys window displays | findstr /i "rotation"` while the exercise screen is open, which show the display's rotation and size; (c) **proposal, needs approval:** a debug-only addition to the `session` line (display rotation, the camera's sensor orientation, the analysis use case's target rotation) and a debug option to save the first analysed bitmap (after rotation) to the app's cache, which can be pulled and looked at: it shows in one picture whether the person is upright and how much of the body is in the frame.
+
+**If frames really were sideways** (unlikely, see 3): the fix would be to give `ImageAnalysis` the display's rotation explicitly (`setTargetRotation`, updated on rotation changes) so that `rotationDegrees` is right for portrait, or to pass the rotation to MediaPipe through `ImageProcessingOptions` instead of rotating the bitmap. Either changes what the models see and therefore **detection, the angles and the thresholds' effective values**, so it is **not applied** and would need its own approval and the phone protocol rerun.
+
+### D3. What this reading means for the angle workstream
+
+`angle-aspect-investigation.md` section 7.1 has been updated with it (below the precondition: the frame the models saw on this device is 4:3 landscape, not 3:4 portrait). Numbers, same method as the appendix of that document (sweep of limb orientations; upper arm vertical +-20 degrees, elbow 170 to 40 degrees):
+
+| Frame | Elbow angle error, max | Typical (average over the sweep) | Elbow-hip gate (written `0.4 x torso`) |
+|---|---|---|---|
+| 480 x 640 (portrait, the assumption) | 14.1 degrees | 6.1 degrees | acts as 0.30 x torso, **25% tighter** |
+| **640 x 480 (landscape, measured)** | **12.9 degrees** | 6.1 degrees | acts as 0.53 x torso, **33% looser** |
+
+The angle error is of the same size in both shapes (only the direction differs), but **the elbow-hip gate moves the other way**: in a landscape frame it is more permissive than written, not stricter. So in this setup the aspect issue did **not** make the elbow gate harder to pass (relevant to the earlier rep-counting question: it is not the reason reps were not counted on this phone).
+
+### Clinical questions for the adviser (added)
+
+> 1. The "at least 3 fingers extended" gate blocks elbow-exercise reps for patients with a flexed or spastic hand. Should it be non-blocking for elbow exercises? (above)
+> 2. **Calibration requires the same-side hip to be visible. Seated patients at a table may not be able to meet this. Is a seated variant needed?**
+
+For question 2: the hip is used twice (`RepCounter.kt`, `observeForCalibration`): as a visibility requirement of calibration, and for the elbow-to-hip gate and the torso length stored in the baseline. A seated patient with the phone propped on the table, close to them, usually has the hips below the frame or hidden by the table. Options to discuss: a seated variant that calibrates from shoulder, elbow and wrist only and replaces the elbow-hip gate with a shoulder-based one; or a framing instruction only (phone further away, on a stand). Nothing is changed.

@@ -270,7 +270,9 @@
     <string name="coach_calibrate_start">Pumuwesto sa panimulang posisyon</string>
     <string name="coach_hold_still_dots">Huwag gumalaw...</string>
     <string name="coach_hold_still">Huwag gumalaw</string>
-    <string name="coach_cant_see_arm">Hindi makita ang iyong braso</string>
+    <string name="coach_cant_see_arm">Hindi makita ang iyong braso. Panatilihing kita sa picture ang buo mong braso.</string>
+    <string name="frame_hint">Hawakan nang patayo ang phone at umatras para kita sa picture ang ulo hanggang balakang.</string>
+    <string name="coach_cant_see_hips">Hindi makita ang iyong balakang. Umatras para kita sa picture ang ulo hanggang balakang.</string>
     <string name="coach_hand_not_visible">Hindi makita ang iyong kamay</string>
     <string name="coach_lower_arm_side">Ibaba muna ang iyong braso sa iyong tagiliran</string>
     <string name="coach_keep_arm_straight">Panatilihing tuwid ang iyong braso</string>

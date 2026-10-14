@@ -81,7 +81,8 @@ class SessionTextTest {
 
     private val engineSentences: List<String> by lazy {
         val fromSource = listOf(
-            "ml/RepCounter.kt", "ml/AccuracyScorer.kt", "ml/BaselineCalibrator.kt", "viewmodel/ExerciseSessionViewModel.kt"
+            "ml/RepCounter.kt", "ml/AccuracyScorer.kt", "ml/BaselineCalibrator.kt", "viewmodel/ExerciseSessionViewModel.kt",
+            "viewmodel/CalibrationMessages.kt"
         ).flatMap { sentencesIn(it) }
         val fromGolden = goldenFile.readText().lines().flatMap { line ->
             Regex("""(?:fb|cue)=([^|]+)""").findAll(line).map { it.groupValues[1] }.toList()

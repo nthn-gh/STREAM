@@ -260,7 +260,9 @@
     <string name="coach_calibrate_start">Get into your starting position</string>
     <string name="coach_hold_still_dots">Hold still...</string>
     <string name="coach_hold_still">Hold still</string>
-    <string name="coach_cant_see_arm">Can\'t see your arm</string>
+    <string name="coach_cant_see_arm">Can\'t see your arm. Keep your whole arm in the picture.</string>
+    <string name="frame_hint">Hold the phone upright and stand back so your head to your hips are in the picture.</string>
+    <string name="coach_cant_see_hips">Can\'t see your hips. Step back so your head to your hips are in the picture.</string>
     <string name="coach_hand_not_visible">Hand not visible</string>
     <string name="coach_lower_arm_side">Lower your arm to your side first</string>
     <string name="coach_keep_arm_straight">Keep your arm straight</string>

@@ -366,11 +366,7 @@ class ExerciseSessionViewModel : ViewModel() {
         }
     }
 
-    private fun timeoutMessage(reason: BaselineCalibrator.FailureReason): String = when (reason) {
-        BaselineCalibrator.FailureReason.ARM_NOT_VISIBLE -> "Can't see your arm"
-        BaselineCalibrator.FailureReason.HAND_NOT_VISIBLE -> "Hand not visible"
-        BaselineCalibrator.FailureReason.NOT_STABLE -> "Hold still"
-    }
+    private fun timeoutMessage(reason: BaselineCalibrator.FailureReason): String = calibrationFailureMessage(reason)
 
     fun retryCalibration() {
         if (_uiState.value.calibrationPhase != CalibrationPhase.FAILED) return

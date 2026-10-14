@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SmartDisplay
@@ -244,6 +245,19 @@ internal fun ExerciseDetailContent(
                         text = sideLabel(side, lowercase = true)
                             ?.let { stringResource(R.string.detail_tip_side, it) }
                             ?: stringResource(R.string.detail_tip_body),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = TextPrimary
+                    )
+                }
+                // The calibration needs the head-to-hips view; say so before Start, not only when it fails.
+                Spacer(modifier = Modifier.height(Spacing.md))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.CameraAlt, contentDescription = null, tint = PrimaryBlueText)
+                    Text(
+                        text = stringResource(R.string.frame_hint),
                         style = MaterialTheme.typography.bodyLarge,
                         color = TextPrimary
                     )
