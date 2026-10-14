@@ -168,9 +168,9 @@ fun PatientHomeScreen(
         ) {
             PatientHomeContent(
                 displayName = patientViewModel.getDisplayName(),
-                streakDisplay = patientViewModel.getStreakDisplay(),
-                adherenceDisplay = patientViewModel.getAdherenceDisplay(),
-                sessionsDisplay = patientViewModel.getTotalSessionsDisplay(),
+                stats = if (PatientStatsGate.shown) {
+                    HomeStats(sessions = patientViewModel.getTotalSessionsDisplay(), streak = patientViewModel.getStreakDisplay())
+                } else null,
                 assignedExercises = patientState.assignedExercises.sortedBy { it.orderIndex },
                 completedExerciseIdsToday = patientState.completedExerciseIdsToday,
                 recentSessions = patientState.recentSessions,
@@ -194,9 +194,8 @@ fun PatientHomeScreen(
 @Composable
 internal fun PatientHomeContent(
     displayName: String,
-    streakDisplay: String,
-    adherenceDisplay: String,
-    sessionsDisplay: String,
+    /** The stat row and the streak pill, or null to hide both (see [PatientStatsGate]). */
+    stats: HomeStats?,
     assignedExercises: List<AssignedExercise>,
     completedExerciseIdsToday: Set<String>,
     recentSessions: List<SessionHistoryItem>,
@@ -242,7 +241,7 @@ internal fun PatientHomeContent(
             onSignOut = { showSignOutDialog = true },
             onNotifications = onNotifications,
             displayName = displayName,
-            streakDisplay = streakDisplay,
+            streakDisplay = stats?.streak,
             completedExercises = completedToday,
             totalExercises = assignedExercises.size,
             greetingHour = greetingHour
@@ -270,11 +269,7 @@ internal fun PatientHomeContent(
             completedExerciseIdsToday = completedExerciseIdsToday,
             onStartExercise = onStartExercise
         )
-        StatsRow(
-            adherence = adherenceDisplay,
-            sessions = sessionsDisplay,
-            streak = streakDisplay
-        )
+        stats?.let { StatsRow(sessions = it.sessions, streak = it.streak) }
         HelpEntryCards(onHelp = onHelp, onMessages = onMessages)
         RecentActivityCard(recentSessions = recentSessions)
         CaregiverModeEntryCard(onClick = onCaregiverMode)
@@ -287,7 +282,8 @@ fun HeaderSection(
     onSignOut: () -> Unit,
     onNotifications: () -> Unit = {},
     displayName: String = "Patient",
-    streakDisplay: String = "0",
+    /** "N day streak", or null when it is not known or not shown: no pill rather than a made-up 0. */
+    streakDisplay: String? = null,
     completedExercises: Int = 0,
     totalExercises: Int = 0,
     greetingHour: Int = LocalTime.now().hour
@@ -309,7 +305,7 @@ fun HeaderSection(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                StreakPill(streakDisplay, Modifier.weight(1f, fill = false))
+                if (streakDisplay != null) StreakPill(streakDisplay, Modifier.weight(1f, fill = false)) else Spacer(Modifier.weight(1f))
                 HeaderActions(onNotifications, onSignOut)
             }
         } else {
@@ -321,8 +317,10 @@ fun HeaderSection(
                 HomeGreeting(displayName, greetingHour, Modifier.weight(1f))
                 HeaderActions(onNotifications, onSignOut)
             }
-            Spacer(modifier = Modifier.height(Spacing.sm))
-            StreakPill(streakDisplay)
+            if (streakDisplay != null) {
+                Spacer(modifier = Modifier.height(Spacing.sm))
+                StreakPill(streakDisplay)
+            }
         }
 
         Spacer(modifier = Modifier.height(Spacing.lg))
@@ -441,15 +439,14 @@ private fun HeaderActions(onNotifications: () -> Unit, onSignOut: () -> Unit) {
 
 @Composable
 fun StatsRow(
-    adherence: String = "0%",
-    sessions: String = "0",
-    streak: String = "0"
+    sessions: String?,
+    streak: String?
 ) {
+    // "Plan followed" is gone: plans store no frequency, so there is nothing to follow it against.
     StatCardRow(
         items = listOf(
-            StatItem(adherence, stringResource(R.string.stat_plan_followed), Icons.AutoMirrored.Filled.TrendingUp, SuccessGreenText, SuccessGreenLight),
-            StatItem(sessions, stringResource(R.string.stat_sessions), Icons.Default.FitnessCenter, PrimaryBlueText, Blue50),
-            StatItem(streak, stringResource(R.string.stat_days_in_row), Icons.Default.Whatshot, WarningOrangeText, WarningOrangeLight)
+            StatItem(sessions ?: STAT_UNKNOWN, stringResource(R.string.stat_sessions), Icons.Default.FitnessCenter, PrimaryBlueText, Blue50),
+            StatItem(streak ?: STAT_UNKNOWN, stringResource(R.string.stat_days_in_row), Icons.Default.Whatshot, WarningOrangeText, WarningOrangeLight)
         ),
         modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md)
     )

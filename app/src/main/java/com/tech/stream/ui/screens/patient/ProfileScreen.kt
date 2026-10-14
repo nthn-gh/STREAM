@@ -94,9 +94,7 @@ fun ProfileScreen(
         status = profile?.status?.takeIf { it.isNotBlank() }
             ?.replace("_", " ")
             ?.replaceFirstChar { it.uppercase() },
-        totalSessions = profile?.totalSessions,
-        adherenceRate = profile?.adherenceRate,
-        avgAccuracy = profile?.avgAccuracy,
+        stats = if (PatientStatsGate.shown) ProfileStats(sessions = profile?.totalSessions, movementScore = profile?.avgAccuracy) else null,
         loadError = if (profile == null) patientState.error else null,
         onRetry = { patientViewModel.loadPatientData(forceRefresh = true) },
         onNavigateBack = onNavigateBack,
@@ -115,9 +113,8 @@ internal fun ProfileContent(
     name: String?,
     email: String?,
     status: String?,
-    totalSessions: Int?,
-    adherenceRate: Int?,
-    avgAccuracy: Double?,
+    /** The two stat cards, or null to hide them (see [PatientStatsGate]). */
+    stats: ProfileStats?,
     onNavigateBack: () -> Unit,
     onSignOut: () -> Unit,
     onSettings: () -> Unit,
@@ -127,7 +124,6 @@ internal fun ProfileContent(
     onRetry: () -> Unit = {}
 ) {
     var showSignOutDialog by remember { mutableStateOf(false) }
-    val unknown = "—"
 
     if (showSignOutDialog) {
         ConfirmDialog(
@@ -234,16 +230,17 @@ internal fun ProfileContent(
 
         Spacer(modifier = Modifier.height(Spacing.lg))
 
-        StatCardRow(
-            items = listOf(
-                StatItem(totalSessions?.toString() ?: unknown, stringResource(R.string.stat_sessions), Icons.Default.FitnessCenter, PrimaryBlueText, Blue50),
-                StatItem(adherenceRate?.let { "$it%" } ?: unknown, stringResource(R.string.stat_plan_followed), Icons.Default.TaskAlt, SuccessGreenText, SuccessGreenLight),
-                StatItem(avgAccuracy?.let { "${it.toInt()}%" } ?: unknown, stringResource(R.string.stat_movement_score), Icons.AutoMirrored.Filled.TrendingUp, WarningOrangeText, WarningOrangeLight)
-            ),
-            modifier = Modifier.padding(horizontal = Spacing.lg)
-        )
+        if (stats != null) {
+            StatCardRow(
+                items = listOf(
+                    StatItem(statText(stats.sessions), stringResource(R.string.stat_sessions), Icons.Default.FitnessCenter, PrimaryBlueText, Blue50),
+                    StatItem(statPercentText(stats.movementScore), stringResource(R.string.stat_movement_score), Icons.AutoMirrored.Filled.TrendingUp, WarningOrangeText, WarningOrangeLight)
+                ),
+                modifier = Modifier.padding(horizontal = Spacing.lg)
+            )
 
-        Spacer(modifier = Modifier.height(Spacing.lg))
+            Spacer(modifier = Modifier.height(Spacing.lg))
+        }
 
         if (email != null || name != null || status != null) {
             SectionCard(title = stringResource(R.string.profile_account_title)) {

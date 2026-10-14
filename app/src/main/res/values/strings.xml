@@ -52,7 +52,6 @@
     <string name="stat_reps">Reps</string>
     <string name="stat_time">Time</string>
     <string name="stat_sessions">Sessions</string>
-    <string name="stat_plan_followed">Plan followed</string>
     <string name="stat_days_in_row">Days in a row</string>
     <string name="home_greeting_morning">Good morning,</string>
     <string name="home_greeting_afternoon">Good afternoon,</string>

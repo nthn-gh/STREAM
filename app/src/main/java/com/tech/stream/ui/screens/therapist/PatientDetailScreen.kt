@@ -35,6 +35,9 @@ import com.tech.stream.viewmodel.PatientDetailState
 import com.tech.stream.viewmodel.TherapistViewModel
 import kotlin.math.roundToInt
 import com.tech.stream.ui.theme.StreamShapes
+import com.tech.stream.ui.screens.patient.PatientStatsGate
+import com.tech.stream.ui.screens.patient.statPercentText
+import com.tech.stream.ui.screens.patient.statText
 
 @Composable
 fun PatientDetailScreen(
@@ -107,8 +110,10 @@ fun PatientDetailScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            QuickStatChip("Adherence", "${detailState.patient?.adherenceRate ?: 0}%")
-                            QuickStatChip("Sessions", "${detailState.patient?.totalSessions ?: 0}")
+                            // no made-up numbers: the stored statistics are hidden until the patient_stats view exists
+                            if (PatientStatsGate.shown) {
+                                QuickStatChip("Sessions", statText(detailState.patient?.totalSessions))
+                            }
                             QuickStatChip("Assigned", "${detailState.assignedExercises.size}")
                         }
                     }
@@ -319,21 +324,23 @@ fun PatientOverviewTab(
         }
     }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = StreamShapes.Large,
-        colors = CardDefaults.cardColors(containerColor = White)
-    ) {
-        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Performance Overview", style = MaterialTheme.typography.titleSmall, color = Slate900, fontWeight = FontWeight.Bold)
-            HorizontalDivider(color = Slate100)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                PerformanceMetricCard(Modifier.weight(1f), "${patient?.adherenceRate ?: 0}%", "Adherence", SuccessGreen, SuccessGreenLight)
-                PerformanceMetricCard(Modifier.weight(1f), "${patient?.totalSessions ?: 0}", "Sessions", PrimaryBlue, Blue50)
-                PerformanceMetricCard(Modifier.weight(1f), "${patient?.avgAccuracy ?: 0}%", "Avg Accuracy", Teal500, Color(0xFFE0F7FA))
+    if (PatientStatsGate.shown) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = StreamShapes.Large,
+            colors = CardDefaults.cardColors(containerColor = White)
+        ) {
+            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Performance Overview", style = MaterialTheme.typography.titleSmall, color = Slate900, fontWeight = FontWeight.Bold)
+                HorizontalDivider(color = Slate100)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // "Adherence" is gone for good (plans store no frequency); the other two come back with the view.
+                    PerformanceMetricCard(Modifier.weight(1f), statText(patient?.totalSessions), "Sessions", PrimaryBlue, Blue50)
+                    PerformanceMetricCard(Modifier.weight(1f), statPercentText(patient?.avgAccuracy), "Avg Score", Teal500, Color(0xFFE0F7FA))
+                }
             }
         }
     }
@@ -392,7 +399,7 @@ fun PatientProgressTab(metrics: List<ProgressMetric>) {
         TherapistProgressCard("Range of Motion", "°", metrics.map { it.romDegrees }, PrimaryBlue)
         TherapistProgressCard("Strength Score", "/100", metrics.map { it.strengthScore }, SuccessGreen)
         TherapistProgressCard("Balance Score", "/100", metrics.map { it.balanceScore }, Teal500)
-        TherapistProgressCard("Adherence", "%", metrics.map { it.adherencePercent }, WarningOrange)
+        // no "Adherence" chart: nothing writes progress_metrics.adherence_percent and plans have no frequency to measure it against
     }
 }
 

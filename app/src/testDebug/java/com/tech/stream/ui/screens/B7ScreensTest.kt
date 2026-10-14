@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import com.tech.stream.ui.preview.ExerciseFixtures
 import com.tech.stream.ui.screens.patient.AssignedExerciseCard
+import com.tech.stream.ui.screens.patient.HomeStats
 import com.tech.stream.ui.screens.patient.PatientHomeContent
 import com.tech.stream.ui.screens.session.ExerciseDetailContent
 import com.tech.stream.ui.screens.session.SessionSummaryContent
@@ -61,9 +62,9 @@ class B7ScreensTest {
     private var started = mutableListOf<String>()
 
     @Composable
-    private fun Home(error: String? = null, exercises: List<com.tech.stream.data.model.AssignedExercise> = listOf(ExerciseFixtures.shoulder, ExerciseFixtures.wristSparse)) {
+    private fun Home(error: String? = null, stats: HomeStats? = null, exercises: List<com.tech.stream.data.model.AssignedExercise> = listOf(ExerciseFixtures.shoulder, ExerciseFixtures.wristSparse)) {
         PatientHomeContent(
-            displayName = "Maria", streakDisplay = "3", adherenceDisplay = "80%", sessionsDisplay = "12",
+            displayName = "Maria", stats = stats,
             assignedExercises = exercises, completedExerciseIdsToday = emptySet(),
             recentSessions = ExerciseFixtures.recent, isLoading = false, error = error,
             onSignOut = { signedOut++ }, onNotifications = {}, onStartExercise = { started += it.exerciseId },
@@ -76,10 +77,11 @@ class B7ScreensTest {
     @Test
     fun homeShowsTheNextExerciseAndItsStartButtonFirstAndWithoutScrollingUpTo1_3x() {
         listOf(1.0f, 1.3f).forEach { scale ->
-            run(scale, { Home() }) {
+            // stat row switched on (as it will be with the patient_stats view) so the order can be checked
+            run(scale, { Home(stats = HomeStats(sessions = "12", streak = "3")) }) {
                 val next = onNodeWithText("Your next exercise").getUnclippedBoundsInRoot()
                 val plan = onNodeWithText("Today's plan").getUnclippedBoundsInRoot()
-                val stats = onNodeWithContentDescription("Plan followed: 80%").getUnclippedBoundsInRoot()
+                val stats = onNodeWithContentDescription("Sessions: 12").getUnclippedBoundsInRoot()
                 assertTrue("next exercise above the plan at ${scale}x", next.top < plan.top)
                 assertTrue("plan above the stats at ${scale}x", plan.top < stats.top)
                 // the big Start button (first "Start") is on screen without scrolling
@@ -91,6 +93,39 @@ class B7ScreensTest {
 
     private fun AndroidComposeUiTest<ComponentActivity>.onAllNodesWithTextFirst(text: String) =
         onAllNodes(hasText(text))[0].getBoundsInRoot()
+
+    // ---- patient statistics (minimal version): hidden, and never a made-up 0
+
+    @Test
+    fun theStatisticsAreSwitchedOffUntilThePatientStatsViewExists() {
+        org.junit.Assert.assertFalse("PatientStatsGate.shown must stay false until the view exists", com.tech.stream.ui.screens.patient.PatientStatsGate.shown)
+    }
+
+    @Test
+    fun withTheStatisticsHiddenHomeShowsNoStatRowNoStreakAndNoPlanFollowed() {
+        listOf(1.0f, 2.0f).forEach { scale ->
+            run(scale, { Home(stats = null) }) {
+                listOf("Sessions", "Days in a row", "Plan followed").forEach {
+                    assertEquals("'$it' should not be shown", 0, onAllNodes(androidx.compose.ui.test.hasContentDescription(it, substring = true)).fetchSemanticsNodes().size)
+                }
+                assertEquals("no streak pill", 0, onAllNodes(hasText("day streak", substring = true)).fetchSemanticsNodes().size)
+            }
+        }
+    }
+
+    @Test
+    fun aStatNotKnownIsADashAndARealZeroIsZero() {
+        run(1.0f, { Home(stats = HomeStats(sessions = null, streak = "0")) }) {
+            onNodeWithContentDescription("Sessions: —").assertExists()
+            onNodeWithContentDescription("Days in a row: 0").assertExists()
+            onNodeWithText("0 day streak").assertExists()
+        }
+        run(1.0f, { Home(stats = HomeStats(sessions = "0", streak = null)) }) {
+            onNodeWithContentDescription("Sessions: 0").assertExists()
+            onNodeWithContentDescription("Days in a row: —").assertExists()
+            assertEquals("an unknown streak is no pill, not \"0 day streak\"", 0, onAllNodes(hasText("day streak", substring = true)).fetchSemanticsNodes().size)
+        }
+    }
 
     @Test
     fun homeStartButtonPositionAt2xIsReported() = run(2.0f, { Home() }) {

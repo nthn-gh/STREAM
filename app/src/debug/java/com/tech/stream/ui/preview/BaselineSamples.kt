@@ -85,7 +85,9 @@ object BaselineSamples {
                 greetingHour = 9
             )
         },
-        Sample("home_stats_row") { StatsRow(adherence = "80%", sessions = "12", streak = "3") },
+        Sample("home_stats_row") { StatsRow(sessions = "12", streak = "3") },
+        // what the row shows for a value that is not known (never a made-up 0); a real 0 is "0"
+        Sample("home_stats_row_unknown") { StatsRow(sessions = null, streak = "0") },
         Sample("home_empty_plan") { EmptyPlanState() },
         Sample("home_error_message") {
             InlineMessage(

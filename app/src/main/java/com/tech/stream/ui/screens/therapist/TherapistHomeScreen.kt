@@ -479,12 +479,7 @@ fun PatientRowCard(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
-                Text(
-                    text = "${patient.adherenceRate}% adherence",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Slate400,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
+                // the "adherence" figure is gone: plans store no frequency, so there is nothing to follow it against
             }
         }
     }

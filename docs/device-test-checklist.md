@@ -462,6 +462,12 @@ The overlay is now placed with the same crop and mirror as the camera picture, u
 
 **Expected:** from about 1.4 up the bar is two rows of two (Home, Exercises on the first row; Progress, Profile on the second), every label full size and whole, about twice as tall as before. Each tab still works and shows the blue pill when selected. At 1.3 and below it is one row again. The switch happens when the labels stop fitting, so on a narrower phone it can happen at a slightly smaller size. Does the two-row bar feel too tall or hide too much of the screen? ______
 
+### STATS-0 Patient statistics are hidden (until the patient_stats view exists)
+1. Home: **no** "Sessions / Days in a row" row and **no** "N day streak" under the greeting. Profile: no stat cards. As a therapist (Android): the patient screen shows only "Assigned", no "Performance Overview", no "Adherence" or "Avg" numbers; the patient list shows no "% adherence".
+2. Nowhere does the app say "Plan followed" or "Adherence".
+
+**Expected:** nothing in the app shows a number that comes from the stale `patients` columns. If you see a "0%", a "0 day streak" or any percentage that is not today's plan progress ("0 of 2 done"), tell me where.
+
 ### STAT-1 Stat cards
 1. Check Home (Adherence, Sessions, Day Streak), Progress (Sessions, Avg Score, Total Reps), Profile (Sessions, Adherence, Avg Accuracy), an exercise Detail screen (Sets, Reps, Time) and a finished-session summary (Reps, Time, Score). At font size 1.0, 1.3 and 2.0.
 

@@ -18,10 +18,12 @@ data class PatientProfile(
     @SerialName("enrolled_date") val enrolledDate: String? = null,
     val status: String = "active",
     @SerialName("last_session") val lastSession: String? = null,
-    @SerialName("adherence_rate") val adherenceRate: Int = 0,
-    @SerialName("total_sessions") val totalSessions: Int = 0,
-    @SerialName("avg_accuracy") val avgAccuracy: Double = 0.0,
-    @SerialName("current_streak") val currentStreak: Int = 0,
+    // null = not known (not loaded, or the column is empty); never 0 for "unknown". The stored values are stale
+    // until the patient_stats view exists (docs/patient-stats-plan.md), so no screen shows them (PatientStatsGate).
+    @SerialName("adherence_rate") val adherenceRate: Int? = null,
+    @SerialName("total_sessions") val totalSessions: Int? = null,
+    @SerialName("avg_accuracy") val avgAccuracy: Double? = null,
+    @SerialName("current_streak") val currentStreak: Int? = null,
     @SerialName("reminders_enabled") val remindersEnabled: Boolean = true,
     @SerialName("session_summaries_enabled") val sessionSummariesEnabled: Boolean = true,
     @SerialName("therapist_messages_enabled") val therapistMessagesEnabled: Boolean = true,

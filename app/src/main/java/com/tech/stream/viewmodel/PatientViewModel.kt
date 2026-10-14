@@ -157,9 +157,9 @@ class PatientViewModel : ViewModel() {
 
     fun getPatientId(): String? = _state.value.profile?.id
 
-    fun getAdherenceDisplay(): String = "${_state.value.profile?.adherenceRate ?: 0}%"
-    fun getTotalSessionsDisplay(): String = "${_state.value.profile?.totalSessions ?: 0}"
-    fun getStreakDisplay(): String = "${_state.value.profile?.currentStreak ?: 0}"
+    // null = not known (profile not loaded, or no value): the screens show a dash, never a made-up 0.
+    fun getTotalSessionsDisplay(): String? = _state.value.profile?.totalSessions?.toString()
+    fun getStreakDisplay(): String? = _state.value.profile?.currentStreak?.toString()
     fun getDisplayName(): String =
         _state.value.profile?.fullName?.split(" ")?.firstOrNull() ?: "Patient"
 

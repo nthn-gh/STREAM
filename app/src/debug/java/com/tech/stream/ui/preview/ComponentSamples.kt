@@ -141,9 +141,8 @@ object ComponentSamples {
             Box(Modifier.height(800.dp)) {
                 PatientHomeContent(
                     displayName = "Maria",
-                    streakDisplay = "3",
-                    adherenceDisplay = "80%",
-                    sessionsDisplay = "12",
+                    // the way the real screen is today: the statistics are hidden (PatientStatsGate)
+                    stats = null,
                     assignedExercises = listOf(ExerciseFixtures.shoulder, ExerciseFixtures.wristSparse),
                     completedExerciseIdsToday = emptySet(),
                     recentSessions = ExerciseFixtures.recent,
@@ -182,7 +181,7 @@ object ComponentSamples {
             Box(Modifier.height(800.dp)) {
                 ProfileContent(
                     name = "Maria Santos", email = "maria@example.com", status = "Active",
-                    totalSessions = 12, adherenceRate = 80, avgAccuracy = 91.0,
+                    stats = null,
                     onNavigateBack = {}, onSignOut = {}, onSettings = {}, onHelp = {}
                 )
             }
@@ -191,7 +190,7 @@ object ComponentSamples {
             Box(Modifier.height(800.dp)) {
                 ProfileContent(
                     name = null, email = null, status = null,
-                    totalSessions = null, adherenceRate = null, avgAccuracy = null,
+                    stats = null,
                     onNavigateBack = {}, onSignOut = {}, onSettings = {}, onHelp = {}
                 )
             }

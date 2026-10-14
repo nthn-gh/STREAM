@@ -30,6 +30,7 @@ import com.tech.stream.BuildConfig
 import com.tech.stream.ui.screens.patient.CaregiverContent
 import com.tech.stream.ui.screens.patient.HelpScreen
 import com.tech.stream.ui.screens.patient.ProfileContent
+import com.tech.stream.ui.screens.patient.ProfileStats
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Alarm
 import com.tech.stream.ui.components.ChipColors
@@ -107,13 +108,11 @@ class B9ScreensTest {
     private var signedOut = 0
 
     @Composable
-    private fun Profile(loaded: Boolean, error: String? = null, onRetry: () -> Unit = {}) = ProfileContent(
+    private fun Profile(loaded: Boolean, error: String? = null, onRetry: () -> Unit = {}, stats: ProfileStats? = null) = ProfileContent(
         name = if (loaded) "Maria Santos" else null,
         email = if (loaded) "maria@example.com" else null,
         status = if (loaded) "Active" else null,
-        totalSessions = if (loaded) 12 else null,
-        adherenceRate = if (loaded) 80 else null,
-        avgAccuracy = if (loaded) 91.0 else null,
+        stats = stats,
         onNavigateBack = {}, onSignOut = { signedOut++ }, onSettings = {}, onHelp = {},
         loadError = error, onRetry = onRetry
     )
@@ -122,12 +121,11 @@ class B9ScreensTest {
     fun aLoadedZeroIsShownAsZeroNotADash() = run(1.0f, {
         ProfileContent(
             name = "Maria", email = "maria@example.com", status = "Active",
-            totalSessions = 0, adherenceRate = 0, avgAccuracy = 0.0,
+            stats = ProfileStats(sessions = 0, movementScore = 0.0),
             onNavigateBack = {}, onSignOut = {}, onSettings = {}, onHelp = {}
         )
     }) {
         onNodeWithContentDescription("Sessions: 0").assertExists()
-        onNodeWithContentDescription("Plan followed: 0%").assertExists()
         onNodeWithContentDescription("Movement score: 0%").assertExists()
         assertEquals("no dash when the value is known", 0, onAllNodes(androidx.compose.ui.test.hasContentDescription("—", substring = true)).fetchSemanticsNodes().size)
     }
@@ -135,11 +133,18 @@ class B9ScreensTest {
     @Test
     fun aFailedLoadShowsTheMessageWithTryAgainAndTheStatsStayDashes() {
         var retried = 0
-        run(1.0f, { Profile(loaded = false, error = "Can't reach the server.", onRetry = { retried++ }) }) {
+        run(1.0f, { Profile(loaded = false, error = "Can't reach the server.", onRetry = { retried++ }, stats = ProfileStats(null, null)) }) {
             onNodeWithText("Can't reach the server.").assertExists()
             onNodeWithText("Try again").performClick()
             assertEquals(1, retried)
-            listOf("Sessions", "Plan followed", "Movement score").forEach { onNodeWithContentDescription("$it: —").assertExists() }
+            listOf("Sessions", "Movement score").forEach { onNodeWithContentDescription("$it: —").assertExists() }
+        }
+    }
+
+    @Test
+    fun withTheStatisticsHiddenProfileShowsNoStatCardsAndNoPlanFollowed() = run(1.0f, { Profile(loaded = true, stats = null) }) {
+        listOf("Sessions", "Movement score", "Plan followed").forEach {
+            assertEquals("'$it' should not be shown", 0, onAllNodes(androidx.compose.ui.test.hasContentDescription(it, substring = true)).fetchSemanticsNodes().size)
         }
     }
 
@@ -149,9 +154,9 @@ class B9ScreensTest {
     }
 
     @Test
-    fun profileInventsNothingWhenTheProfileHasNotLoaded() = run(1.0f, { Profile(loaded = false) }) {
+    fun profileInventsNothingWhenTheProfileHasNotLoaded() = run(1.0f, { Profile(loaded = false, stats = ProfileStats(null, null)) }) {
         listOf("patient@stream.app", "Active", "Account status", "Email").forEach { assertEquals("'$it' should not be shown", 0, count(it)) }
-        listOf("Sessions", "Plan followed", "Movement score").forEach { onNodeWithContentDescription("$it: —").assertExists() }
+        listOf("Sessions", "Movement score").forEach { onNodeWithContentDescription("$it: —").assertExists() }
     }
 
     @Test
