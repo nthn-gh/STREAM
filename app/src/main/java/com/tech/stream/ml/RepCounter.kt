@@ -29,7 +29,8 @@ class RepCounter(
     enum class ExerciseType {
         ELBOW_FLEXION,
         SHOULDER_FLEXION,
-        WRIST_ROTATION
+        /** Wrist bend: the angle elbow-wrist-index fingertip (not pronation/supination). */
+        WRIST_BEND
     }
 
     enum class ArmSide {
@@ -185,7 +186,7 @@ class RepCounter(
         ) ?: return CalibrationObservation.Invalid(BaselineCalibrator.FailureReason.ARM_NOT_VISIBLE)
 
         val required = when (exerciseType) {
-            ExerciseType.WRIST_ROTATION -> listOf(arm.elbow, arm.wrist)
+            ExerciseType.WRIST_BEND -> listOf(arm.elbow, arm.wrist)
             else -> listOf(arm.shoulder, arm.elbow, arm.wrist, arm.hip)
         }
         val notVisible = required.filter { it.visibility().orElse(0f) < MIN_LANDMARK_VISIBILITY }
@@ -200,7 +201,7 @@ class RepCounter(
         }
 
         val hand = selectTrackedHand(handLandmarkerResult, arm)
-        if (exerciseType == ExerciseType.WRIST_ROTATION && hand == null) {
+        if (exerciseType == ExerciseType.WRIST_BEND && hand == null) {
             return CalibrationObservation.Invalid(BaselineCalibrator.FailureReason.HAND_NOT_VISIBLE)
         }
 
@@ -315,7 +316,7 @@ class RepCounter(
                 angle > 80f -> Zone.PEAK
                 else -> Zone.MID
             }
-            ExerciseType.WRIST_ROTATION -> when {
+            ExerciseType.WRIST_BEND -> when {
                 angle > 150f -> Zone.RESET
                 angle < 60f -> Zone.PEAK
                 else -> Zone.MID
@@ -333,7 +334,7 @@ class RepCounter(
         when (exerciseType) {
             ExerciseType.ELBOW_FLEXION -> countElbowFlexion(angle, excursion, armPose, handPose)
             ExerciseType.SHOULDER_FLEXION -> countShoulderFlexion(angle, excursion, armPose, handPose)
-            ExerciseType.WRIST_ROTATION -> countWristRotation(angle, excursion, armPose, handPose)
+            ExerciseType.WRIST_BEND -> countWristBend(angle, excursion, armPose, handPose)
         }
     }
 
@@ -407,7 +408,7 @@ class RepCounter(
         }
     }
 
-    private fun countWristRotation(angle: Float, excursion: Float, armPose: ArmPose, handPose: HandPose?) {
+    private fun countWristBend(angle: Float, excursion: Float, armPose: ArmPose, handPose: HandPose?) {
         val armLabel = armPose.side.label()
         val openHand = handPose != null && handPose.fingerExtendedCount >= 4
 
@@ -420,14 +421,14 @@ class RepCounter(
             !openHand -> {
                 isCorrectForm = false
                 debugGate = Gate.FINGERS
-                feedback = "Spread your $armLabel fingers during the wrist rotation"
+                feedback = "Spread your $armLabel fingers while you bend your wrist"
             }
             else -> applyZone(
                 zone = zoneOf(angle, excursion),
                 excursion = excursion,
                 repFeedback = "Rep ${repCount + 1}! Good $armLabel wrist control",
-                startFeedback = "Rotate your $armLabel wrist through the full range",
-                peakFeedback = "Nice turn. Rotate your $armLabel wrist back slowly",
+                startFeedback = "Bend your $armLabel wrist through the full range",
+                peakFeedback = "Nice bend. Bring your $armLabel wrist back slowly",
                 peakForm = true,
                 weakPeakFeedback = null
             )
@@ -475,7 +476,7 @@ class RepCounter(
         return when (exerciseType) {
             ExerciseType.ELBOW_FLEXION -> calculateAngle(armPose.shoulder, armPose.elbow, armPose.wrist)
             ExerciseType.SHOULDER_FLEXION -> calculateAngle(armPose.hip, armPose.shoulder, armPose.elbow)
-            ExerciseType.WRIST_ROTATION -> {
+            ExerciseType.WRIST_BEND -> {
                 val hand = handPose ?: return null
                 calculateAngle(armPose.elbow, armPose.wrist, hand.indexTip)
             }
@@ -623,14 +624,14 @@ class RepCounter(
         val DEFAULT_TARGET_EXCURSION = mapOf(
             ExerciseType.ELBOW_FLEXION to 110f,
             ExerciseType.SHOULDER_FLEXION to 70f,
-            ExerciseType.WRIST_ROTATION to 90f
+            ExerciseType.WRIST_BEND to 90f
         )
 
         /** Typical start angles the old fixed thresholds assumed; used only in the uncalibrated fallback. */
         private val LEGACY_REFERENCE_ANGLE = mapOf(
             ExerciseType.ELBOW_FLEXION to 170f,
             ExerciseType.SHOULDER_FLEXION to 10f,
-            ExerciseType.WRIST_ROTATION to 165f
+            ExerciseType.WRIST_BEND to 165f
         )
 
         /**

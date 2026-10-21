@@ -143,7 +143,7 @@ class MlOutputsGoldenTest {
         runExercise("elbow_no_target", RepCounter.ExerciseType.ELBOW_FLEXION, ::elbowFrame, sweep(165f, 70f), 165f, null, null)
         runExercise("elbow_uncalibrated", RepCounter.ExerciseType.ELBOW_FLEXION, ::elbowFrame, sweep(175f, 40f), null, null, null)
         runExercise("shoulder", RepCounter.ExerciseType.SHOULDER_FLEXION, ::shoulderFrame, sweep(10f, 95f), 10f, 70.0, 100.0)
-        runExercise("wrist", RepCounter.ExerciseType.WRIST_ROTATION, ::wristFrame, sweep(165f, 50f), 165f, 80.0, null)
+        runExercise("wrist", RepCounter.ExerciseType.WRIST_BEND, ::wristFrame, sweep(165f, 50f), 165f, 80.0, null)
     }
 
     @Test

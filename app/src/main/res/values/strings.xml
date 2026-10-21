@@ -248,10 +248,10 @@
     <string name="coach_start_raise">Start raising your %1$s arm</string>
     <string name="coach_good_height">Good height. Lower your %1$s arm with control</string>
     <string name="coach_wrist_show">Show your %1$s hand so the camera can follow your wrist</string>
-    <string name="coach_spread_fingers">Spread your %1$s fingers while you turn your wrist</string>
+    <string name="coach_spread_fingers">Spread your %1$s fingers while you bend your wrist</string>
     <string name="coach_rep_wrist">Rep %1$d! Good %2$s wrist control</string>
-    <string name="coach_rotate_wrist">Turn your %1$s wrist as far as you can</string>
-    <string name="coach_wrist_back">Nice turn. Rotate your %1$s wrist back slowly</string>
+    <string name="coach_bend_wrist">Bend your %1$s wrist as far as you can</string>
+    <string name="coach_wrist_back">Nice bend. Bring your %1$s wrist back slowly</string>
     <string name="coach_move_position">Move into position</string>
     <string name="coach_good_control">Good control</string>
     <string name="coach_reach_farther">Reach a little farther</string>

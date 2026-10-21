@@ -115,8 +115,7 @@ class SessionTextTest {
     private val plainWordRewrites = setOf(
         "Show your left hand for full tracking", "Show your right hand for full tracking",
         "Show your left hand for wrist tracking", "Show your right hand for wrist tracking",
-        "Spread your left fingers during the wrist rotation", "Spread your right fingers during the wrist rotation",
-        "Rotate your left wrist through the full range", "Rotate your right wrist through the full range"
+        "Bend your left wrist through the full range", "Bend your right wrist through the full range"
     )
 
     @Test

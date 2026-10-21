@@ -74,7 +74,7 @@ class CalibrationFailureLabelTest {
     fun aWristExerciseStillDoesNotNeedTheHip() {
         // elbow and wrist only; the hip at 0 must not matter (and no label for it)
         val pose = frame(hip = 0f)
-        assertTrue(observe(pose, RepCounter.ExerciseType.WRIST_ROTATION) is RepCounter.CalibrationObservation.Valid)
+        assertTrue(observe(pose, RepCounter.ExerciseType.WRIST_BEND) is RepCounter.CalibrationObservation.Valid)
     }
 
     // ---- the calibrator treats the two labels alike

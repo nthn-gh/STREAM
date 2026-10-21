@@ -126,7 +126,7 @@ class CalTelemetryCoreTest {
     fun `wrist exercises only gate on elbow and wrist`() {
         val c = CaptureCounters()
         c.frame(
-            type = RepCounter.ExerciseType.WRIST_ROTATION,
+            type = RepCounter.ExerciseType.WRIST_BEND,
             vis = floatArrayOf(Float.NaN, 0.9f, 0.9f, 0.0f),
             valid = true
         )

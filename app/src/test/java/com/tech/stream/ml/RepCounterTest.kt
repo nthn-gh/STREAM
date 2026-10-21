@@ -262,8 +262,8 @@ class RepCounterTest {
     }
 
     @Test
-    fun `calibrated wrist rotation counts a full turn relative to the baseline`() {
-        val counter = RepCounter(RepCounter.ExerciseType.WRIST_ROTATION, RepCounter.ArmSide.LEFT)
+    fun `calibrated wrist bend counts a full bend relative to the baseline`() {
+        val counter = RepCounter(RepCounter.ExerciseType.WRIST_BEND, RepCounter.ArmSide.LEFT)
         assertNull(counter.setBaseline(baseline(angle = 165f)))
 
         assertEquals(1, counter.cycle(::wristFrame, from = 165f, to = 50f).repCount)
@@ -299,7 +299,7 @@ class RepCounterTest {
 
     @Test
     fun `wrist calibration without a hand reports HAND_NOT_VISIBLE`() {
-        val counter = RepCounter(RepCounter.ExerciseType.WRIST_ROTATION, RepCounter.ArmSide.LEFT)
+        val counter = RepCounter(RepCounter.ExerciseType.WRIST_BEND, RepCounter.ArmSide.LEFT)
         val frame = wristFrame(165f)
 
         val observation = counter.observeForCalibration(frame.pose, null, 0L)

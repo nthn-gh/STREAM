@@ -32,7 +32,7 @@ object Slots {
     // Duplicated from RepCounter.observeForCalibration's `required` list (RepCounter.kt:152-155):
     // wrist exercises gate on elbow + wrist only, every other type on all four.
     fun isRequired(type: RepCounter.ExerciseType, slot: Int): Boolean = when (type) {
-        RepCounter.ExerciseType.WRIST_ROTATION -> slot == ELBOW || slot == WRIST
+        RepCounter.ExerciseType.WRIST_BEND -> slot == ELBOW || slot == WRIST
         RepCounter.ExerciseType.ELBOW_FLEXION,
         RepCounter.ExerciseType.SHOULDER_FLEXION -> true
     }
@@ -45,7 +45,7 @@ object HandGate {
     fun fingersRequired(type: RepCounter.ExerciseType): Int = when (type) {
         RepCounter.ExerciseType.ELBOW_FLEXION -> 3
         RepCounter.ExerciseType.SHOULDER_FLEXION -> 4
-        RepCounter.ExerciseType.WRIST_ROTATION -> 4
+        RepCounter.ExerciseType.WRIST_BEND -> 4
     }
 }
 

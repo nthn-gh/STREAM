@@ -359,90 +359,90 @@ shoulder|82|in=10.0|angle=10.000007|excursion=6.67572E-6|reps=3|form=true|fb=Sta
 shoulder|lost|reps=3|fb=Keep your left hand visible while lifting|form=false
 wrist|baseline|rejection=null|thresholds=Thresholds(peakDelta=68.0, resetDelta=12.0)
 wrist|observe|Valid(sample=Sample(timestampMs=0, angle=165.00002, elbowAngle=180.0, elbowHipOffset=0.0, torsoLength=0.6))
-wrist|0|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=0|form=true|fb=Rotate your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|1|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=0|form=true|fb=Rotate your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|2|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=0|form=true|fb=Rotate your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|3|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=0|form=true|fb=Rotate your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|4|in=153.5|angle=153.5|excursion=11.5|reps=0|form=true|fb=Rotate your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|0|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=0|form=true|fb=Bend your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|1|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=0|form=true|fb=Bend your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|2|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=0|form=true|fb=Bend your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|3|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=0|form=true|fb=Bend your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|4|in=153.5|angle=153.5|excursion=11.5|reps=0|form=true|fb=Bend your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|5|in=142.0|angle=142.0|excursion=23.0|reps=0|form=true|fb=Keep going|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|6|in=130.5|angle=130.49998|excursion=34.500015|reps=0|form=true|fb=Keep going|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|7|in=119.0|angle=119.000015|excursion=45.999985|reps=0|form=true|fb=Keep going|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|8|in=107.5|angle=107.50001|excursion=57.499992|reps=0|form=true|fb=Keep going|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|9|in=96.0|angle=96.00001|excursion=68.99999|reps=0|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|10|in=84.5|angle=84.500015|excursion=80.499985|reps=0|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|11|in=73.0|angle=73.00001|excursion=91.99999|reps=0|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|12|in=61.5|angle=61.49998|excursion=103.500015|reps=0|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|13|in=50.0|angle=49.999985|excursion=115.000015|reps=0|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|14|in=50.0|angle=49.999985|excursion=115.000015|reps=0|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|15|in=50.0|angle=49.999985|excursion=115.000015|reps=0|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|16|in=50.0|angle=49.999985|excursion=115.000015|reps=0|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|17|in=61.5|angle=61.49998|excursion=103.500015|reps=0|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|18|in=73.0|angle=73.00001|excursion=91.99999|reps=0|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|19|in=84.5|angle=84.500015|excursion=80.499985|reps=0|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|20|in=96.0|angle=96.00001|excursion=68.99999|reps=0|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|9|in=96.0|angle=96.00001|excursion=68.99999|reps=0|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|10|in=84.5|angle=84.500015|excursion=80.499985|reps=0|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|11|in=73.0|angle=73.00001|excursion=91.99999|reps=0|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|12|in=61.5|angle=61.49998|excursion=103.500015|reps=0|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|13|in=50.0|angle=49.999985|excursion=115.000015|reps=0|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|14|in=50.0|angle=49.999985|excursion=115.000015|reps=0|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|15|in=50.0|angle=49.999985|excursion=115.000015|reps=0|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|16|in=50.0|angle=49.999985|excursion=115.000015|reps=0|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|17|in=61.5|angle=61.49998|excursion=103.500015|reps=0|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|18|in=73.0|angle=73.00001|excursion=91.99999|reps=0|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|19|in=84.5|angle=84.500015|excursion=80.499985|reps=0|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|20|in=96.0|angle=96.00001|excursion=68.99999|reps=0|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|21|in=107.5|angle=107.50001|excursion=57.499992|reps=0|form=true|fb=Control the return|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|22|in=119.0|angle=119.000015|excursion=45.999985|reps=0|form=true|fb=Control the return|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|23|in=130.5|angle=130.49998|excursion=34.500015|reps=0|form=true|fb=Control the return|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|24|in=142.0|angle=142.0|excursion=23.0|reps=0|form=true|fb=Control the return|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|25|in=153.5|angle=153.5|excursion=11.5|reps=1|form=true|fb=Rep 1! Good left wrist control|arm=LEFT|hand=true|fingers=4|done=true|peak=115.000015|cal=true
 wrist|25|score=100.0|cue=Excellent range|meets=true
-wrist|26|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=1|form=true|fb=Rotate your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|27|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=1|form=true|fb=Rotate your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|28|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=1|form=true|fb=Rotate your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|29|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=1|form=true|fb=Rotate your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|30|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=1|form=true|fb=Rotate your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|31|in=153.5|angle=153.5|excursion=11.5|reps=1|form=true|fb=Rotate your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|26|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=1|form=true|fb=Bend your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|27|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=1|form=true|fb=Bend your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|28|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=1|form=true|fb=Bend your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|29|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=1|form=true|fb=Bend your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|30|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=1|form=true|fb=Bend your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|31|in=153.5|angle=153.5|excursion=11.5|reps=1|form=true|fb=Bend your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|32|in=142.0|angle=142.0|excursion=23.0|reps=1|form=true|fb=Keep going|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|33|in=130.5|angle=130.49998|excursion=34.500015|reps=1|form=true|fb=Keep going|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|34|in=119.0|angle=119.000015|excursion=45.999985|reps=1|form=true|fb=Keep going|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|35|in=107.5|angle=107.50001|excursion=57.499992|reps=1|form=true|fb=Keep going|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|36|in=96.0|angle=96.00001|excursion=68.99999|reps=1|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|37|in=84.5|angle=84.500015|excursion=80.499985|reps=1|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|38|in=73.0|angle=73.00001|excursion=91.99999|reps=1|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|39|in=61.5|angle=61.49998|excursion=103.500015|reps=1|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|40|in=50.0|angle=49.999985|excursion=115.000015|reps=1|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|41|in=50.0|angle=49.999985|excursion=115.000015|reps=1|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|42|in=50.0|angle=49.999985|excursion=115.000015|reps=1|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|43|in=50.0|angle=49.999985|excursion=115.000015|reps=1|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|44|in=61.5|angle=61.49998|excursion=103.500015|reps=1|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|45|in=73.0|angle=73.00001|excursion=91.99999|reps=1|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|46|in=84.5|angle=84.500015|excursion=80.499985|reps=1|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|47|in=96.0|angle=96.00001|excursion=68.99999|reps=1|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|36|in=96.0|angle=96.00001|excursion=68.99999|reps=1|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|37|in=84.5|angle=84.500015|excursion=80.499985|reps=1|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|38|in=73.0|angle=73.00001|excursion=91.99999|reps=1|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|39|in=61.5|angle=61.49998|excursion=103.500015|reps=1|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|40|in=50.0|angle=49.999985|excursion=115.000015|reps=1|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|41|in=50.0|angle=49.999985|excursion=115.000015|reps=1|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|42|in=50.0|angle=49.999985|excursion=115.000015|reps=1|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|43|in=50.0|angle=49.999985|excursion=115.000015|reps=1|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|44|in=61.5|angle=61.49998|excursion=103.500015|reps=1|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|45|in=73.0|angle=73.00001|excursion=91.99999|reps=1|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|46|in=84.5|angle=84.500015|excursion=80.499985|reps=1|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|47|in=96.0|angle=96.00001|excursion=68.99999|reps=1|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|48|in=107.5|angle=107.50001|excursion=57.499992|reps=1|form=true|fb=Control the return|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|49|in=119.0|angle=119.000015|excursion=45.999985|reps=1|form=true|fb=Control the return|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|50|in=130.5|angle=130.49998|excursion=34.500015|reps=1|form=true|fb=Control the return|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|51|in=142.0|angle=142.0|excursion=23.0|reps=1|form=true|fb=Control the return|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|52|in=153.5|angle=153.5|excursion=11.5|reps=2|form=true|fb=Rep 2! Good left wrist control|arm=LEFT|hand=true|fingers=4|done=true|peak=115.000015|cal=true
 wrist|52|score=100.0|cue=Excellent range|meets=true
-wrist|53|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=2|form=true|fb=Rotate your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|54|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=2|form=true|fb=Rotate your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|55|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=2|form=true|fb=Rotate your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|56|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=2|form=true|fb=Rotate your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|57|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=2|form=true|fb=Rotate your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|58|in=153.5|angle=153.5|excursion=11.5|reps=2|form=true|fb=Rotate your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|53|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=2|form=true|fb=Bend your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|54|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=2|form=true|fb=Bend your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|55|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=2|form=true|fb=Bend your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|56|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=2|form=true|fb=Bend your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|57|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=2|form=true|fb=Bend your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|58|in=153.5|angle=153.5|excursion=11.5|reps=2|form=true|fb=Bend your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|59|in=142.0|angle=142.0|excursion=23.0|reps=2|form=true|fb=Keep going|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|60|in=130.5|angle=130.49998|excursion=34.500015|reps=2|form=true|fb=Keep going|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|61|in=119.0|angle=119.000015|excursion=45.999985|reps=2|form=true|fb=Keep going|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|62|in=107.5|angle=107.50001|excursion=57.499992|reps=2|form=true|fb=Keep going|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|63|in=96.0|angle=96.00001|excursion=68.99999|reps=2|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|64|in=84.5|angle=84.500015|excursion=80.499985|reps=2|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|65|in=73.0|angle=73.00001|excursion=91.99999|reps=2|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|66|in=61.5|angle=61.49998|excursion=103.500015|reps=2|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|67|in=50.0|angle=49.999985|excursion=115.000015|reps=2|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|68|in=50.0|angle=49.999985|excursion=115.000015|reps=2|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|69|in=50.0|angle=49.999985|excursion=115.000015|reps=2|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|70|in=50.0|angle=49.999985|excursion=115.000015|reps=2|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|71|in=61.5|angle=61.49998|excursion=103.500015|reps=2|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|72|in=73.0|angle=73.00001|excursion=91.99999|reps=2|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|73|in=84.5|angle=84.500015|excursion=80.499985|reps=2|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|74|in=96.0|angle=96.00001|excursion=68.99999|reps=2|form=true|fb=Nice turn. Rotate your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|63|in=96.0|angle=96.00001|excursion=68.99999|reps=2|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|64|in=84.5|angle=84.500015|excursion=80.499985|reps=2|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|65|in=73.0|angle=73.00001|excursion=91.99999|reps=2|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|66|in=61.5|angle=61.49998|excursion=103.500015|reps=2|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|67|in=50.0|angle=49.999985|excursion=115.000015|reps=2|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|68|in=50.0|angle=49.999985|excursion=115.000015|reps=2|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|69|in=50.0|angle=49.999985|excursion=115.000015|reps=2|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|70|in=50.0|angle=49.999985|excursion=115.000015|reps=2|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|71|in=61.5|angle=61.49998|excursion=103.500015|reps=2|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|72|in=73.0|angle=73.00001|excursion=91.99999|reps=2|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|73|in=84.5|angle=84.500015|excursion=80.499985|reps=2|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|74|in=96.0|angle=96.00001|excursion=68.99999|reps=2|form=true|fb=Nice bend. Bring your left wrist back slowly|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|75|in=107.5|angle=107.50001|excursion=57.499992|reps=2|form=true|fb=Control the return|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|76|in=119.0|angle=119.000015|excursion=45.999985|reps=2|form=true|fb=Control the return|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|77|in=130.5|angle=130.49998|excursion=34.500015|reps=2|form=true|fb=Control the return|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|78|in=142.0|angle=142.0|excursion=23.0|reps=2|form=true|fb=Control the return|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|79|in=153.5|angle=153.5|excursion=11.5|reps=3|form=true|fb=Rep 3! Good left wrist control|arm=LEFT|hand=true|fingers=4|done=true|peak=115.000015|cal=true
 wrist|79|score=100.0|cue=Excellent range|meets=true
-wrist|80|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=3|form=true|fb=Rotate your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|81|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=3|form=true|fb=Rotate your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
-wrist|82|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=3|form=true|fb=Rotate your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|80|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=3|form=true|fb=Bend your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|81|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=3|form=true|fb=Bend your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
+wrist|82|in=165.0|angle=165.00002|excursion=1.5258789E-5|reps=3|form=true|fb=Bend your left wrist through the full range|arm=LEFT|hand=true|fingers=4|done=false|peak=0.0|cal=true
 wrist|lost|reps=3|fb=Align your left arm with the camera|form=false

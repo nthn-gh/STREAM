@@ -547,7 +547,7 @@ class ExerciseSessionViewModel : ViewModel() {
         val name = exerciseName.lowercase()
         return when {
             "shoulder" in name -> RepCounter.ExerciseType.SHOULDER_FLEXION
-            "wrist" in name || "finger" in name || "hand" in name -> RepCounter.ExerciseType.WRIST_ROTATION
+            "wrist" in name || "finger" in name || "hand" in name -> RepCounter.ExerciseType.WRIST_BEND
             "elbow" in name -> RepCounter.ExerciseType.ELBOW_FLEXION
             else -> null
         }
@@ -561,9 +561,9 @@ class ExerciseSessionViewModel : ViewModel() {
         private val JOINT_TO_EXERCISE_TYPE = mapOf(
             "elbow" to RepCounter.ExerciseType.ELBOW_FLEXION,
             "shoulder" to RepCounter.ExerciseType.SHOULDER_FLEXION,
-            "wrist" to RepCounter.ExerciseType.WRIST_ROTATION,
-            "hand" to RepCounter.ExerciseType.WRIST_ROTATION,
-            "finger" to RepCounter.ExerciseType.WRIST_ROTATION
+            "wrist" to RepCounter.ExerciseType.WRIST_BEND,
+            "hand" to RepCounter.ExerciseType.WRIST_BEND,
+            "finger" to RepCounter.ExerciseType.WRIST_BEND
         )
     }
 

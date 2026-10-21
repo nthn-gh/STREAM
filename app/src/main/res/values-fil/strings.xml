@@ -258,10 +258,10 @@
     <string name="coach_start_raise">Simulang itaas ang iyong %1$s braso</string>
     <string name="coach_good_height">Magandang taas. Dahan-dahang ibaba ang iyong %1$s braso</string>
     <string name="coach_wrist_show">Ipakita ang iyong %1$s kamay para masundan ng camera ang iyong pulso</string>
-    <string name="coach_spread_fingers">Ibuka ang mga daliri ng iyong %1$s kamay habang iniikot ang pulso</string>
+    <string name="coach_spread_fingers">Ibuka ang mga daliri ng iyong %1$s kamay habang ibinabaluktot ang pulso</string>
     <string name="coach_rep_wrist">Rep %1$d! Magaling ang kontrol ng iyong %2$s pulso</string>
-    <string name="coach_rotate_wrist">Paikutin ang iyong %1$s pulso hanggang kaya mo</string>
-    <string name="coach_wrist_back">Magandang ikot. Dahan-dahang ibalik ang iyong %1$s pulso</string>
+    <string name="coach_bend_wrist">Ibaluktot ang iyong %1$s pulso hanggang kaya mo</string>
+    <string name="coach_wrist_back">Magandang pagbaluktot. Dahan-dahang ibalik ang iyong %1$s pulso</string>
     <string name="coach_move_position">Pumuwesto</string>
     <string name="coach_good_control">Mahusay ang kontrol</string>
     <string name="coach_reach_farther">Abutin nang kaunti pang malayo</string>

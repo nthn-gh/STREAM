@@ -238,7 +238,7 @@ class RepCounterElbowAdvisoryGatesTest {
 
     @Test
     fun `wrist exercise still needs a visible hand with four fingers`() {
-        fun counter() = RepCounter(RepCounter.ExerciseType.WRIST_ROTATION, RepCounter.ArmSide.LEFT).also {
+        fun counter() = RepCounter(RepCounter.ExerciseType.WRIST_BEND, RepCounter.ArmSide.LEFT).also {
             assertNull(it.setBaseline(baseline(165f)))
         }
         assertEquals(1, counter().cycle({ wristFrame(it, Hand.OPEN) }, 165f, 50f).repCount)

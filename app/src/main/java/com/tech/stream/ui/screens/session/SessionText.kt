@@ -73,10 +73,10 @@ internal object SessionPhrases {
         Rule(Regex("Start raising your $S arm"), R.string.coach_start_raise, "s"),
         Rule(Regex("Good height\\. Lower your $S arm with control"), R.string.coach_good_height, "s"),
         Rule(Regex("Show your $S hand for wrist tracking"), R.string.coach_wrist_show, "s", pill = R.string.pill_show_hand),
-        Rule(Regex("Spread your $S fingers during the wrist rotation"), R.string.coach_spread_fingers, "s", pill = R.string.pill_spread_fingers),
+        Rule(Regex("Spread your $S fingers while you bend your wrist"), R.string.coach_spread_fingers, "s", pill = R.string.pill_spread_fingers),
         Rule(Regex("Rep (\\d+)! Good $S wrist control"), R.string.coach_rep_wrist, "ns"),
-        Rule(Regex("Rotate your $S wrist through the full range"), R.string.coach_rotate_wrist, "s"),
-        Rule(Regex("Nice turn\\. Rotate your $S wrist back slowly"), R.string.coach_wrist_back, "s"),
+        Rule(Regex("Bend your $S wrist through the full range"), R.string.coach_bend_wrist, "s"),
+        Rule(Regex("Nice bend\\. Bring your $S wrist back slowly"), R.string.coach_wrist_back, "s"),
         // scorer
         Rule(Regex("Move into position"), R.string.coach_move_position),
         Rule(Regex("Good control"), R.string.coach_good_control),
