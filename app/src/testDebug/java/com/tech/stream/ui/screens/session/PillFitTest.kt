@@ -70,7 +70,7 @@ class PillFitTest {
 
     @Test
     fun theScanFindsTheCorrectionsItShould() {
-        assertTrue("found ${corrections.size}: $corrections", corrections.size >= 20)
+        assertTrue("found ${corrections.size}: $corrections", corrections.size >= 19)
         listOf("Keep your left elbow close to your side", "Lift your right hand a little higher", "Move your full arm into frame")
             .forEach { assertTrue("scan missed \"$it\"", it in corrections) }
     }

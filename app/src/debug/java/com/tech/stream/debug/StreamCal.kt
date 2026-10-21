@@ -404,7 +404,7 @@ object StreamCal {
     fun onRepFrame(result: RepCounter.RepResult, counter: RepCounter) {
         if (!on()) return
         synchronized(lock) {
-            repAgg.add(result.angle, result.excursion, result.zone, result.gate, result.repCount)
+            repAgg.add(result.angle, result.excursion, result.zone, result.gate, result.repCount, result.advisoryGates)
             repBaseline = counter.baselineAngle
             repPeak = counter.currentThresholds()?.peakDelta
             repReset = counter.currentThresholds()?.resetDelta

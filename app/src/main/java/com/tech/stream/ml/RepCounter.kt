@@ -21,6 +21,7 @@ class RepCounter(
     private var thresholds: Thresholds? = null
     private var runningPeakExcursion = 0f
     private var debugGate = Gate.NONE
+    private var debugAdvisory: List<String> = emptyList()
     private var debugZone: String? = null
     private var repJustCompleted = false
     private var completedRepPeakExcursion = 0f
@@ -82,7 +83,12 @@ class RepCounter(
          * applied.
          */
         val zone: String? = null,
-        val gate: String = Gate.NONE
+        val gate: String = Gate.NONE,
+        /**
+         * Debug telemetry only: gates that were evaluated this frame but did not block it ([Gate.HAND_MISSING_ADVISORY],
+         * [Gate.FINGERS_ADVISORY]; elbow exercises only). The frame counted regardless.
+         */
+        val advisoryGates: List<String> = emptyList()
     )
 
     /** Names of the gates, for the debug telemetry line. */
@@ -94,6 +100,12 @@ class RepCounter(
         const val FINGERS = "FINGERS"
         const val ELBOW_FAR = "ELBOW_FAR"
         const val ARM_BENT = "ARM_BENT"
+
+        /** Elbow exercises: no hand found / fewer than 3 fingers extended. Evaluated and reported, never blocking. */
+        const val HAND_MISSING_ADVISORY = "HAND_MISSING_ADV"
+        const val FINGERS_ADVISORY = "FINGERS_ADV"
+
+        fun isAdvisory(name: String): Boolean = name == HAND_MISSING_ADVISORY || name == FINGERS_ADVISORY
     }
 
     private data class ArmPose(
@@ -219,7 +231,10 @@ class RepCounter(
         val rightArm = extractArmPose(poseLandmarks, ArmSide.RIGHT)
         val armPose = selectTrackedArm(leftArm, rightArm)
 
-        if (armPose == null) {
+        // Elbow exercises no longer lean on the hand gates to drop frames where tracking is lost, so the arm
+        // counts as found only when its three measured landmarks are visible (same bar as calibration).
+        // The hip is deliberately not part of this.
+        if (armPose == null || (exerciseType == ExerciseType.ELBOW_FLEXION && !measuredArmVisible(armPose))) {
             return RepResult(
                 repCount = repCount,
                 angle = 0f,
@@ -252,6 +267,7 @@ class RepCounter(
 
         val excursion = abs(angle - referenceAngle())
         debugGate = Gate.NONE
+        debugAdvisory = emptyList()
         debugZone = null
         countRep(angle, excursion, armPose, trackedHand)
 
@@ -269,9 +285,13 @@ class RepCounter(
             completedRepPeakExcursion = completedRepPeakExcursion,
             isCalibrated = isCalibrated,
             zone = debugZone,
-            gate = debugGate
+            gate = debugGate,
+            advisoryGates = debugAdvisory
         )
     }
+
+    private fun measuredArmVisible(armPose: ArmPose): Boolean =
+        listOf(armPose.shoulder, armPose.elbow, armPose.wrist).all { it.visibility().orElse(0f) >= MIN_LANDMARK_VISIBILITY }
 
     private fun referenceAngle(): Float = baseline?.angle ?: LEGACY_REFERENCE_ANGLE.getValue(exerciseType)
 
@@ -324,20 +344,17 @@ class RepCounter(
         val elbowCloseToBody = abs(armPose.elbow.x() - armPose.hip.x()) < elbowOffsetLimit
         val wristAboveElbow = armPose.wrist.y() < armPose.elbow.y()
         val openHand = handPose != null && handPose.fingerExtendedCount >= 3
+        // The elbow angle is shoulder-elbow-wrist from the pose model, so the hand does not protect the
+        // measurement: these two are evaluated for the telemetry but never block a frame.
+        debugAdvisory = when {
+            handPose == null -> listOf(Gate.HAND_MISSING_ADVISORY)
+            !openHand -> listOf(Gate.FINGERS_ADVISORY)
+            else -> emptyList()
+        }
         // "Wrist above elbow" only describes the flexed (curled) side of the movement.
         val flexedSide = baseline?.let { angle < it.angle } ?: true
 
         when {
-            handPose == null -> {
-                isCorrectForm = false
-                debugGate = Gate.HAND_MISSING
-                feedback = "Show your $armLabel hand for full tracking"
-            }
-            !openHand -> {
-                isCorrectForm = false
-                debugGate = Gate.FINGERS
-                feedback = "Open at least 3 fingers on your $armLabel hand"
-            }
             !elbowCloseToBody -> {
                 isCorrectForm = false
                 debugGate = Gate.ELBOW_FAR

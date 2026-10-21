@@ -543,6 +543,21 @@ class CalTelemetryCoreTest {
     }
 
     @Test
+    fun `advisory gates are counted in the window but never reported as the blocking gate`() {
+        val agg = RepAggregator()
+        agg.add(170f, 0f, "RESET", "PASS", 0, listOf("HAND_MISSING_ADV"))
+        agg.add(150f, 20f, "MID", "PASS", 0, listOf("HAND_MISSING_ADV"))
+        agg.add(120f, 50f, "PEAK", "PASS", 0, listOf("FINGERS_ADV"))
+        agg.add(121f, 49f, null, "ELBOW_FAR", 0, listOf("FINGERS_ADV"))
+        val w = agg.take()!!
+        assertEquals(mapOf("PASS" to 3, "HAND_MISSING_ADV" to 2, "FINGERS_ADV" to 2, "ELBOW_FAR" to 1), w.gates)
+        assertEquals("the one gate that actually stopped a frame", "ELBOW_FAR", w.blockingGate)
+
+        agg.add(170f, 0f, "RESET", "PASS", 0, listOf("HAND_MISSING_ADV"))
+        assertEquals("only advisory gates: nothing blocked", null, agg.take()!!.blockingGate)
+    }
+
+    @Test
     fun `rep window starts fresh after it is taken and is null when no frame came`() {
         val agg = RepAggregator()
         assertEquals(null, agg.take())

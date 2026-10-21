@@ -78,6 +78,11 @@ Do this at **font 1.0** and again at **font 2.0**, with an exercise that counts 
 
 **Expected:** the strip text is read in both languages; the button reads "Call 911 Tawagan ang 911" as a button; double-tap opens the dialer.
 
+### SES-6 Elbow Extension counts with the hand closed, open and out of frame
+1. Start an Elbow Extension session on a calibrated arm. Do 3 reps with the hand open, 3 with a closed fist, and 3 with the hand held out of the camera's view (arm still in frame).
+
+**Expected:** Elbow Extension counts reps with the hand closed, open and out of frame; the arm still has to be in frame and the elbow close to the body (move the arm out of frame or swing the elbow away from your side and counting stops with "Move your arm into frame" / "Keep your elbow close to your side").
+
 ---
 
 ## Camera permission screens (B2)

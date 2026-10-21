@@ -90,7 +90,7 @@ elbow|80|in=170.0|angle=169.99998|excursion=1.5258789E-5|reps=3|form=true|fb=Rep
 elbow|80|score=98.18181818181819|cue=Good range. Control the top of the movement|meets=true
 elbow|81|in=170.0|angle=169.99998|excursion=1.5258789E-5|reps=3|form=true|fb=Start moving your left arm|arm=LEFT|hand=true|fingers=5|done=false|peak=0.0|cal=true
 elbow|82|in=170.0|angle=169.99998|excursion=1.5258789E-5|reps=3|form=true|fb=Start moving your left arm|arm=LEFT|hand=true|fingers=5|done=false|peak=0.0|cal=true
-elbow|lost|reps=3|fb=Show your left hand for full tracking|form=false
+elbow|lost|reps=3|fb=Move your left arm into frame|form=false
 elbow_no_target|baseline|rejection=null|thresholds=Thresholds(peakDelta=93.5, resetDelta=16.5)
 elbow_no_target|observe|Valid(sample=Sample(timestampMs=0, angle=165.0, elbowAngle=165.0, elbowHipOffset=0.0, torsoLength=0.39999998))
 elbow_no_target|0|in=165.0|angle=165.0|excursion=0.0|reps=0|form=true|fb=Start moving your left arm|arm=LEFT|hand=true|fingers=5|done=false|peak=0.0|cal=true
@@ -179,7 +179,7 @@ elbow_no_target|79|score=100.0|cue=Good control|meets=true
 elbow_no_target|80|in=165.0|angle=165.0|excursion=0.0|reps=3|form=true|fb=Start moving your left arm|arm=LEFT|hand=true|fingers=5|done=false|peak=0.0|cal=true
 elbow_no_target|81|in=165.0|angle=165.0|excursion=0.0|reps=3|form=true|fb=Start moving your left arm|arm=LEFT|hand=true|fingers=5|done=false|peak=0.0|cal=true
 elbow_no_target|82|in=165.0|angle=165.0|excursion=0.0|reps=3|form=true|fb=Start moving your left arm|arm=LEFT|hand=true|fingers=5|done=false|peak=0.0|cal=true
-elbow_no_target|lost|reps=3|fb=Show your left hand for full tracking|form=false
+elbow_no_target|lost|reps=3|fb=Move your left arm into frame|form=false
 elbow_uncalibrated|observe|Valid(sample=Sample(timestampMs=0, angle=175.0, elbowAngle=175.0, elbowHipOffset=0.0, torsoLength=0.39999998))
 elbow_uncalibrated|0|in=175.0|angle=175.0|excursion=5.0|reps=0|form=true|fb=Start moving your left arm|arm=LEFT|hand=true|fingers=5|done=false|peak=0.0|cal=false
 elbow_uncalibrated|1|in=175.0|angle=175.0|excursion=5.0|reps=0|form=true|fb=Start moving your left arm|arm=LEFT|hand=true|fingers=5|done=false|peak=0.0|cal=false
@@ -267,7 +267,7 @@ elbow_uncalibrated|79|score=100.0|cue=Good control|meets=true
 elbow_uncalibrated|80|in=175.0|angle=175.0|excursion=5.0|reps=3|form=true|fb=Start moving your left arm|arm=LEFT|hand=true|fingers=5|done=false|peak=0.0|cal=false
 elbow_uncalibrated|81|in=175.0|angle=175.0|excursion=5.0|reps=3|form=true|fb=Start moving your left arm|arm=LEFT|hand=true|fingers=5|done=false|peak=0.0|cal=false
 elbow_uncalibrated|82|in=175.0|angle=175.0|excursion=5.0|reps=3|form=true|fb=Start moving your left arm|arm=LEFT|hand=true|fingers=5|done=false|peak=0.0|cal=false
-elbow_uncalibrated|lost|reps=3|fb=Show your left hand for full tracking|form=false
+elbow_uncalibrated|lost|reps=3|fb=Move your left arm into frame|form=false
 shoulder|baseline|rejection=null|thresholds=Thresholds(peakDelta=59.5, resetDelta=10.5)
 shoulder|observe|Valid(sample=Sample(timestampMs=0, angle=10.000007, elbowAngle=180.0, elbowHipOffset=0.03472966, torsoLength=0.39999998))
 shoulder|0|in=10.0|angle=10.000007|excursion=6.67572E-6|reps=0|form=true|fb=Start raising your left arm|arm=LEFT|hand=true|fingers=5|done=false|peak=0.0|cal=true

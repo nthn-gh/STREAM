@@ -48,17 +48,20 @@ class RepCounterGateReportTest {
     }
 
     @Test
-    fun noHandIsReportedAsTheHandGate() {
+    fun noHandIsReportedAsTheAdvisoryHandGateAndDoesNotStopTheFrame() {
         val result = calibrated().processLandmarks(pose(170f), null)
-        assertEquals(RepCounter.Gate.HAND_MISSING, result.gate)
-        assertNull(result.zone)
+        assertEquals(RepCounter.Gate.NONE, result.gate)
+        assertEquals(listOf(RepCounter.Gate.HAND_MISSING_ADVISORY), result.advisoryGates)
+        assertEquals("RESET", result.zone)
     }
 
     @Test
-    fun aClosedHandIsReportedAsTheFingersGate() {
+    fun aClosedHandIsReportedAsTheAdvisoryFingersGateAndDoesNotStopTheFrame() {
         val p = pose(170f)
         val result = calibrated().processLandmarks(p, closedHand(p[15]))
-        assertEquals(RepCounter.Gate.FINGERS, result.gate)
+        assertEquals(RepCounter.Gate.NONE, result.gate)
+        assertEquals(listOf(RepCounter.Gate.FINGERS_ADVISORY), result.advisoryGates)
+        assertEquals("RESET", result.zone)
     }
 
     @Test

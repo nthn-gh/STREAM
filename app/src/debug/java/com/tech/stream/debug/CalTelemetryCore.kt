@@ -461,9 +461,12 @@ data class RepWindow(
     val zoneLast: String?,
     val gates: Map<String, Int>
 ) {
-    /** The gate that stopped the most frames in the window, or null when every frame passed. */
+    /**
+     * The gate that stopped the most frames in the window, or null when every frame passed. Advisory gates
+     * are counted in [gates] but never stop a frame, so they are not candidates.
+     */
     val blockingGate: String?
-        get() = gates.filterKeys { it != "PASS" }.maxByOrNull { it.value }?.key
+        get() = gates.filterKeys { it != "PASS" && !RepCounter.Gate.isAdvisory(it) }.maxByOrNull { it.value }?.key
 }
 
 /** Collects rep frames between two log lines. Not thread-safe: the caller holds its lock. */
@@ -478,7 +481,7 @@ class RepAggregator {
     private var zoneLast: String? = null
     private val gates = LinkedHashMap<String, Int>()
 
-    fun add(angle: Float, excursion: Float, zone: String?, gate: String, repCount: Int) {
+    fun add(angle: Float, excursion: Float, zone: String?, gate: String, repCount: Int, advisoryGates: List<String> = emptyList()) {
         frames++
         reps = repCount
         angleLast = angle
@@ -488,6 +491,7 @@ class RepAggregator {
         if (excursion > excursionMax) excursionMax = excursion
         if (zone != null) zoneLast = zone
         gates[gate] = (gates[gate] ?: 0) + 1
+        for (advisory in advisoryGates) gates[advisory] = (gates[advisory] ?: 0) + 1
     }
 
     /** Drops what was collected (a new session starts clean). */
