@@ -285,7 +285,12 @@ object BaselineSamples {
     )
 
     /** Everything that is rendered: the baseline gallery, the shared components. */
-    val all: List<Sample> = base + ComponentSamples.all
+    // the Lucide icon set, every icon with its name (see ui/icons/StreamIcons.kt)
+    private val iconSet: List<Sample> = listOf(
+        Sample("icon_gallery", atNormalFontOnly = true) { IconGallery() }
+    )
+
+    val all: List<Sample> = base + ComponentSamples.all + iconSet
 
     /** Wraps a sample the same way the app does (theme + app background). */
     @Composable
