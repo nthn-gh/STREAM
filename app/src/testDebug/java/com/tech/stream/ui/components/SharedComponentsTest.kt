@@ -6,12 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.Blue50
 import com.tech.stream.ui.theme.PrimaryBlueText
 import com.tech.stream.ui.theme.StreamTheme
@@ -89,15 +84,15 @@ class SharedComponentsTest {
     // ------------------------------------------------------------------ stat cards
 
     private val englishStats = listOf(
-        StatItem("80%", "Adherence", Icons.Default.Check, SuccessGreenText, SuccessGreenLight),
-        StatItem("12", "Sessions", Icons.Default.FitnessCenter, PrimaryBlueText, Blue50),
-        StatItem("3", "Day Streak", Icons.Default.Check, WarningOrangeText, WarningOrangeLight)
+        StatItem("80%", "Adherence", StreamIcons.Check, SuccessGreenText, SuccessGreenLight),
+        StatItem("12", "Sessions", StreamIcons.Exercise, PrimaryBlueText, Blue50),
+        StatItem("3", "Day Streak", StreamIcons.Check, WarningOrangeText, WarningOrangeLight)
     )
 
     private val filipinoStats = listOf(
-        StatItem("12", "Mga Sesyon", Icons.Default.FitnessCenter, PrimaryBlueText, Blue50),
-        StatItem("80%", "Pagsunod", Icons.Default.Check, SuccessGreenText, SuccessGreenLight),
-        StatItem("3:05", "Pagpapabuti", Icons.Default.Check, WarningOrangeText, WarningOrangeLight)
+        StatItem("12", "Mga Sesyon", StreamIcons.Exercise, PrimaryBlueText, Blue50),
+        StatItem("80%", "Pagsunod", StreamIcons.Check, SuccessGreenText, SuccessGreenLight),
+        StatItem("3:05", "Pagpapabuti", StreamIcons.Check, WarningOrangeText, WarningOrangeLight)
     )
 
     private fun AndroidComposeUiTest<ComponentActivity>.statTops(items: List<StatItem>) =
@@ -222,10 +217,10 @@ class SharedComponentsTest {
     // ------------------------------------------------------------------ bottom bar
 
     private val tabs = listOf(
-        BottomBarItem("Home", Icons.Default.Home),
-        BottomBarItem("Exercises", Icons.Default.FitnessCenter),
-        BottomBarItem("Progress", Icons.Default.BarChart),
-        BottomBarItem("Profile", Icons.Default.Person)
+        BottomBarItem("Home", StreamIcons.Home),
+        BottomBarItem("Exercises", StreamIcons.Exercise),
+        BottomBarItem("Progress", StreamIcons.ProgressChart),
+        BottomBarItem("Profile", StreamIcons.Person)
     )
 
     @Test

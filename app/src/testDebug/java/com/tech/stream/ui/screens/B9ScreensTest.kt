@@ -27,12 +27,11 @@ import androidx.compose.ui.test.runAndroidComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.tech.stream.BuildConfig
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.screens.patient.CaregiverContent
 import com.tech.stream.ui.screens.patient.HelpScreen
 import com.tech.stream.ui.screens.patient.ProfileContent
 import com.tech.stream.ui.screens.patient.ProfileStats
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Alarm
 import com.tech.stream.ui.components.ChipColors
 import com.tech.stream.ui.components.ToggleRow
 import com.tech.stream.ui.theme.StreamTheme
@@ -73,7 +72,7 @@ class B9ScreensTest {
     fun tappingAnywhereOnAToggleRowFlipsItAndItIsASwitchForScreenReaders() {
         var changed: Boolean? = null
         run(1.0f, {
-            ToggleRow(Icons.Default.Alarm, ChipColors.Warning, "Reminders", checked = false, onCheckedChange = { changed = it }, subtitle = "Daily")
+            ToggleRow(StreamIcons.Alarm, ChipColors.Warning, "Reminders", checked = false, onCheckedChange = { changed = it }, subtitle = "Daily")
         }) {
             onNodeWithText("Reminders").performClick() // the label, not the little switch
             assertEquals(true, changed)
@@ -86,7 +85,7 @@ class B9ScreensTest {
     fun anUnavailableToggleRowIsDisabledAndDoesNothing() {
         var calls = 0
         run(1.0f, {
-            ToggleRow(Icons.Default.Alarm, ChipColors.Warning, "Reminders", checked = false, onCheckedChange = { calls++ }, enabled = false)
+            ToggleRow(StreamIcons.Alarm, ChipColors.Warning, "Reminders", checked = false, onCheckedChange = { calls++ }, enabled = false)
         }) {
             onNodeWithText("Reminders").assertIsNotEnabled()
             onNodeWithText("Reminders").performClick()
@@ -98,7 +97,7 @@ class B9ScreensTest {
     fun aToggleRowKeepsItsWordsAtEverySize() {
         listOf(1.0f, 1.3f, 2.0f).forEach { scale ->
             run(scale, {
-                ToggleRow(Icons.Default.Alarm, ChipColors.Warning, "Exercise reminders", checked = true, onCheckedChange = {}, subtitle = "A daily reminder")
+                ToggleRow(StreamIcons.Alarm, ChipColors.Warning, "Exercise reminders", checked = true, onCheckedChange = {}, subtitle = "A daily reminder")
             }) { onNodeWithText("Exercise reminders").assertExists() }
         }
     }
