@@ -5,10 +5,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -21,15 +17,16 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.Spacing
 import com.tech.stream.ui.theme.StreamShapes
 import androidx.compose.ui.unit.Dp
 
 enum class MessageKind(val colors: ChipColors, val icon: ImageVector) {
-    Error(ChipColors.Error, Icons.Default.Warning),
-    Warning(ChipColors.Warning, Icons.Default.Warning),
-    Info(ChipColors.Info, Icons.Default.Info),
-    Success(ChipColors.Success, Icons.Default.CheckCircle)
+    Error(ChipColors.Error, StreamIcons.Warning),
+    Warning(ChipColors.Warning, StreamIcons.Warning),
+    Info(ChipColors.Info, StreamIcons.Info),
+    Success(ChipColors.Success, StreamIcons.CheckCircle)
 }
 
 /**

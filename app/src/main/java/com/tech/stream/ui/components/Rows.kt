@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -34,6 +32,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.DisabledContainer
 import com.tech.stream.ui.theme.DisabledContent
 import com.tech.stream.ui.theme.PrimaryBlueSolid
@@ -279,6 +278,6 @@ fun NavRow(
             color = TextPrimary,
             modifier = Modifier.weight(1f)
         )
-        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(Spacing.xl))
+        Icon(StreamIcons.ChevronRight, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(Spacing.xl))
     }
 }

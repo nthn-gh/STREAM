@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Message
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +21,7 @@ import com.tech.stream.data.model.Message
 import com.tech.stream.data.model.Notification
 import com.tech.stream.data.model.SessionHistoryItem
 import com.tech.stream.ui.components.DeadEndScreen
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.screens.patient.BottomNavBar
 import com.tech.stream.ui.screens.patient.EmergencyCompactMessage
 import com.tech.stream.ui.screens.patient.EmergencyNoticeCard
@@ -50,7 +48,6 @@ import com.tech.stream.ui.theme.Slate900
 import com.tech.stream.ui.theme.TextSecondary
 import com.tech.stream.ui.theme.StreamTheme
 import com.tech.stream.ui.theme.White
-import androidx.compose.material.icons.filled.Alarm
 
 /**
  * Fixture gallery of the existing, stateless patient-app composables. It is the UI
@@ -92,7 +89,7 @@ object BaselineSamples {
         Sample("home_error_message") {
             InlineMessage(
                 message = "Can't reach the server. Check your connection.",
-                icon = Icons.Default.Warning
+                icon = StreamIcons.Warning
             )
         },
         Sample("bottom_nav") { BottomNavBar(selectedTab = 0) },
@@ -129,11 +126,11 @@ object BaselineSamples {
         // tested and rendered so it is ready when a setting starts to work.
         Sample("toggle_rows") {
             SectionCard(title = "Notifications") {
-                ToggleRow(Icons.Default.Alarm, ChipColors.Warning, "Exercise reminders", checked = true, onCheckedChange = {},
+                ToggleRow(StreamIcons.Alarm, ChipColors.Warning, "Exercise reminders", checked = true, onCheckedChange = {},
                     subtitle = "A daily reminder to do your exercises")
-                ToggleRow(Icons.Default.Alarm, ChipColors.Info, "Weekly reports", checked = false, onCheckedChange = {},
+                ToggleRow(StreamIcons.Alarm, ChipColors.Info, "Weekly reports", checked = false, onCheckedChange = {},
                     subtitle = "A summary of your progress every Sunday")
-                ToggleRow(Icons.Default.Alarm, ChipColors.Info, "Not available yet", checked = false, onCheckedChange = {},
+                ToggleRow(StreamIcons.Alarm, ChipColors.Info, "Not available yet", checked = false, onCheckedChange = {},
                     subtitle = "Shown while a value is not known", enabled = false)
             }
         },
@@ -212,7 +209,7 @@ object BaselineSamples {
                     extra = {
                         InlineMessage(
                             message = "Can't reach the server. Check your connection.",
-                            icon = Icons.Default.Warning
+                            icon = StreamIcons.Warning
                         )
                     }
                 )

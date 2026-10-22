@@ -17,9 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -39,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tech.stream.R
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.ErrorRedLight
 import com.tech.stream.ui.theme.ErrorRedText
 import com.tech.stream.ui.theme.White
@@ -137,7 +135,7 @@ private fun FullContent() {
             verticalAlignment = Alignment.Top
         ) {
             Icon(
-                Icons.Default.LocalHospital,
+                StreamIcons.Hospital,
                 contentDescription = null,
                 tint = ErrorRedText,
                 modifier = Modifier.size(28.dp)
@@ -178,7 +176,7 @@ private fun CollapsedText(message: EmergencyCompactMessage) {
         verticalAlignment = Alignment.Top
     ) {
         Icon(
-            Icons.Default.LocalHospital,
+            StreamIcons.Hospital,
             contentDescription = null,
             tint = ErrorRedText,
             modifier = Modifier.size(24.dp)
@@ -199,7 +197,7 @@ private fun CompactText(message: EmergencyCompactMessage) {
         verticalAlignment = Alignment.Top
     ) {
         Icon(
-            Icons.Default.LocalHospital,
+            StreamIcons.Hospital,
             contentDescription = null,
             tint = ErrorRedText,
             modifier = Modifier.size(24.dp)
@@ -239,7 +237,7 @@ private fun EmergencyCallButton(
             contentColor = White
         )
     ) {
-        Icon(Icons.Default.Call, contentDescription = null, modifier = Modifier.size(24.dp))
+        Icon(StreamIcons.Phone, contentDescription = null, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(12.dp))
         Column {
             Text(

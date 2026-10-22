@@ -15,24 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Assignment
-import androidx.compose.material.icons.automirrored.filled.Help
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.automirrored.filled.Message
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.filled.AssignmentTurnedIn
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SupervisedUserCircle
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -83,6 +65,7 @@ import com.tech.stream.ui.components.StatusChip
 import com.tech.stream.ui.components.StreamBottomBar
 import com.tech.stream.ui.components.StreamButton
 import com.tech.stream.ui.components.isLargeText
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.Blue50
 import com.tech.stream.ui.theme.ErrorRedLight
 import com.tech.stream.ui.theme.ErrorRedText
@@ -219,7 +202,7 @@ internal fun PatientHomeContent(
 
     if (showSignOutDialog) {
         ConfirmDialog(
-            icon = Icons.AutoMirrored.Filled.Logout,
+            icon = StreamIcons.LogOut,
             title = stringResource(R.string.sign_out_title),
             message = stringResource(R.string.sign_out_message),
             confirmLabel = stringResource(R.string.home_sign_out),
@@ -260,7 +243,7 @@ internal fun PatientHomeContent(
 
         error?.let {
             Spacer(modifier = Modifier.height(Spacing.md))
-            InlineMessage(message = it, icon = Icons.Default.Warning)
+            InlineMessage(message = it, icon = StreamIcons.Warning)
         }
 
         QuickStartSection(nextExercise = nextExercise, onStartExercise = onStartExercise)
@@ -402,7 +385,7 @@ private fun StreakPill(streakDisplay: String, modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
         ) {
             Icon(
-                Icons.Default.Whatshot,
+                StreamIcons.Streak,
                 contentDescription = null,
                 tint = White,
                 modifier = Modifier.size(Spacing.lg)
@@ -422,14 +405,14 @@ private fun HeaderActions(onNotifications: () -> Unit, onSignOut: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onNotifications) {
             Icon(
-                Icons.Default.Notifications,
+                StreamIcons.Notifications,
                 contentDescription = stringResource(R.string.home_notifications),
                 tint = White
             )
         }
         IconButton(onClick = onSignOut) {
             Icon(
-                Icons.AutoMirrored.Filled.Logout,
+                StreamIcons.LogOut,
                 contentDescription = stringResource(R.string.home_sign_out),
                 tint = White
             )
@@ -445,8 +428,8 @@ fun StatsRow(
     // "Plan followed" is gone: plans store no frequency, so there is nothing to follow it against.
     StatCardRow(
         items = listOf(
-            StatItem(sessions ?: STAT_UNKNOWN, stringResource(R.string.stat_sessions), Icons.Default.FitnessCenter, PrimaryBlueText, Blue50),
-            StatItem(streak ?: STAT_UNKNOWN, stringResource(R.string.stat_days_in_row), Icons.Default.Whatshot, WarningOrangeText, WarningOrangeLight)
+            StatItem(sessions ?: STAT_UNKNOWN, stringResource(R.string.stat_sessions), StreamIcons.Exercise, PrimaryBlueText, Blue50),
+            StatItem(streak ?: STAT_UNKNOWN, stringResource(R.string.stat_days_in_row), StreamIcons.Streak, WarningOrangeText, WarningOrangeLight)
         ),
         modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md)
     )
@@ -522,7 +505,7 @@ fun AssignedExerciseItem(
             StatusChip(
                 text = stringResource(R.string.status_done),
                 colors = ChipColors.Success,
-                icon = Icons.Default.Check
+                icon = StreamIcons.Check
             )
         } else {
             StreamButton(
@@ -545,7 +528,7 @@ fun AssignedExerciseItem(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                if (isDone) Icons.Default.Check else Icons.Default.FitnessCenter,
+                if (isDone) StreamIcons.Check else StreamIcons.Exercise,
                 contentDescription = null,
                 tint = if (isDone) SuccessGreenText else TextSecondary,
                 modifier = Modifier.size(Spacing.lg)
@@ -625,7 +608,7 @@ fun QuickStartSection(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        if (nextExercise == null) Icons.Default.AssignmentTurnedIn else Icons.Default.PlayArrow,
+                        if (nextExercise == null) StreamIcons.AssignPlan else StreamIcons.Play,
                         contentDescription = null,
                         tint = if (nextExercise == null) TextSecondary else PrimaryBlueText,
                         modifier = Modifier.size(28.dp)
@@ -657,7 +640,7 @@ fun QuickStartSection(
                     text = stringResource(R.string.action_start),
                     onClick = { onStartExercise(nextExercise) },
                     modifier = Modifier.fillMaxWidth(),
-                    icon = Icons.Default.PlayArrow
+                    icon = StreamIcons.Play
                 )
             }
         }
@@ -742,7 +725,7 @@ fun RecentActivityCard(recentSessions: List<SessionHistoryItem>) {
 @Composable
 fun CaregiverModeEntryCard(onClick: () -> Unit) {
     HomeEntryCard(
-        icon = Icons.Default.SupervisedUserCircle,
+        icon = StreamIcons.Patients,
         iconColor = PurpleText,
         iconBackground = Purple100,
         title = stringResource(R.string.home_caregiver_title),
@@ -759,7 +742,7 @@ fun HelpEntryCards(onHelp: () -> Unit, onMessages: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
         HomeEntryCard(
-            icon = Icons.AutoMirrored.Filled.Message,
+            icon = StreamIcons.Message,
             iconColor = PrimaryBlueText,
             iconBackground = Blue50,
             title = stringResource(R.string.home_messages_title),
@@ -767,7 +750,7 @@ fun HelpEntryCards(onHelp: () -> Unit, onMessages: () -> Unit) {
             onClick = onMessages
         )
         HomeEntryCard(
-            icon = Icons.AutoMirrored.Filled.Help,
+            icon = StreamIcons.Help,
             iconColor = ErrorRedText,
             iconBackground = ErrorRedLight,
             title = stringResource(R.string.home_help_title),
@@ -828,7 +811,7 @@ private fun HomeEntryCard(
                 )
             }
             Icon(
-                Icons.Default.ChevronRight,
+                StreamIcons.ChevronRight,
                 contentDescription = null,
                 tint = TextSecondary,
                 modifier = Modifier.size(Spacing.xl)
@@ -845,7 +828,7 @@ fun EmptyPlanState() {
         verticalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
         Icon(
-            Icons.AutoMirrored.Filled.Assignment,
+            StreamIcons.AssignPlan,
             contentDescription = null,
             tint = TextSecondary,
             modifier = Modifier.size(36.dp)
@@ -870,10 +853,10 @@ fun BottomNavBar(
     onTabSelected: (Int) -> Unit = {}
 ) {
     val tabs = listOf(
-        BottomBarItem(stringResource(R.string.nav_home), Icons.Default.Home),
-        BottomBarItem(stringResource(R.string.nav_exercises), Icons.Default.FitnessCenter),
-        BottomBarItem(stringResource(R.string.nav_progress), Icons.Default.BarChart),
-        BottomBarItem(stringResource(R.string.nav_profile), Icons.Default.Person)
+        BottomBarItem(stringResource(R.string.nav_home), StreamIcons.Home),
+        BottomBarItem(stringResource(R.string.nav_exercises), StreamIcons.Exercise),
+        BottomBarItem(stringResource(R.string.nav_progress), StreamIcons.ProgressChart),
+        BottomBarItem(stringResource(R.string.nav_profile), StreamIcons.Person)
     )
     StreamBottomBar(
         items = tabs,

@@ -5,12 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,6 +19,7 @@ import com.tech.stream.ui.components.StatCardRow
 import com.tech.stream.ui.components.StatItem
 import com.tech.stream.ui.components.StatusChip
 import com.tech.stream.ui.components.StreamButton
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.screens.patient.MessagesHeader
 import com.tech.stream.ui.theme.Blue50
 import com.tech.stream.ui.theme.PrimaryBlueText
@@ -79,9 +74,9 @@ object ComponentSamples {
             StatCardRow(
                 modifier = Modifier.padding(16.dp),
                 items = listOf(
-                    StatItem("12", "Sessions", Icons.Default.FitnessCenter, PrimaryBlueText, Blue50),
-                    StatItem("80%", "Adherence", Icons.Default.Check, SuccessGreenText, SuccessGreenLight),
-                    StatItem("91%", "Avg Accuracy", Icons.AutoMirrored.Filled.TrendingUp, WarningOrangeText, WarningOrangeLight)
+                    StatItem("12", "Sessions", StreamIcons.Exercise, PrimaryBlueText, Blue50),
+                    StatItem("80%", "Adherence", StreamIcons.Check, SuccessGreenText, SuccessGreenLight),
+                    StatItem("91%", "Avg Accuracy", StreamIcons.TrendingUp, WarningOrangeText, WarningOrangeLight)
                 )
             )
         },
@@ -90,9 +85,9 @@ object ComponentSamples {
             StatCardRow(
                 modifier = Modifier.padding(16.dp),
                 items = listOf(
-                    StatItem("12", "Mga Sesyon", Icons.Default.FitnessCenter, PrimaryBlueText, Blue50),
-                    StatItem("80%", "Pagsunod", Icons.Default.Check, SuccessGreenText, SuccessGreenLight),
-                    StatItem("3:05", "Pagpapabuti", Icons.Default.Timer, WarningOrangeText, WarningOrangeLight)
+                    StatItem("12", "Mga Sesyon", StreamIcons.Exercise, PrimaryBlueText, Blue50),
+                    StatItem("80%", "Pagsunod", StreamIcons.Check, SuccessGreenText, SuccessGreenLight),
+                    StatItem("3:05", "Pagpapabuti", StreamIcons.Timer, WarningOrangeText, WarningOrangeLight)
                 )
             )
         },
@@ -101,7 +96,7 @@ object ComponentSamples {
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                StreamButton("Start Session", onClick = {}, modifier = Modifier.fillMaxWidth(), icon = Icons.Default.PlayArrow)
+                StreamButton("Start Session", onClick = {}, modifier = Modifier.fillMaxWidth(), icon = StreamIcons.Play)
                 StreamButton("Retry Exercise", onClick = {}, modifier = Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary)
                 StreamButton("Try again", onClick = {}, modifier = Modifier.fillMaxWidth(), variant = ButtonVariant.Tertiary)
                 StreamButton("Sign Out", onClick = {}, modifier = Modifier.fillMaxWidth(), variant = ButtonVariant.Destructive)
@@ -116,7 +111,7 @@ object ComponentSamples {
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatusChip("Done", ChipColors.Success, icon = Icons.Default.Check)
+                    StatusChip("Done", ChipColors.Success, icon = StreamIcons.Check)
                     StatusChip("Assigned", ChipColors.Info)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -213,8 +208,8 @@ object ComponentSamples {
         },
         BaselineSamples.Sample("info_and_nav_rows") {
             SectionCard(title = "About") {
-                InfoRow(Icons.Default.Check, ChipColors.Neutral, "App version", "1.0")
-                NavRow(Icons.Default.Check, ChipColors.Neutral, "Help and questions", onClick = {})
+                InfoRow(StreamIcons.Check, ChipColors.Neutral, "App version", "1.0")
+                NavRow(StreamIcons.Check, ChipColors.Neutral, "Help and questions", onClick = {})
             }
         },
         // ── B8: Progress, Notifications, Messages ──

@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +23,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import com.tech.stream.R
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.PrimaryBlueSolid
 import com.tech.stream.ui.theme.Spacing
 import com.tech.stream.ui.theme.White
@@ -65,7 +64,7 @@ fun HeaderBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
             .background(White.copy(alpha = 0.2f))
     ) {
         Icon(
-            Icons.AutoMirrored.Filled.ArrowBack,
+            StreamIcons.ArrowBack,
             contentDescription = stringResource(R.string.action_back),
             tint = White
         )
