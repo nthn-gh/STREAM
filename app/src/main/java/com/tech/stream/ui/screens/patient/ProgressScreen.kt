@@ -15,10 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -59,6 +55,7 @@ import com.tech.stream.ui.components.chipColors
 import com.tech.stream.ui.components.isLargeText
 import com.tech.stream.ui.components.labelRes
 import com.tech.stream.ui.components.solidColor
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.Blue50
 import com.tech.stream.ui.theme.PrimaryBlueText
 import com.tech.stream.ui.theme.Slate100
@@ -129,9 +126,9 @@ internal fun ProgressContent(
 
         StatCardRow(
             items = listOf(
-                StatItem("${sessions.size}", stringResource(R.string.stat_sessions), Icons.Default.FitnessCenter, PrimaryBlueText, Blue50),
-                StatItem("$averageScore%", stringResource(R.string.stat_avg_score), Icons.AutoMirrored.Filled.TrendingUp, SuccessGreenText, SuccessGreenLight),
-                StatItem("$totalReps", stringResource(R.string.stat_total_reps), Icons.Default.Repeat, WarningOrangeText, WarningOrangeLight)
+                StatItem("${sessions.size}", stringResource(R.string.stat_sessions), StreamIcons.Exercise, PrimaryBlueText, Blue50),
+                StatItem("$averageScore%", stringResource(R.string.stat_avg_score), StreamIcons.TrendingUp, SuccessGreenText, SuccessGreenLight),
+                StatItem("$totalReps", stringResource(R.string.stat_total_reps), StreamIcons.Repeat, WarningOrangeText, WarningOrangeLight)
             ),
             modifier = Modifier.padding(horizontal = Spacing.lg)
         )
@@ -183,7 +180,7 @@ internal fun ProgressContent(
                         verticalArrangement = Arrangement.spacedBy(Spacing.sm)
                     ) {
                         Icon(
-                            Icons.Default.FitnessCenter,
+                            StreamIcons.Exercise,
                             contentDescription = null,
                             tint = TextSecondary,
                             modifier = Modifier.size(48.dp)
@@ -352,7 +349,7 @@ fun SessionHistoryRow(session: SessionHistoryItem) {
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                Icons.Default.FitnessCenter,
+                StreamIcons.Exercise,
                 contentDescription = null,
                 tint = PrimaryBlueText,
                 modifier = Modifier.size(Spacing.xl)
