@@ -506,6 +506,30 @@ The step list, the Supabase API log lines to expect and the read-only confirmati
 
 ---
 
+## Icons (Lucide set, `ui/icons/StreamIcons.kt`)
+
+### ICO-1 Every icon-only button has a name (TalkBack)
+1. TalkBack on. On Home touch the bell and the sign-out icon; on Messages the send button; on an exercise camera screen the back arrow and pause/stop; on the therapist screens the back arrow and sign-out; on Login and Register the show/hide password icon.
+
+**Expected:** each is announced with what it does ("Notifications", "Sign out", "Send", "Back", ...), never just "button" or "unlabelled". Icons that sit beside a visible label are skipped by TalkBack (the label is read once).
+
+### ICO-2 Icons at large text
+1. Settings > Display > Font size at 1.3 and then the largest.
+2. Visit Home, Exercises, the exercise detail, Progress, Profile, Help, Caregiver mode and the therapist Dashboard and a patient's detail.
+
+**Expected:** every icon is crisp, the same size as before, not cut off, and sits level with its text. Touch targets are still 48dp (the bell, sign-out, back and send buttons).
+
+### ICO-3 Nothing looks like the old Material icons, and nothing is missing
+1. Walk through every screen listed above, plus the sign-in, registration (patient and therapist), role selection, forgot-password, email-verification and onboarding screens.
+
+**Expected:** all icons are thin outline icons with rounded ends; none is blank, doubled or an empty square. Directional icons (back, forward, sign out, send) point the right way. The patient bottom bar and the therapist bottom bar both show icon + label. Mark any screen where an icon is missing or looks wrong: ______
+
+### ICO-4 Therapist, sign-in and onboarding screens (no automatic screenshot covers these)
+1. Therapist: Dashboard, Patients, Alerts, Profile tabs; open a patient (Sessions, Progress, Notes tabs); the Add button; sign out.
+2. Sign-in: Login, Register as patient, Register as therapist, Forgot password, Email verification, Role selector, Onboarding pages.
+
+**Expected:** layout identical to before, only the icon drawings differ.
+
 ## Whole app
 
 ### GEN-1 Phone without a dialer (B1)
