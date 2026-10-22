@@ -13,14 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.automirrored.filled.NavigateNext
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -36,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.Blue50
 import com.tech.stream.ui.theme.Slate50
 import com.tech.stream.ui.theme.SuccessGreenLight
@@ -124,7 +117,7 @@ internal fun SessionSummaryContent(
                     .background(White.copy(alpha = 0.2f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = White)
+                Icon(StreamIcons.CheckCircle, contentDescription = null, tint = White)
             }
             Spacer(modifier = Modifier.height(Spacing.md))
             Text(
@@ -150,9 +143,9 @@ internal fun SessionSummaryContent(
 
         StatCardRow(
             items = listOf(
-                StatItem("$repsCompleted", stringResource(R.string.stat_reps), Icons.Default.FitnessCenter, PrimaryBlueText, Blue50),
-                StatItem(formatDuration(elapsedSeconds), stringResource(R.string.stat_time), Icons.Default.Timer, TealOnContainer, Teal100),
-                StatItem("${goalPercent.toInt()}%", stringResource(R.string.summary_stat_goal), Icons.AutoMirrored.Filled.TrendingUp, SuccessGreenText, SuccessGreenLight)
+                StatItem("$repsCompleted", stringResource(R.string.stat_reps), StreamIcons.Exercise, PrimaryBlueText, Blue50),
+                StatItem(formatDuration(elapsedSeconds), stringResource(R.string.stat_time), StreamIcons.Timer, TealOnContainer, Teal100),
+                StatItem("${goalPercent.toInt()}%", stringResource(R.string.summary_stat_goal), StreamIcons.TrendingUp, SuccessGreenText, SuccessGreenLight)
             ),
             modifier = Modifier.padding(horizontal = Spacing.lg)
         )
@@ -201,21 +194,21 @@ internal fun SessionSummaryContent(
                     text = stringResource(R.string.summary_next),
                     onClick = onNextExercise,
                     modifier = Modifier.fillMaxWidth(),
-                    icon = Icons.AutoMirrored.Filled.NavigateNext
+                    icon = StreamIcons.ChevronRight
                 )
                 StreamButton(
                     text = stringResource(R.string.summary_home),
                     onClick = onDone,
                     modifier = Modifier.fillMaxWidth(),
                     variant = ButtonVariant.Secondary,
-                    icon = Icons.Default.Home
+                    icon = StreamIcons.Home
                 )
             } else {
                 StreamButton(
                     text = stringResource(R.string.summary_home),
                     onClick = onDone,
                     modifier = Modifier.fillMaxWidth(),
-                    icon = Icons.Default.Home
+                    icon = StreamIcons.Home
                 )
             }
             StreamButton(
@@ -223,7 +216,7 @@ internal fun SessionSummaryContent(
                 onClick = onRetry,
                 modifier = Modifier.fillMaxWidth(),
                 variant = ButtonVariant.Tertiary,
-                icon = Icons.Default.Refresh
+                icon = StreamIcons.Refresh
             )
         }
 

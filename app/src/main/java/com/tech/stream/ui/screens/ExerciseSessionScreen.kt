@@ -31,12 +31,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -92,6 +86,7 @@ import com.tech.stream.ml.HandLandmarkerHelper
 import com.tech.stream.ml.PoseLandmarkerHelper
 import com.tech.stream.ml.toProcessedLiveFrame
 import com.tech.stream.ui.components.PoseOverlayCanvas
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.screens.patient.EmergencyCompactMessage
 import com.tech.stream.ui.screens.patient.EmergencyNoticeCard
 import com.tech.stream.ui.screens.patient.LARGE_FONT_SCALE
@@ -448,7 +443,7 @@ internal fun SessionConfirmDialogs(
 ) {
     if (showLeave && leaveNeedsConfirm(uiState)) {
         ConfirmDialog(
-            icon = Icons.AutoMirrored.Filled.ExitToApp,
+            icon = StreamIcons.LogOut,
             title = stringResource(R.string.leave_title),
             message = stringResource(R.string.leave_message),
             confirmLabel = stringResource(R.string.leave_confirm),
@@ -459,7 +454,7 @@ internal fun SessionConfirmDialogs(
     }
     if (showFinish && finishNeedsConfirm(uiState)) {
         ConfirmDialog(
-            icon = Icons.Default.Stop,
+            icon = StreamIcons.Stop,
             title = stringResource(R.string.finish_title),
             message = stringResource(R.string.finish_message, uiState.repsCompleted, uiState.targetReps),
             confirmLabel = stringResource(R.string.finish_confirm),
@@ -574,7 +569,7 @@ private fun SessionBanners(uiState: ExerciseSessionUiState, modifier: Modifier =
             if (error != null) {
                 BannerCard {
                     // The icon means the message is not carried by colour alone.
-                    Icon(Icons.Default.Warning, contentDescription = null, tint = ErrorRedLight)
+                    Icon(StreamIcons.Warning, contentDescription = null, tint = ErrorRedLight)
                     Text(text = sessionErrorText(error), style = MaterialTheme.typography.bodyMedium, color = White)
                 }
             }
@@ -715,7 +710,7 @@ private fun PauseButton(uiState: ExerciseSessionUiState, onClick: () -> Unit, mo
         shape = StreamShapes.Medium
     ) {
         Icon(
-            if (uiState.isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+            if (uiState.isPaused) StreamIcons.Play else StreamIcons.Pause,
             contentDescription = null
         )
         Text(stringResource(if (uiState.isPaused) R.string.session_resume else R.string.session_pause))
@@ -736,7 +731,7 @@ private fun FinishButton(uiState: ExerciseSessionUiState, onClick: () -> Unit, m
         ),
         shape = StreamShapes.Medium
     ) {
-        Icon(Icons.Default.Stop, contentDescription = null)
+        Icon(StreamIcons.Stop, contentDescription = null)
         Text(text = stringResource(if (uiState.isPersisting) R.string.session_saving_button else R.string.session_finish))
     }
 }

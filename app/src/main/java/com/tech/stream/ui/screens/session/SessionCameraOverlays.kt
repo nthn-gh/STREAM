@@ -15,12 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -58,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import com.tech.stream.R
 import com.tech.stream.ml.RepCounter
 import com.tech.stream.ui.components.rememberThrottled
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.screens.patient.LARGE_FONT_SCALE
 import com.tech.stream.ui.theme.CameraScrim
 import com.tech.stream.ui.theme.FormAdjust
@@ -107,7 +102,7 @@ internal fun BoxScope.SessionCameraOverlays(
             .clip(CircleShape)
             .background(CameraScrim)
     ) {
-        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = White)
+        Icon(StreamIcons.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = White)
     }
 
     Card(
@@ -211,7 +206,7 @@ internal fun FormStatusPill(isGoodForm: Boolean, coaching: String, modifier: Mod
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
             Icon(
-                if (isGoodForm) Icons.Default.CheckCircle else Icons.Default.Warning,
+                if (isGoodForm) StreamIcons.CheckCircle else StreamIcons.Warning,
                 contentDescription = null,
                 tint = if (isGoodForm) FormGood else FormAdjust,
                 modifier = Modifier.size(Spacing.xxl).testTag(if (isGoodForm) "form_icon_good" else "form_icon_adjust")
@@ -301,7 +296,7 @@ internal fun ExerciseInfoCard(uiState: ExerciseSessionUiState, modifier: Modifie
                         color = White
                     )
                     Icon(
-                        if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        if (expanded) StreamIcons.ExpandLess else StreamIcons.ExpandMore,
                         contentDescription = null,
                         tint = White
                     )
