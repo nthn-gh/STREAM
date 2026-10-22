@@ -6,9 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -26,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.data.model.Alert
 import com.tech.stream.data.model.PatientProfile
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.*
 import com.tech.stream.viewmodel.TherapistViewModel
 import com.tech.stream.ui.theme.StreamShapes
@@ -50,10 +48,10 @@ fun TherapistHomeScreen(
         bottomBar = {
             NavigationBar(containerColor = White, tonalElevation = 8.dp) {
                 listOf(
-                    Triple(Icons.Default.Dashboard, "Dashboard", 0),
-                    Triple(Icons.Default.People, "Patients", 1),
-                    Triple(Icons.Default.Notifications, "Alerts", 2),
-                    Triple(Icons.Default.Person, "Profile", 3)
+                    Triple(StreamIcons.Dashboard, "Dashboard", 0),
+                    Triple(StreamIcons.Patients, "Patients", 1),
+                    Triple(StreamIcons.Notifications, "Alerts", 2),
+                    Triple(StreamIcons.Person, "Profile", 3)
                 ).forEach { (icon, label, index) ->
                     NavigationBarItem(
                         selected = selectedTab == index,
@@ -160,7 +158,7 @@ fun TherapistDashboardTab(
                     }
                     IconButton(onClick = onSignOut) {
                         Icon(
-                            Icons.AutoMirrored.Filled.Logout,
+                            StreamIcons.LogOut,
                             contentDescription = "Sign Out",
                             tint = White.copy(alpha = 0.8f)
                         )
@@ -182,7 +180,7 @@ fun TherapistDashboardTab(
                 modifier = Modifier.weight(1f),
                 value = "${therapistViewModel.getPatientCount()}",
                 label = "Total Patients",
-                icon = Icons.Default.People,
+                icon = StreamIcons.Patients,
                 iconColor = Teal500,
                 bgColor = Color(0xFFE0F7FA)
             )
@@ -190,7 +188,7 @@ fun TherapistDashboardTab(
                 modifier = Modifier.weight(1f),
                 value = "${therapistViewModel.getActiveAlertCount()}",
                 label = "Active Alerts",
-                icon = Icons.Default.NotificationImportant,
+                icon = StreamIcons.NotificationImportant,
                 iconColor = ErrorRed,
                 bgColor = ErrorRedLight
             )
@@ -198,7 +196,7 @@ fun TherapistDashboardTab(
                 modifier = Modifier.weight(1f),
                 value = "${therapistViewModel.getNeedsAttentionPatients().size}",
                 label = "Need Attention",
-                icon = Icons.Default.Warning,
+                icon = StreamIcons.Warning,
                 iconColor = WarningOrange,
                 bgColor = WarningOrangeLight
             )
@@ -264,7 +262,7 @@ fun TherapistDashboardTab(
         } else if (state.patients.isEmpty()) {
             EmptyStateCard(
                 message = "No patients available yet",
-                icon = Icons.Default.PersonAdd
+                icon = StreamIcons.PersonAdd
             )
         } else {
             therapistViewModel.getActivePatients().forEach { patient ->
@@ -296,7 +294,7 @@ fun TherapistPatientsTab(
         if (patients.isEmpty()) {
             EmptyStateCard(
                 message = "No patients available yet",
-                icon = Icons.Default.PersonAdd
+                icon = StreamIcons.PersonAdd
             )
         } else {
             patients.forEach { patient ->
@@ -327,7 +325,7 @@ fun TherapistAlertsTab(
         if (alerts.isEmpty()) {
             EmptyStateCard(
                 message = "No active alerts — all clear!",
-                icon = Icons.Default.CheckCircle
+                icon = StreamIcons.CheckCircle
             )
         } else {
             alerts.forEach { alert ->
@@ -372,19 +370,19 @@ fun TherapistProfileTab(
                 ProfileInfoRow(
                     label = "Name",
                     value = state.profile?.name ?: "—",
-                    icon = Icons.Default.Person
+                    icon = StreamIcons.Person
                 )
                 HorizontalDivider(color = Slate100)
                 ProfileInfoRow(
                     label = "Clinic",
                     value = state.profile?.clinicName ?: "—",
-                    icon = Icons.Default.LocalHospital
+                    icon = StreamIcons.Hospital
                 )
                 HorizontalDivider(color = Slate100)
                 ProfileInfoRow(
                     label = "License No.",
                     value = state.profile?.licenseNumber ?: "—",
-                    icon = Icons.Default.Badge
+                    icon = StreamIcons.IdCard
                 )
             }
         }
@@ -396,7 +394,7 @@ fun TherapistProfileTab(
             colors = ButtonDefaults.buttonColors(containerColor = ErrorRed)
         ) {
             Icon(
-                Icons.AutoMirrored.Filled.Logout,
+                StreamIcons.LogOut,
                 contentDescription = null,
                 tint = White,
                 modifier = Modifier.size(20.dp)
@@ -502,9 +500,9 @@ fun AlertCard(
         else -> Blue50
     }
     val typeIcon = when (alert.type) {
-        "missed_session" -> Icons.Default.EventBusy
-        "low_performance" -> Icons.AutoMirrored.Filled.TrendingDown
-        else -> Icons.Default.Warning
+        "missed_session" -> StreamIcons.CalendarOff
+        "low_performance" -> StreamIcons.TrendingDown
+        else -> StreamIcons.Warning
     }
 
     Card(

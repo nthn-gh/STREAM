@@ -7,11 +7,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.NoteAdd
-import androidx.compose.material.icons.automirrored.filled.TrendingDown
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,6 +25,7 @@ import com.tech.stream.data.model.AssignedExercise
 import com.tech.stream.data.model.Exercise
 import com.tech.stream.data.model.ProgressMetric
 import com.tech.stream.data.model.SessionWithExercise
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.*
 import com.tech.stream.viewmodel.PatientDetailState
 import com.tech.stream.viewmodel.TherapistViewModel
@@ -68,7 +64,7 @@ fun PatientDetailScreen(
                         onClick = onNavigateBack,
                         modifier = Modifier.clip(CircleShape).background(White.copy(alpha = 0.2f))
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = White)
+                        Icon(StreamIcons.ArrowBack, "Back", tint = White)
                     }
 
                     if (detailState.isLoading) {
@@ -129,7 +125,7 @@ fun PatientDetailScreen(
                     onClick = { showAssignDialog = true },
                     containerColor = PrimaryBlue
                 ) {
-                    Icon(Icons.Default.Add, "Assign Exercise", tint = White)
+                    Icon(StreamIcons.Add, "Assign Exercise", tint = White)
                     Spacer(Modifier.width(8.dp))
                     Text("Assign Exercise", color = White)
                 }
@@ -137,7 +133,7 @@ fun PatientDetailScreen(
                     onClick = { showNoteDialog = true },
                     containerColor = Teal500
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.NoteAdd, "Add Note", tint = White)
+                    Icon(StreamIcons.AddNote, "Add Note", tint = White)
                 }
             }
         }
@@ -167,7 +163,7 @@ fun PatientDetailScreen(
             detailState.assignmentMessage?.let {
                 DetailBanner(
                     message = it,
-                    icon = Icons.Default.CheckCircle,
+                    icon = StreamIcons.CheckCircle,
                     containerColor = SuccessGreenLight,
                     contentColor = SuccessGreenText
                 )
@@ -175,7 +171,7 @@ fun PatientDetailScreen(
             detailState.error?.let {
                 DetailBanner(
                     message = it,
-                    icon = Icons.Default.Warning,
+                    icon = StreamIcons.Warning,
                     containerColor = ErrorRedLight,
                     contentColor = ErrorRedText
                 )
@@ -267,13 +263,13 @@ fun PatientOverviewTab(
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Patient Information", style = MaterialTheme.typography.titleSmall, color = Slate900, fontWeight = FontWeight.Bold)
             HorizontalDivider(color = Slate100)
-            DetailRow("Full Name", patient?.name ?: "—", Icons.Default.Person)
-            DetailRow("Age", patient?.age?.toString() ?: "—", Icons.Default.Cake)
-            DetailRow("Stroke Type", patient?.strokeType ?: "Not specified", Icons.Default.MonitorHeart)
-            DetailRow("Condition", patient?.condition ?: "Not specified", Icons.Default.MedicalInformation)
-            DetailRow("Status", patient?.status?.replace("_", " ")?.replaceFirstChar { it.uppercase() } ?: "—", Icons.Default.Circle)
-            DetailRow("Enrolled", patient?.enrolledDate ?: "—", Icons.Default.CalendarToday)
-            DetailRow("Last Session", patient?.lastSession ?: "No sessions yet", Icons.Default.AccessTime)
+            DetailRow("Full Name", patient?.name ?: "—", StreamIcons.Person)
+            DetailRow("Age", patient?.age?.toString() ?: "—", StreamIcons.Birthday)
+            DetailRow("Stroke Type", patient?.strokeType ?: "Not specified", StreamIcons.Activity)
+            DetailRow("Condition", patient?.condition ?: "Not specified", StreamIcons.MedicalInfo)
+            DetailRow("Status", patient?.status?.replace("_", " ")?.replaceFirstChar { it.uppercase() } ?: "—", StreamIcons.Dot)
+            DetailRow("Enrolled", patient?.enrolledDate ?: "—", StreamIcons.Calendar)
+            DetailRow("Last Session", patient?.lastSession ?: "No sessions yet", StreamIcons.Clock)
         }
     }
 
@@ -301,7 +297,7 @@ fun PatientOverviewTab(
                     shape = StreamShapes.Small,
                     colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
                 ) {
-                    Icon(Icons.Default.Add, null, tint = White, modifier = Modifier.size(20.dp))
+                    Icon(StreamIcons.Add, null, tint = White, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Assign", color = White)
                 }
@@ -349,7 +345,7 @@ fun PatientOverviewTab(
 @Composable
 fun PatientSessionsTab(sessions: List<SessionWithExercise>) {
     if (sessions.isEmpty()) {
-        EmptyStateCard("No sessions recorded yet", Icons.Default.FitnessCenter)
+        EmptyStateCard("No sessions recorded yet", StreamIcons.Exercise)
     } else {
         sessions.forEach { session ->
             Card(
@@ -394,7 +390,7 @@ fun PatientSessionsTab(sessions: List<SessionWithExercise>) {
 @Composable
 fun PatientProgressTab(metrics: List<ProgressMetric>) {
     if (metrics.isEmpty()) {
-        EmptyStateCard("No progress data available yet", Icons.AutoMirrored.Filled.TrendingUp)
+        EmptyStateCard("No progress data available yet", StreamIcons.TrendingUp)
     } else {
         TherapistProgressCard("Range of Motion", "°", metrics.map { it.romDegrees }, PrimaryBlue)
         TherapistProgressCard("Strength Score", "/100", metrics.map { it.strengthScore }, SuccessGreen)
@@ -456,7 +452,7 @@ fun TherapistProgressCard(title: String, unit: String, values: List<Double>, col
                     Text("${latest.roundToInt()}$unit", style = MaterialTheme.typography.titleMedium, color = color, fontWeight = FontWeight.Bold)
                     if (trend != 0.0) {
                         Icon(
-                            if (trend > 0) Icons.AutoMirrored.Filled.TrendingUp else Icons.AutoMirrored.Filled.TrendingDown,
+                            if (trend > 0) StreamIcons.TrendingUp else StreamIcons.TrendingDown,
                             null,
                             tint = if (trend > 0) SuccessGreen else ErrorRed,
                             modifier = Modifier.size(16.dp)
@@ -642,7 +638,7 @@ fun AssignExerciseDialog(
                 } else {
                     OutlinedButton(onClick = { exerciseMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
                         Text(selectedExercise?.name ?: "Select exercise", modifier = Modifier.weight(1f), color = Slate900)
-                        Icon(Icons.Default.ArrowDropDown, null, tint = Slate400)
+                        Icon(StreamIcons.ExpandMore, null, tint = Slate400)
                     }
                     DropdownMenu(expanded = exerciseMenuExpanded, onDismissRequest = { exerciseMenuExpanded = false }) {
                         availableExercises.forEach { exercise ->
@@ -688,7 +684,7 @@ fun AssignExerciseDialog(
 
                     OutlinedButton(onClick = { difficultyMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
                         Text(difficulty.replaceFirstChar { it.uppercase() }, modifier = Modifier.weight(1f), color = Slate900)
-                        Icon(Icons.Default.ArrowDropDown, null, tint = Slate400)
+                        Icon(StreamIcons.ExpandMore, null, tint = Slate400)
                     }
                     DropdownMenu(expanded = difficultyMenuExpanded, onDismissRequest = { difficultyMenuExpanded = false }) {
                         listOf("easy", "medium", "hard").forEach { option ->
