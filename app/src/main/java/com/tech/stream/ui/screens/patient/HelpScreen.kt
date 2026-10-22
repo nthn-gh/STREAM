@@ -19,10 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Message
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -46,6 +42,7 @@ import com.tech.stream.R
 import com.tech.stream.ui.components.ScreenHeader
 import com.tech.stream.ui.components.SectionLabel
 import com.tech.stream.ui.components.StreamButton
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.Slate100
 import com.tech.stream.ui.theme.Slate50
 import com.tech.stream.ui.theme.Spacing
@@ -126,7 +123,7 @@ fun HelpScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = Spacing.lg),
-            icon = Icons.AutoMirrored.Filled.Message
+            icon = StreamIcons.Message
         )
 
         Spacer(Modifier.height(Spacing.lg))
@@ -188,7 +185,7 @@ fun FaqRow(faq: FaqItem, startExpanded: Boolean = false) {
                 modifier = Modifier.weight(1f)
             )
             Icon(
-                if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                if (expanded) StreamIcons.ExpandLess else StreamIcons.ExpandMore,
                 contentDescription = null,
                 tint = TextSecondary,
                 modifier = Modifier.size(Spacing.xl)

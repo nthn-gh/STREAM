@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -18,6 +16,7 @@ import com.tech.stream.ui.components.ChipColors
 import com.tech.stream.ui.components.InfoRow
 import com.tech.stream.ui.components.ScreenHeader
 import com.tech.stream.ui.components.SectionCard
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.Slate50
 import com.tech.stream.ui.theme.Spacing
 
@@ -54,7 +53,7 @@ fun SettingsScreen(
 
         SectionCard(title = stringResource(R.string.about_title)) {
             InfoRow(
-                icon = Icons.Default.Info,
+                icon = StreamIcons.Info,
                 iconColors = ChipColors.Neutral,
                 label = stringResource(R.string.about_app_version),
                 value = BuildConfig.VERSION_NAME

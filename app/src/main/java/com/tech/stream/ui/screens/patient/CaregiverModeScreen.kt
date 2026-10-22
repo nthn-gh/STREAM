@@ -15,16 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Chair
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SpaceBar
-import androidx.compose.material.icons.filled.SupervisedUserCircle
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -53,6 +43,7 @@ import com.tech.stream.ui.components.HeaderSurface
 import com.tech.stream.ui.components.SectionCard
 import com.tech.stream.ui.components.StreamButton
 import com.tech.stream.ui.components.isLargeText
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.Purple100
 import com.tech.stream.ui.theme.PurpleText
 import com.tech.stream.ui.theme.Slate100
@@ -77,11 +68,11 @@ data class SafetyCheckItem(
  * strings (2 metres of space, seat, pain or dizziness).
  */
 val CaregiverChecklist = listOf(
-    SafetyCheckItem(R.string.check_space_title, R.string.check_space_desc, Icons.Default.SpaceBar),
-    SafetyCheckItem(R.string.check_seat_title, R.string.check_seat_desc, Icons.Default.Chair),
-    SafetyCheckItem(R.string.check_camera_title, R.string.check_camera_desc, Icons.Default.CameraAlt),
-    SafetyCheckItem(R.string.check_comfort_title, R.string.check_comfort_desc, Icons.Default.Favorite),
-    SafetyCheckItem(R.string.check_present_title, R.string.check_present_desc, Icons.Default.People)
+    SafetyCheckItem(R.string.check_space_title, R.string.check_space_desc, StreamIcons.SpaceBar),
+    SafetyCheckItem(R.string.check_seat_title, R.string.check_seat_desc, StreamIcons.Seating),
+    SafetyCheckItem(R.string.check_camera_title, R.string.check_camera_desc, StreamIcons.Camera),
+    SafetyCheckItem(R.string.check_comfort_title, R.string.check_comfort_desc, StreamIcons.Favorite),
+    SafetyCheckItem(R.string.check_present_title, R.string.check_present_desc, StreamIcons.Patients)
 )
 
 @Composable
@@ -130,7 +121,7 @@ internal fun CaregiverContent(
                             .background(White.copy(alpha = 0.2f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Default.SupervisedUserCircle, contentDescription = null, tint = White, modifier = Modifier.size(32.dp))
+                        Icon(StreamIcons.Patients, contentDescription = null, tint = White, modifier = Modifier.size(32.dp))
                     }
                 }
                 val words = @Composable { modifier: Modifier ->
@@ -179,7 +170,7 @@ internal fun CaregiverContent(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                 verticalAlignment = Alignment.Top
             ) {
-                Icon(Icons.Default.Info, contentDescription = null, tint = PurpleText, modifier = Modifier.size(Spacing.xl))
+                Icon(StreamIcons.Info, contentDescription = null, tint = PurpleText, modifier = Modifier.size(Spacing.xl))
                 Text(
                     text = stringResource(R.string.caregiver_intro),
                     style = MaterialTheme.typography.bodyMedium,
@@ -273,7 +264,7 @@ internal fun CaregiverContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = Spacing.lg),
-            icon = if (allChecked) Icons.Default.PlayArrow else Icons.Default.Lock
+            icon = if (allChecked) StreamIcons.Play else StreamIcons.Lock
         )
 
         Spacer(Modifier.height(Spacing.xxl))

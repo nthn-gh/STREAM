@@ -14,17 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Help
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -59,6 +48,7 @@ import com.tech.stream.ui.components.SectionCard
 import com.tech.stream.ui.components.StatCardRow
 import com.tech.stream.ui.components.StatItem
 import com.tech.stream.ui.components.StreamButton
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.Blue50
 import com.tech.stream.ui.theme.OnHeaderScrim
 import com.tech.stream.ui.theme.PrimaryBlueText
@@ -127,7 +117,7 @@ internal fun ProfileContent(
 
     if (showSignOutDialog) {
         ConfirmDialog(
-            icon = Icons.AutoMirrored.Filled.Logout,
+            icon = StreamIcons.LogOut,
             title = stringResource(R.string.sign_out_title),
             message = stringResource(R.string.sign_out_message),
             confirmLabel = stringResource(R.string.home_sign_out),
@@ -175,7 +165,7 @@ internal fun ProfileContent(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        Icons.Default.Person,
+                        StreamIcons.Person,
                         contentDescription = null,
                         tint = White,
                         modifier = Modifier.size(44.dp)
@@ -233,8 +223,8 @@ internal fun ProfileContent(
         if (stats != null) {
             StatCardRow(
                 items = listOf(
-                    StatItem(statText(stats.sessions), stringResource(R.string.stat_sessions), Icons.Default.FitnessCenter, PrimaryBlueText, Blue50),
-                    StatItem(statPercentText(stats.movementScore), stringResource(R.string.stat_movement_score), Icons.AutoMirrored.Filled.TrendingUp, WarningOrangeText, WarningOrangeLight)
+                    StatItem(statText(stats.sessions), stringResource(R.string.stat_sessions), StreamIcons.Exercise, PrimaryBlueText, Blue50),
+                    StatItem(statPercentText(stats.movementScore), stringResource(R.string.stat_movement_score), StreamIcons.TrendingUp, WarningOrangeText, WarningOrangeLight)
                 ),
                 modifier = Modifier.padding(horizontal = Spacing.lg)
             )
@@ -245,9 +235,9 @@ internal fun ProfileContent(
         if (email != null || name != null || status != null) {
             SectionCard(title = stringResource(R.string.profile_account_title)) {
                 val rows = buildList<@Composable () -> Unit> {
-                    if (email != null) add { InfoRow(Icons.Default.Email, ChipColors.Info, stringResource(R.string.profile_email), email) }
-                    if (name != null) add { InfoRow(Icons.Default.Person, ChipColors.Info, stringResource(R.string.profile_name), name) }
-                    if (status != null) add { InfoRow(Icons.Default.Shield, ChipColors.Success, stringResource(R.string.profile_status), status) }
+                    if (email != null) add { InfoRow(StreamIcons.Email, ChipColors.Info, stringResource(R.string.profile_email), email) }
+                    if (name != null) add { InfoRow(StreamIcons.Person, ChipColors.Info, stringResource(R.string.profile_name), name) }
+                    if (status != null) add { InfoRow(StreamIcons.Shield, ChipColors.Success, stringResource(R.string.profile_status), status) }
                 }
                 rows.forEachIndexed { index, row ->
                     row()
@@ -259,7 +249,7 @@ internal fun ProfileContent(
 
         SectionCard(title = stringResource(R.string.about_title)) {
             InfoRow(
-                icon = Icons.Default.Info,
+                icon = StreamIcons.Info,
                 iconColors = ChipColors.Neutral,
                 label = stringResource(R.string.about_app_version),
                 value = BuildConfig.VERSION_NAME
@@ -269,9 +259,9 @@ internal fun ProfileContent(
         Spacer(modifier = Modifier.height(Spacing.lg))
 
         SectionCard(title = stringResource(R.string.support_title)) {
-            NavRow(Icons.Default.Settings, ChipColors.Neutral, stringResource(R.string.support_settings), onSettings)
+            NavRow(StreamIcons.Settings, ChipColors.Neutral, stringResource(R.string.support_settings), onSettings)
             HorizontalDivider(color = Slate100)
-            NavRow(Icons.AutoMirrored.Filled.Help, ChipColors.Neutral, stringResource(R.string.support_help), onHelp)
+            NavRow(StreamIcons.Help, ChipColors.Neutral, stringResource(R.string.support_help), onHelp)
         }
 
         Spacer(modifier = Modifier.height(Spacing.lg))
@@ -283,7 +273,7 @@ internal fun ProfileContent(
                 .fillMaxWidth()
                 .padding(horizontal = Spacing.lg),
             variant = ButtonVariant.DestructiveQuiet,
-            icon = Icons.AutoMirrored.Filled.Logout
+            icon = StreamIcons.LogOut
         )
 
         Spacer(modifier = Modifier.height(Spacing.xxl))
