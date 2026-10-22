@@ -9,10 +9,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,6 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.data.model.UserRole
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.*
 import com.tech.stream.viewmodel.AuthViewModel
 import com.tech.stream.ui.theme.StreamShapes
@@ -65,7 +62,7 @@ fun RoleSelectorScreen(
                         .background(White.copy(alpha = 0.2f))
                 ) {
                     Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
+                        StreamIcons.ArrowBack,
                         contentDescription = "Back",
                         tint = White
                     )
@@ -148,7 +145,7 @@ fun RoleSelectorScreen(
                 title = "Patient",
                 subtitle = "I'm doing rehabilitation exercises",
                 description = "Track your recovery, follow your exercise plan, and monitor your progress.",
-                icon = Icons.Default.Accessibility,
+                icon = StreamIcons.Accessibility,
                 iconColor = PrimaryBlue,
                 bgColor = Blue50,
                 isSelected = selectedRole == UserRole.PATIENT,
@@ -159,7 +156,7 @@ fun RoleSelectorScreen(
                 title = "Therapist",
                 subtitle = "I'm managing patient rehabilitation",
                 description = "Monitor patients, assign exercise plans, and review session data.",
-                icon = Icons.Default.MedicalServices,
+                icon = StreamIcons.Clinician,
                 iconColor = Teal500,
                 bgColor = Color(0xFFE0F7FA),
                 isSelected = selectedRole == UserRole.THERAPIST,
@@ -207,7 +204,7 @@ fun RoleSelectorScreen(
                 if (selectedRole != null) {
                     Spacer(Modifier.width(8.dp))
                     Icon(
-                        Icons.AutoMirrored.Filled.ArrowForward,
+                        StreamIcons.ArrowForward,
                         contentDescription = null,
                         tint = White,
                         modifier = Modifier.size(20.dp)
@@ -314,7 +311,7 @@ fun RolePickerCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        Icons.Default.Check,
+                        StreamIcons.Check,
                         contentDescription = null,
                         tint = White,
                         modifier = Modifier.size(16.dp)

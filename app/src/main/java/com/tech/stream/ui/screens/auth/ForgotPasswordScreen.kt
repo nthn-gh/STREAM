@@ -4,9 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,10 +16,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.tech.stream.data.supabase.supabase
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.*
 import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.launch
-import androidx.compose.material.icons.automirrored.filled.Send
 import com.tech.stream.ui.theme.StreamShapes
 
 @Composable
@@ -59,7 +56,7 @@ fun ForgotPasswordScreen(
                         .background(White.copy(alpha = 0.2f))
                 ) {
                     Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
+                        StreamIcons.ArrowBack,
                         contentDescription = "Back",
                         tint = White
                     )
@@ -114,7 +111,7 @@ fun ForgotPasswordScreen(
                             },
                             label = { Text("Email address") },
                             leadingIcon = {
-                                Icon(Icons.Default.Email, contentDescription = null,
+                                Icon(StreamIcons.Email, contentDescription = null,
                                     tint = Slate400)
                             },
                             keyboardOptions = KeyboardOptions(
@@ -172,7 +169,7 @@ fun ForgotPasswordScreen(
                             strokeWidth = 2.dp
                         )
                     } else {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null,
+                        Icon(StreamIcons.Send, contentDescription = null,
                             tint = White, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         Text("Send Reset Link", color = White,
@@ -202,7 +199,7 @@ fun ForgotPasswordScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                Icons.Default.MarkEmailRead,
+                                StreamIcons.EmailRead,
                                 contentDescription = null,
                                 tint = SuccessGreen,
                                 modifier = Modifier.size(40.dp)

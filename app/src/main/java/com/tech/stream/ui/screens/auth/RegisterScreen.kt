@@ -6,9 +6,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.data.model.UserRole
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.*
 import com.tech.stream.viewmodel.AuthViewModel
 import com.tech.stream.ui.theme.StreamShapes
@@ -120,7 +118,7 @@ fun RegisterScreen(
                         .background(White.copy(alpha = 0.2f))
                 ) {
                     Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
+                        StreamIcons.ArrowBack,
                         contentDescription = "Back",
                         tint = White
                     )
@@ -138,7 +136,7 @@ fun RegisterScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            Icons.Default.Check,
+                            StreamIcons.Check,
                             contentDescription = null,
                             tint = White,
                             modifier = Modifier.size(16.dp)
@@ -229,7 +227,7 @@ fun RegisterScreen(
                         onValueChange = { fullName = it },
                         label = { Text("Full name") },
                         leadingIcon = {
-                            Icon(Icons.Default.Person,
+                            Icon(StreamIcons.Person,
                                 contentDescription = null, tint = Slate400)
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -246,7 +244,7 @@ fun RegisterScreen(
                         onValueChange = { email = it },
                         label = { Text("Email address") },
                         leadingIcon = {
-                            Icon(Icons.Default.Email,
+                            Icon(StreamIcons.Email,
                                 contentDescription = null, tint = Slate400)
                         },
                         keyboardOptions = KeyboardOptions(
@@ -266,14 +264,14 @@ fun RegisterScreen(
                         onValueChange = { password = it },
                         label = { Text("Password") },
                         leadingIcon = {
-                            Icon(Icons.Default.Lock,
+                            Icon(StreamIcons.Lock,
                                 contentDescription = null, tint = Slate400)
                         },
                         trailingIcon = {
                             IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                 Icon(
-                                    if (passwordVisible) Icons.Default.VisibilityOff
-                                    else Icons.Default.Visibility,
+                                    if (passwordVisible) StreamIcons.VisibilityOff
+                                    else StreamIcons.Visibility,
                                     contentDescription = null, tint = Slate400
                                 )
                             }
@@ -308,7 +306,7 @@ fun RegisterScreen(
                         onValueChange = { confirmPassword = it },
                         label = { Text("Confirm password") },
                         leadingIcon = {
-                            Icon(Icons.Default.Lock,
+                            Icon(StreamIcons.Lock,
                                 contentDescription = null, tint = Slate400)
                         },
                         trailingIcon = {
@@ -316,8 +314,8 @@ fun RegisterScreen(
                                 confirmPasswordVisible = !confirmPasswordVisible
                             }) {
                                 Icon(
-                                    if (confirmPasswordVisible) Icons.Default.VisibilityOff
-                                    else Icons.Default.Visibility,
+                                    if (confirmPasswordVisible) StreamIcons.VisibilityOff
+                                    else StreamIcons.Visibility,
                                     contentDescription = null, tint = Slate400
                                 )
                             }
@@ -392,9 +390,9 @@ fun RegisterScreen(
                         ) {
                             Icon(
                                 when (selectedRole) {
-                                    UserRole.PATIENT -> Icons.Default.Accessibility
-                                    UserRole.THERAPIST -> Icons.Default.MedicalServices
-                                    else -> Icons.Default.Person
+                                    UserRole.PATIENT -> StreamIcons.Accessibility
+                                    UserRole.THERAPIST -> StreamIcons.Clinician
+                                    else -> StreamIcons.Person
                                 },
                                 contentDescription = null,
                                 tint = roleColor,
@@ -432,28 +430,28 @@ fun RegisterScreen(
                             onValueChange = { age = it },
                             label = "Age",
                             placeholder = "e.g. 45",
-                            icon = Icons.Default.Cake
+                            icon = StreamIcons.Birthday
                         )
                         ProfileField(
                             value = strokeType,
                             onValueChange = { strokeType = it },
                             label = "Stroke type",
                             placeholder = "e.g. Ischaemic, Haemorrhagic",
-                            icon = Icons.Default.MonitorHeart
+                            icon = StreamIcons.Activity
                         )
                         ProfileField(
                             value = condition,
                             onValueChange = { condition = it },
                             label = "Condition / diagnosis",
                             placeholder = "e.g. Left-side weakness",
-                            icon = Icons.Default.MedicalInformation
+                            icon = StreamIcons.MedicalInfo
                         )
                         ProfileField(
                             value = inviteCode,
                             onValueChange = { inviteCode = it },
                             label = "Invite Code (if your therapist gave you one)",
                             placeholder = "e.g. 7K3PQR",
-                            icon = Icons.Default.VpnKey
+                            icon = StreamIcons.Key
                         )
                     }
 
@@ -464,14 +462,14 @@ fun RegisterScreen(
                             onValueChange = { clinicName = it },
                             label = "Clinic name",
                             placeholder = "e.g. St. Luke's Rehabilitation Center",
-                            icon = Icons.Default.LocalHospital
+                            icon = StreamIcons.Hospital
                         )
                         ProfileField(
                             value = licenseNumber,
                             onValueChange = { licenseNumber = it },
                             label = "License / PRC number",
                             placeholder = "e.g. PT-12345",
-                            icon = Icons.Default.Badge
+                            icon = StreamIcons.IdCard
                         )
                     }
                 }
@@ -536,7 +534,7 @@ fun RegisterScreen(
                 )
             } else {
                 Icon(
-                    Icons.Default.CheckCircle,
+                    StreamIcons.CheckCircle,
                     contentDescription = null,
                     tint = if (isFormValid) White else TextSecondary,
                     modifier = Modifier.size(20.dp)

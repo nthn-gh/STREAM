@@ -9,10 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -32,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.PrimaryBlue
 import com.tech.stream.ui.theme.Slate50
 import com.tech.stream.ui.theme.Slate900
@@ -74,7 +71,7 @@ fun EmailVerificationScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Icon(
-                    Icons.Default.Email,
+                    StreamIcons.Email,
                     contentDescription = null,
                     tint = PrimaryBlue
                 )
@@ -101,7 +98,7 @@ fun EmailVerificationScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlueSolid),
                     shape = StreamShapes.Medium
                 ) {
-                    Icon(Icons.Default.Refresh, contentDescription = null, tint = White)
+                    Icon(StreamIcons.Refresh, contentDescription = null, tint = White)
                     Spacer(modifier = Modifier.height(0.dp))
                     Text("Refresh Status", color = White)
                 }
@@ -111,7 +108,7 @@ fun EmailVerificationScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = StreamShapes.Medium
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = Color.Gray)
+                    Icon(StreamIcons.LogOut, contentDescription = null, tint = Color.Gray)
                     Text("Back to Login")
                 }
             }

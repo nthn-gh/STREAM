@@ -5,11 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,6 +17,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.*
 import com.tech.stream.viewmodel.AuthViewModel
 import com.tech.stream.ui.theme.StreamShapes
@@ -103,7 +99,7 @@ fun LoginScreen(
                         onValueChange = { email = it },
                         label = { Text("Email address") },
                         leadingIcon = {
-                            Icon(Icons.Default.Email,
+                            Icon(StreamIcons.Email,
                                 contentDescription = null, tint = Slate400)
                         },
                         keyboardOptions = KeyboardOptions(
@@ -119,14 +115,14 @@ fun LoginScreen(
                         onValueChange = { password = it },
                         label = { Text("Password") },
                         leadingIcon = {
-                            Icon(Icons.Default.Lock,
+                            Icon(StreamIcons.Lock,
                                 contentDescription = null, tint = Slate400)
                         },
                         trailingIcon = {
                             IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                 Icon(
-                                    if (passwordVisible) Icons.Default.VisibilityOff
-                                    else Icons.Default.Visibility,
+                                    if (passwordVisible) StreamIcons.VisibilityOff
+                                    else StreamIcons.Visibility,
                                     contentDescription = null,
                                     tint = Slate400
                                 )

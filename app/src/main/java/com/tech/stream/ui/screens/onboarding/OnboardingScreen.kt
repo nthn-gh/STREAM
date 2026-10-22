@@ -7,8 +7,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.*
 import kotlinx.coroutines.launch
 
@@ -37,21 +36,21 @@ private val onboardingPages = listOf(
         title = "AI-Powered\nRehabilitation",
         subtitle = "Smart exercise tracking",
         description = "STREAM uses your camera and MediaPipe AI to track your movements in real-time — no wearables needed.",
-        icon = Icons.Default.Psychology,
+        icon = StreamIcons.Brain,
         gradientColors = listOf(Color(0xFF2563EB), Color(0xFF0284C7))
     ),
     OnboardingPage(
         title = "Track Every\nRep Accurately",
         subtitle = "Automatic rep counting",
         description = "Our AI counts your reps, measures your joint angles, and gives you instant feedback on your form.",
-        icon = Icons.Default.FitnessCenter,
+        icon = StreamIcons.Exercise,
         gradientColors = listOf(Color(0xFF059669), Color(0xFF0D9488))
     ),
     OnboardingPage(
         title = "Stay Connected\nWith Your Team",
         subtitle = "Therapist oversight",
         description = "Your therapist sees every session in real time. Your progress, rep counts, and ROM scores are shared automatically.",
-        icon = Icons.Default.People,
+        icon = StreamIcons.Patients,
         gradientColors = listOf(Color(0xFF7C3AED), Color(0xFF4F46E5))
     )
 )
