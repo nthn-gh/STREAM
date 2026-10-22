@@ -16,12 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Message
-import androidx.compose.material.icons.filled.Alarm
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -50,6 +44,7 @@ import com.tech.stream.ui.components.InlineMessage
 import com.tech.stream.ui.components.ScreenHeader
 import com.tech.stream.ui.components.StreamButton
 import com.tech.stream.ui.components.isLargeText
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.Blue50
 import com.tech.stream.ui.theme.PrimaryBlueSolid
 import com.tech.stream.ui.theme.Slate50
@@ -141,7 +136,7 @@ internal fun NotificationsContent(
                     verticalArrangement = Arrangement.spacedBy(Spacing.md)
                 ) {
                     Icon(
-                        Icons.Default.Notifications,
+                        StreamIcons.Notifications,
                         contentDescription = null,
                         tint = TextSecondary,
                         modifier = Modifier.size(64.dp)
@@ -201,11 +196,11 @@ fun NotificationCard(
     zone: java.time.ZoneId = java.time.ZoneId.systemDefault()
 ) {
     val (icon, colors) = when (notification.type) {
-        "session_reminder" -> Icons.Default.Alarm to ChipColors.Warning
-        "achievement" -> Icons.Default.EmojiEvents to ChipColors.Success
-        "therapist_message" -> Icons.AutoMirrored.Filled.Message to ChipColors.Info
-        "plan_updated" -> Icons.Default.Info to ChipColors.Teal
-        else -> Icons.Default.Notifications to ChipColors.Neutral
+        "session_reminder" -> StreamIcons.Alarm to ChipColors.Warning
+        "achievement" -> StreamIcons.Achievement to ChipColors.Success
+        "therapist_message" -> StreamIcons.Message to ChipColors.Info
+        "plan_updated" -> StreamIcons.Info to ChipColors.Teal
+        else -> StreamIcons.Notifications to ChipColors.Neutral
     }
     val unread = stringResource(R.string.notifications_unread_marker)
     val date = dayText(notification.createdAt, zone)

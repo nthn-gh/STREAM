@@ -22,9 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -60,6 +57,7 @@ import com.tech.stream.ui.components.HeaderSurface
 import com.tech.stream.ui.components.InlineMessage
 import com.tech.stream.ui.components.MessageKind
 import com.tech.stream.ui.components.StreamButton
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.Blue50
 import com.tech.stream.ui.theme.DisabledContainer
 import com.tech.stream.ui.theme.PrimaryBlueSolid
@@ -273,7 +271,7 @@ internal fun ChatInputBar(
                     .background(if (text.isNotBlank()) PrimaryBlueSolid else DisabledContainer)
             ) {
                 Icon(
-                    Icons.AutoMirrored.Filled.Send,
+                    StreamIcons.Send,
                     contentDescription = stringResource(R.string.messages_send),
                     tint = if (text.isNotBlank()) White else TextSecondary,
                     modifier = Modifier.size(Spacing.xl)
@@ -304,7 +302,7 @@ internal fun MessagesHeader(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    Icons.Default.Person,
+                    StreamIcons.Person,
                     contentDescription = null,
                     tint = White,
                     modifier = Modifier.size(Spacing.xxl)
@@ -361,7 +359,7 @@ fun MessageBubble(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        Icons.Default.Person,
+                        StreamIcons.Person,
                         contentDescription = null,
                         tint = PrimaryBlueText,
                         modifier = Modifier.size(Spacing.lg)
