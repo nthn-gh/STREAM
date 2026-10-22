@@ -12,14 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SmartDisplay
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.TipsAndUpdates
-import androidx.compose.material.icons.filled.TrackChanges
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -37,6 +29,7 @@ import com.tech.stream.data.model.AssignedExercise
 import com.tech.stream.R
 import com.tech.stream.ui.components.DeadEndScreen
 import com.tech.stream.ui.components.RefreshOnResume
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.Blue50
 import com.tech.stream.ui.theme.Slate50
 import com.tech.stream.ui.theme.SuccessGreenLight
@@ -105,7 +98,7 @@ fun ExerciseDetailScreen(
                 onBack = onNavigateBack,
                 extra = {
                     patientState.error?.let { error ->
-                        InlineMessage(message = error, icon = Icons.Default.TrackChanges)
+                        InlineMessage(message = error, icon = StreamIcons.Goal)
                     }
                 }
             )
@@ -159,12 +152,12 @@ internal fun ExerciseDetailContent(
 
             StatCardRow(
                 items = listOf(
-                    StatItem("${exercise.sets}", stringResource(R.string.stat_sets), Icons.Default.FitnessCenter, PrimaryBlueText, Blue50),
-                    StatItem("${exercise.reps}", stringResource(R.string.stat_reps), Icons.Default.TrackChanges, SuccessGreenText, SuccessGreenLight),
+                    StatItem("${exercise.sets}", stringResource(R.string.stat_sets), StreamIcons.Exercise, PrimaryBlueText, Blue50),
+                    StatItem("${exercise.reps}", stringResource(R.string.stat_reps), StreamIcons.Goal, SuccessGreenText, SuccessGreenLight),
                     StatItem(
                         value = exerciseDurationStatValue(exercise.durationSeconds),
                         label = stringResource(R.string.stat_time),
-                        icon = Icons.Default.Timer,
+                        icon = StreamIcons.Timer,
                         iconTint = WarningOrangeText,
                         iconBackground = WarningOrangeLight,
                         spokenValue = exerciseDurationText(exercise.durationSeconds)
@@ -225,7 +218,7 @@ internal fun ExerciseDetailContent(
                         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.SmartDisplay, contentDescription = null, tint = PrimaryBlueText)
+                        Icon(StreamIcons.VideoPlay, contentDescription = null, tint = PrimaryBlueText)
                         Text(
                             text = stringResource(R.string.detail_demo_message),
                             style = MaterialTheme.typography.bodyLarge,
@@ -240,7 +233,7 @@ internal fun ExerciseDetailContent(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.TipsAndUpdates, contentDescription = null, tint = WarningOrangeText)
+                    Icon(StreamIcons.Tip, contentDescription = null, tint = WarningOrangeText)
                     Text(
                         text = sideLabel(side, lowercase = true)
                             ?.let { stringResource(R.string.detail_tip_side, it) }
@@ -255,7 +248,7 @@ internal fun ExerciseDetailContent(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.CameraAlt, contentDescription = null, tint = PrimaryBlueText)
+                    Icon(StreamIcons.Camera, contentDescription = null, tint = PrimaryBlueText)
                     Text(
                         text = stringResource(R.string.frame_hint),
                         style = MaterialTheme.typography.bodyLarge,
@@ -291,7 +284,7 @@ internal fun ExerciseDetailContent(
                     text = stringResource(R.string.detail_start),
                     onClick = { onStartSession(exercise) },
                     modifier = Modifier.fillMaxWidth(),
-                    icon = Icons.Default.PlayArrow
+                    icon = StreamIcons.Play
                 )
             }
         }

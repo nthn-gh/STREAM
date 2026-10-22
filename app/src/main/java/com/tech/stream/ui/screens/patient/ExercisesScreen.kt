@@ -11,11 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SmartDisplay
-import androidx.compose.material.icons.filled.TrackChanges
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -40,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.data.model.AssignedExercise
 import com.tech.stream.ui.components.RefreshOnResume
+import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.Slate50
 import com.tech.stream.ui.theme.Slate900
 import com.tech.stream.ui.theme.White
@@ -51,7 +47,6 @@ import com.tech.stream.ui.components.StatusChip
 import com.tech.stream.ui.components.ChipColors
 import com.tech.stream.ui.components.StreamButton
 import com.tech.stream.ui.components.InlineMessage
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.ui.res.stringResource
 import com.tech.stream.R
 import com.tech.stream.ui.theme.Spacing
@@ -127,7 +122,7 @@ fun ExercisesScreen(
                     ) {
                         InlineMessage(
                             message = state.error ?: stringResource(R.string.exercises_load_failed),
-                            icon = Icons.Default.TrackChanges
+                            icon = StreamIcons.Goal
                         )
                     }
                 }
@@ -145,7 +140,7 @@ fun ExercisesScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Default.FitnessCenter, contentDescription = null, tint = TextSecondary)
+                        Icon(StreamIcons.Exercise, contentDescription = null, tint = TextSecondary)
                         Text(stringResource(R.string.exercises_none), color = TextSecondary)
                     }
                 }
@@ -162,7 +157,7 @@ fun ExercisesScreen(
                 ) {
                     state.error?.let { error ->
                         item {
-                            InlineMessage(message = error, icon = Icons.Default.TrackChanges)
+                            InlineMessage(message = error, icon = StreamIcons.Goal)
                         }
                     }
                     items(assignedExercises, key = { it.planExerciseId }) { exercise ->
@@ -216,7 +211,7 @@ internal fun AssignedExerciseCard(
                 StatusChip(
                     text = stringResource(if (isDone) R.string.status_done else R.string.status_assigned),
                     colors = if (isDone) ChipColors.Success else ChipColors.Info,
-                    icon = if (isDone) Icons.Default.Check else null
+                    icon = if (isDone) StreamIcons.Check else null
                 )
             }
 
@@ -250,7 +245,7 @@ internal fun AssignedExerciseCard(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                 ) {
                     Icon(
-                        Icons.Default.SmartDisplay,
+                        StreamIcons.VideoPlay,
                         contentDescription = null,
                         tint = PrimaryBlueText,
                         modifier = Modifier.size(Spacing.lg)
@@ -267,7 +262,7 @@ internal fun AssignedExerciseCard(
                 text = stringResource(R.string.exercise_see_details),
                 onClick = { onOpenExercise(exercise) },
                 modifier = Modifier.fillMaxWidth(),
-                icon = Icons.Default.PlayArrow
+                icon = StreamIcons.Play
             )
         }
     }
