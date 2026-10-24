@@ -4,12 +4,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -45,6 +48,8 @@ import com.tech.stream.viewmodel.PatientViewModel
 import com.tech.stream.ui.theme.StreamShapes
 import com.tech.stream.ui.components.StatusChip
 import com.tech.stream.ui.components.ChipColors
+import com.tech.stream.ui.components.ButtonVariant
+import com.tech.stream.ui.components.EmptyState
 import com.tech.stream.ui.components.StreamButton
 import com.tech.stream.ui.components.InlineMessage
 import com.tech.stream.ui.components.LoadingScreen
@@ -59,6 +64,7 @@ import com.tech.stream.ui.components.ScreenHeader
 fun ExercisesScreen(
     onNavigateBack: () -> Unit,
     onOpenExercise: (AssignedExercise) -> Unit,
+    onMessages: () -> Unit,
     patientViewModel: PatientViewModel = viewModel()
 ) {
     val state = patientViewModel.state.collectAsStateWithLifecycle().value
@@ -96,74 +102,115 @@ fun ExercisesScreen(
             },
             state = pullToRefreshState,
         ) {
-        when {
-            state.isLoading && assignedExercises.isEmpty() -> {
-                LoadingScreen(modifier = Modifier.padding(padding))
-            }
+        ExercisesContent(
+            padding = padding,
+            assignedExercises = assignedExercises,
+            completedExerciseIdsToday = state.completedExerciseIdsToday,
+            isLoading = state.isLoading,
+            error = state.error,
+            onRetry = { patientViewModel.loadPatientData(forceRefresh = true) },
+            onMessages = onMessages,
+            onOpenExercise = onOpenExercise
+        )
+        }
+    }
+}
 
-            assignedExercises.isEmpty() && state.error != null -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding)
-                        .background(Slate50),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        InlineMessage(
-                            message = state.error ?: stringResource(R.string.exercises_load_failed),
-                            icon = StreamIcons.Goal
-                        )
-                    }
-                }
-            }
+/**
+ * The body of the Exercises screen with its data passed in (no logic moved). Four distinct cases:
+ * the first load, a load that failed (message and "Try again"), a plan that is truly empty (why, and a
+ * way to message the therapist), and the list (with the message above it if a refresh failed).
+ */
+@Composable
+internal fun ExercisesContent(
+    padding: PaddingValues,
+    assignedExercises: List<AssignedExercise>,
+    completedExerciseIdsToday: Set<String>,
+    isLoading: Boolean,
+    error: String?,
+    onRetry: () -> Unit,
+    onMessages: () -> Unit,
+    onOpenExercise: (AssignedExercise) -> Unit
+) {
+    when {
+        isLoading && assignedExercises.isEmpty() -> {
+            LoadingScreen(modifier = Modifier.padding(padding))
+        }
 
-            assignedExercises.isEmpty() -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding)
-                        .background(Slate50),
-                    contentAlignment = Alignment.Center
+        assignedExercises.isEmpty() && error != null -> {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .background(Slate50),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    modifier = Modifier.padding(Spacing.lg),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md)
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(StreamIcons.Exercise, contentDescription = null, tint = TextSecondary)
-                        Text(stringResource(R.string.exercises_none), color = TextSecondary)
-                    }
-                }
-            }
-
-            else -> {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding)
-                        .background(Slate50),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    state.error?.let { error ->
-                        item {
-                            InlineMessage(message = error, icon = StreamIcons.Goal)
-                        }
-                    }
-                    items(assignedExercises, key = { it.planExerciseId }) { exercise ->
-                        AssignedExerciseCard(
-                            exercise = exercise,
-                            isDone = exercise.exerciseId in state.completedExerciseIdsToday,
-                            onOpenExercise = onOpenExercise
-                        )
-                    }
+                    InlineMessage(
+                        message = error,
+                        icon = StreamIcons.Goal
+                    )
+                    StreamButton(
+                        text = stringResource(R.string.action_try_again),
+                        onClick = onRetry,
+                        modifier = Modifier.fillMaxWidth(),
+                        variant = ButtonVariant.Secondary
+                    )
                 }
             }
         }
+
+        assignedExercises.isEmpty() -> {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .background(Slate50),
+                contentAlignment = Alignment.Center
+            ) {
+                EmptyState(
+                    icon = StreamIcons.Exercise,
+                    title = stringResource(R.string.exercises_empty),
+                    actionLabel = stringResource(R.string.home_messages_title),
+                    onAction = onMessages,
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                )
+            }
+        }
+
+        else -> {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .background(Slate50),
+                contentPadding = PaddingValues(Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
+            ) {
+                error?.let { message ->
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                            InlineMessage(message = message, icon = StreamIcons.Goal)
+                            StreamButton(
+                                text = stringResource(R.string.action_try_again),
+                                onClick = onRetry,
+                                variant = ButtonVariant.Tertiary
+                            )
+                        }
+                    }
+                }
+                items(assignedExercises, key = { it.planExerciseId }) { exercise ->
+                    AssignedExerciseCard(
+                        exercise = exercise,
+                        isDone = exercise.exerciseId in completedExerciseIdsToday,
+                        onOpenExercise = onOpenExercise
+                    )
+                }
+            }
         }
     }
 }

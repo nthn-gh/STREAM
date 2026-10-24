@@ -47,6 +47,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.R
 import com.tech.stream.data.model.SessionHistoryItem
 import com.tech.stream.ui.components.ScoreLegend
+import com.tech.stream.ui.components.ButtonVariant
+import com.tech.stream.ui.components.EmptyState
+import com.tech.stream.ui.components.InlineMessage
+import com.tech.stream.ui.components.LoadingScreen
+import com.tech.stream.ui.components.StreamButton
 import com.tech.stream.ui.components.ScreenHeader
 import com.tech.stream.ui.components.StatCardRow
 import com.tech.stream.ui.components.StatItem
@@ -75,6 +80,7 @@ import com.tech.stream.viewmodel.SessionViewModel
 @Composable
 fun ProgressScreen(
     onNavigateBack: () -> Unit,
+    onOpenExercises: () -> Unit,
     sessionViewModel: SessionViewModel = viewModel()
 ) {
     val sessionState by sessionViewModel.sessionState.collectAsStateWithLifecycle()
@@ -97,7 +103,14 @@ fun ProgressScreen(
         },
         state = pullToRefreshState,
     ) {
-        ProgressContent(sessions = sessionState.recentSessions, onNavigateBack = onNavigateBack)
+        ProgressContent(
+            sessions = sessionState.recentSessions,
+            isLoading = sessionState.isLoading,
+            error = sessionState.error,
+            onNavigateBack = onNavigateBack,
+            onOpenExercises = onOpenExercises,
+            onRetry = { sessionViewModel.retryLoadRecentSessions() }
+        )
     }
 }
 
@@ -105,7 +118,11 @@ fun ProgressScreen(
 @Composable
 internal fun ProgressContent(
     sessions: List<SessionHistoryItem>,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onOpenExercises: () -> Unit,
+    onRetry: () -> Unit,
+    isLoading: Boolean = false,
+    error: String? = null
 ) {
     val averageScore = if (sessions.isNotEmpty()) sessions.map { it.completionPercent }.average().toInt() else 0
     val totalReps = sessions.sumOf { it.repsCompleted }
@@ -121,6 +138,40 @@ internal fun ProgressContent(
             subtitle = stringResource(R.string.progress_subtitle),
             onBack = onNavigateBack
         )
+
+        // The first load, a failed load and an empty history are three different things. A failure is
+        // never shown as "no sessions yet", and the zeros of an unloaded page are not shown as results.
+        if (isLoading && sessions.isEmpty() && error == null) {
+            LoadingScreen(modifier = Modifier.height(280.dp))
+            return@Column
+        }
+        if (error != null && sessions.isEmpty()) {
+            Column(
+                modifier = Modifier.padding(vertical = Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
+            ) {
+                InlineMessage(message = error)
+                StreamButton(
+                    text = stringResource(R.string.action_try_again),
+                    onClick = onRetry,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Spacing.lg),
+                    variant = ButtonVariant.Secondary
+                )
+            }
+            return@Column
+        }
+        if (error != null) {
+            Spacer(modifier = Modifier.height(Spacing.md))
+            InlineMessage(message = error)
+            StreamButton(
+                text = stringResource(R.string.action_try_again),
+                onClick = onRetry,
+                modifier = Modifier.padding(horizontal = Spacing.lg),
+                variant = ButtonVariant.Tertiary
+            )
+        }
 
         Spacer(modifier = Modifier.height(Spacing.lg))
 
@@ -172,31 +223,13 @@ internal fun ProgressContent(
                 Spacer(modifier = Modifier.height(Spacing.md))
 
                 if (sessions.isEmpty()) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(Spacing.xxl),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
-                    ) {
-                        Icon(
-                            StreamIcons.Exercise,
-                            contentDescription = null,
-                            tint = TextSecondary,
-                            modifier = Modifier.size(48.dp)
-                        )
-                        Text(
-                            text = stringResource(R.string.progress_empty_title),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = TextPrimary
-                        )
-                        Text(
-                            text = stringResource(R.string.progress_empty_message),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary,
-                            textAlign = TextAlign.Center
-                        )
-                    }
+                    EmptyState(
+                        icon = StreamIcons.Exercise,
+                        title = stringResource(R.string.progress_empty),
+                        actionLabel = stringResource(R.string.progress_empty_action),
+                        onAction = onOpenExercises,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 } else {
                     sessions.forEachIndexed { index, session ->
                         SessionHistoryRow(session = session)

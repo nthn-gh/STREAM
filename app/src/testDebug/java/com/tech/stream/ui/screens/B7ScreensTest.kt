@@ -68,7 +68,7 @@ class B7ScreensTest {
             assignedExercises = exercises, completedExerciseIdsToday = emptySet(),
             recentSessions = ExerciseFixtures.recent, isLoading = false, error = error,
             onSignOut = { signedOut++ }, onNotifications = {}, onStartExercise = { started += it.exerciseId },
-            onHelp = {}, onMessages = {}, onCaregiverMode = {}, greetingHour = 9
+            onHelp = {}, onMessages = {}, onCaregiverMode = {}, onRetry = {}, greetingHour = 9
         )
     }
 

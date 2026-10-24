@@ -113,7 +113,7 @@ class B8ScreensTest {
     }
 
     @Test
-    fun progressShowsEverySessionWithItsBandAndNoTechnicalWords() = run(1.0f, { ProgressContent(ExerciseFixtures.history, onNavigateBack = {}) }) {
+    fun progressShowsEverySessionWithItsBandAndNoTechnicalWords() = run(1.0f, { ProgressContent(ExerciseFixtures.history, onNavigateBack = {}, onOpenExercises = {}, onRetry = {}) }) {
         onNodeWithText("Session history").performScrollTo().assertExists()
         listOf("Needs Work", "Excellent").forEach { assertTrue("$it on a chip", count(it) >= 2) }
         listOf("Try Again", "Avg Score", "Keep Trying").forEach { assertEquals(0, count(it)) }
@@ -122,7 +122,7 @@ class B8ScreensTest {
     @Test
     fun theHistoryRowsKeepEverythingWholeAtEverySize() {
         listOf(1.0f, 1.3f, 2.0f).forEach { scale ->
-            run(scale, { ProgressContent(ExerciseFixtures.history, onNavigateBack = {}) }) {
+            run(scale, { ProgressContent(ExerciseFixtures.history, onNavigateBack = {}, onOpenExercises = {}, onRetry = {}) }) {
                 onNodeWithText("Session history").performScrollTo().assertExists()
             }
         }
@@ -142,15 +142,15 @@ class B8ScreensTest {
         var retried = 0
         run(1.0f, { Notifications(error = "Can't reach the server.", onRetry = { retried++ }) }) {
             onNodeWithText("Can't reach the server.").assertIsDisplayed()
-            assertEquals("not 'No notifications'", 0, count("No notifications"))
+            assertEquals("not the empty message", 0, count("You're all caught up."))
             onNodeWithText("Try again").performClick()
             assertEquals(1, retried)
         }
     }
 
     @Test
-    fun anEmptySuccessStillSaysNoNotifications() = run(1.0f, { Notifications() }) {
-        onNodeWithText("No notifications").assertIsDisplayed()
+    fun anEmptySuccessSaysYoureAllCaughtUpWithNoButton() = run(1.0f, { Notifications() }) {
+        onNodeWithText("You're all caught up.").assertIsDisplayed()
         assertEquals(0, count("Try again"))
     }
 
@@ -163,7 +163,7 @@ class B8ScreensTest {
 
     @Test
     fun whileLoadingThereIsNoMessage() = run(1.0f, { Notifications(loading = true) }) {
-        assertEquals(0, count("No notifications"))
+        assertEquals(0, count("You're all caught up."))
         assertEquals(0, count("Try again"))
     }
 

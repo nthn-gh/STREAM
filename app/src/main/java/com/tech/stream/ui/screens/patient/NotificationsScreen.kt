@@ -39,6 +39,7 @@ import com.tech.stream.R
 import com.tech.stream.data.model.Notification
 import com.tech.stream.ui.components.ButtonVariant
 import com.tech.stream.ui.components.ChipColors
+import com.tech.stream.ui.components.EmptyState
 import com.tech.stream.ui.components.IconBadge
 import com.tech.stream.ui.components.InlineMessage
 import com.tech.stream.ui.components.LoadingScreen
@@ -127,22 +128,10 @@ internal fun NotificationsContent(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(Spacing.md)
-                ) {
-                    Icon(
-                        StreamIcons.Notifications,
-                        contentDescription = null,
-                        tint = TextSecondary,
-                        modifier = Modifier.size(64.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.notifications_empty),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = TextSecondary
-                    )
-                }
+                EmptyState(
+                    icon = StreamIcons.Notifications,
+                    title = stringResource(R.string.notifications_empty)
+                )
             }
 
             else -> Column(modifier = Modifier.fillMaxSize()) {

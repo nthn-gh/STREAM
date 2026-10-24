@@ -196,6 +196,7 @@ fun AppNavigation(
                 onOpenExercise = { assignedExercise ->
                     navController.navigate(NavRoutes.exerciseDetail(assignedExercise.planExerciseId))
                 },
+                onMessages = { navController.navigate(NavRoutes.CONVERSATION) },
                 patientViewModel = patientViewModel
             )
         }
@@ -278,6 +279,7 @@ fun AppNavigation(
             sessionViewModel.setPatientId(patientViewModel.getPatientId())
             ProgressScreen(
                 onNavigateBack = { navController.popBackStack() },
+                onOpenExercises = { navController.navigate(NavRoutes.EXERCISES) },
                 sessionViewModel = sessionViewModel
             )
         }

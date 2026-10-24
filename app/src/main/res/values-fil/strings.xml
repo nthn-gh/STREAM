@@ -101,7 +101,8 @@
     <string name="exercise_from_therapist">Mula sa iyong therapist: %1$s</string>
     <string name="exercises_title">Mga Exercise</string>
     <string name="exercises_load_failed">Hindi ma-load ang mga naka-assign na exercise</string>
-    <string name="exercises_none">Walang naka-assign na exercise</string>
+    <!-- B11 empty states: FIL lines are drafts for native-speaker review. -->
+    <string name="exercises_empty">Wala pang naka-assign na exercise mula sa iyong therapist.</string>
     <string name="exercise_see_details">Tingnan ang detalye</string>
     <string name="detail_difficulty">Antas ng hirap: %1$s</string>
     <string name="detail_rom_title">Gaano kalayo ang igagalaw</string>
@@ -210,13 +211,13 @@
     <string name="progress_chart_summary_one">Ang iyong nag-iisang session ay may markang %1$d%%.</string>
     <string name="progress_legend_title">Ano ang ibig sabihin ng mga kulay</string>
     <string name="progress_history_title">Kasaysayan ng mga session</string>
-    <string name="progress_empty_title">Wala pang session</string>
-    <string name="progress_empty_message">Tapusin ang una mong exercise para makita ito dito.</string>
+    <string name="progress_empty">Tapusin ang una mong session para makita ang iyong progreso.</string>
+    <string name="progress_empty_action">Pumunta sa iyong mga exercise</string>
     <string name="progress_session_detail">%1$s • %2$s</string>
     <string name="notifications_title">Mga notification</string>
     <string name="notifications_unread">%1$d ang hindi pa nabasa</string>
     <string name="notifications_mark_all_read">Markahan lahat bilang nabasa</string>
-    <string name="notifications_empty">Walang notification</string>
+    <string name="notifications_empty">Nabasa mo na ang lahat.</string>
     <string name="notifications_unread_marker">Hindi pa nabasa</string>
     <string name="messages_unlinked">Lalabas dito ang usapan ninyo ng iyong therapist kapag may naka-link nang therapist sa iyong profile.</string>
     <string name="messages_empty">Wala pang mensahe. Isulat ang una sa ibaba.</string>

@@ -91,7 +91,7 @@
     <string name="exercise_from_therapist">From your therapist: %1$s</string>
     <string name="exercises_title">Exercises</string>
     <string name="exercises_load_failed">Unable to load assigned exercises</string>
-    <string name="exercises_none">No exercises assigned</string>
+    <string name="exercises_empty">Your therapist hasn\'t assigned any exercises yet.</string>
     <string name="exercise_see_details">See details</string>
     <string name="detail_difficulty">Difficulty: %1$s</string>
     <string name="detail_rom_title">How far to move</string>
@@ -200,13 +200,13 @@
     <string name="progress_chart_summary_one">Your one session scored %1$d%%.</string>
     <string name="progress_legend_title">What the colours mean</string>
     <string name="progress_history_title">Session history</string>
-    <string name="progress_empty_title">No sessions yet</string>
-    <string name="progress_empty_message">Finish your first exercise to see it here.</string>
+    <string name="progress_empty">Complete your first session to see your progress.</string>
+    <string name="progress_empty_action">Go to your exercises</string>
     <string name="progress_session_detail">%1$s • %2$s</string>
     <string name="notifications_title">Notifications</string>
     <string name="notifications_unread">%1$d unread</string>
     <string name="notifications_mark_all_read">Mark all read</string>
-    <string name="notifications_empty">No notifications</string>
+    <string name="notifications_empty">You\'re all caught up.</string>
     <string name="notifications_unread_marker">Unread</string>
     <string name="messages_unlinked">Your conversation with your therapist will appear here once a therapist is linked to your profile.</string>
     <string name="messages_empty">No messages yet. Write the first one below.</string>

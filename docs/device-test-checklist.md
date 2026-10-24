@@ -551,6 +551,31 @@ The step list, the Supabase API log lines to expect and the read-only confirmati
 
 **Expected:** a pale grey-white screen straight away (no white flash, no purple), then "STREAM", the spinner and "Loading…" until the sign-in is restored, then Home or Login. On Android 12 and later the system's own splash (launcher icon) comes first on the same pale colour. With TalkBack on, "Loading…" is read once. Note any frame that is white, black or coloured differently: ______
 
+## Greeting, empty states and Try again (B11)
+
+### HOM-1 Greeting follows the clock (B11, F-40; sharpens HOME-5)
+1. Open Home at different times (or change the phone's time, Settings, Date and time, turn off automatic time, and set 04:59, 05:00, 11:59, 12:00, 17:59, 18:00 and 00:00). Pull down to refresh or reopen the app between changes.
+2. On a Filipino phone repeat once.
+
+**Expected:** 05:00 to 11:59 "Good morning," / "Magandang umaga,"; 12:00 to 17:59 "Good afternoon," / "Magandang hapon,"; every other time, **including midnight and the small hours (00:00 to 04:59)**, "Good evening," / "Magandang gabi,". Turn automatic time back on afterwards.
+
+### EMP-1 The three empty states on a brand-new patient account (B11, F-42)
+1. Sign in as a **new patient with no assigned plan and no sessions** (and a linked therapist). Open **Exercises**, **Progress** and the **bell** on Home. Do it again with font 2.0 and with a Filipino phone.
+2. Tap each button.
+
+**Expected:**
+- **Exercises:** "Your therapist hasn't assigned any exercises yet." with a **Message your therapist** button that opens the chat. No "Try again".
+- **Progress:** "Complete your first session to see your progress." with a **Go to your exercises** button that opens Exercises. No "Try again". The three stat cards say 0 (that is true), the history card holds the message.
+- **Notifications:** "You're all caught up." and **no button**.
+- At 2.0 the sentence wraps on whole words and the button is fully visible without scrolling.
+- None of the three shows a red message, and none says "Loading…" once it has loaded.
+
+### ERR-1 Try again in airplane mode on Home, Exercises and Progress (B11, F-43)
+1. Sign in while online, force-stop the app, turn on **airplane mode**, and reopen it (the saved sign-in is restored, then the loads fail). On Home pull down to refresh. Open **Exercises** and **Progress** and pull down on each.
+2. Note the message, then tap **Try again** while still offline, then turn airplane mode off and tap **Try again** again.
+
+**Expected:** each screen shows a plain red message (no technical text, no "Exception") and a **Try again** button under it (Home: under the message above the plan; Exercises and Progress: under the message, full width when there is no data). Offline, Try again shows the message again. Online, the message disappears and the data appears **without leaving the screen** (Progress included: it must not keep the old message). On Exercises and Progress a failed load is **never** shown as "Your therapist hasn't assigned..." or "Complete your first session...". While it loads, Home's button is greyed; Exercises and Progress show "Loading…". Note anything different: ______
+
 ## Whole app
 
 ### GEN-1 Phone without a dialer (B1)

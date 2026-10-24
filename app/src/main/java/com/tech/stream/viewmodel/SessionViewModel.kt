@@ -67,6 +67,12 @@ class SessionViewModel : ViewModel() {
         }
     }
 
+    /** "Try again" on the Progress screen: drop the old error, then the same load as before. */
+    fun retryLoadRecentSessions() {
+        _sessionState.value = _sessionState.value.copy(error = null)
+        loadRecentSessions()
+    }
+
     fun clearSavedState() {
         _sessionState.value = _sessionState.value.copy(isSaved = false, error = null)
     }

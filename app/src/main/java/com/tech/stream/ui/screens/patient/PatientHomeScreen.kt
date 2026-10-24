@@ -164,7 +164,8 @@ fun PatientHomeScreen(
                 onStartExercise = onStartExercise,
                 onHelp = onHelpScreen,
                 onMessages = onMessagesScreen,
-                onCaregiverMode = onCaregiverModeScreen
+                onCaregiverMode = onCaregiverModeScreen,
+                onRetry = { patientViewModel.loadPatientData(forceRefresh = true) }
             )
         }
     }
@@ -191,8 +192,10 @@ internal fun PatientHomeContent(
     onHelp: () -> Unit,
     onMessages: () -> Unit,
     onCaregiverMode: () -> Unit,
+    /** Reloads the plan; shown with the error message (and only while nothing is loading). */
+    onRetry: () -> Unit,
     modifier: Modifier = Modifier,
-    greetingHour: Int = LocalTime.now().hour
+    greetingHour: Int = currentHour()
 ) {
     val completedToday = assignedExercises.count { it.exerciseId in completedExerciseIdsToday }
     val nextExercise = assignedExercises.firstOrNull { it.exerciseId !in completedExerciseIdsToday }
@@ -244,6 +247,13 @@ internal fun PatientHomeContent(
         error?.let {
             Spacer(modifier = Modifier.height(Spacing.md))
             InlineMessage(message = it, icon = StreamIcons.Warning)
+            StreamButton(
+                text = stringResource(R.string.action_try_again),
+                onClick = onRetry,
+                modifier = Modifier.padding(horizontal = Spacing.lg),
+                variant = ButtonVariant.Tertiary,
+                enabled = !isLoading
+            )
         }
 
         QuickStartSection(nextExercise = nextExercise, onStartExercise = onStartExercise)
@@ -269,7 +279,7 @@ fun HeaderSection(
     streakDisplay: String? = null,
     completedExercises: Int = 0,
     totalExercises: Int = 0,
-    greetingHour: Int = LocalTime.now().hour
+    greetingHour: Int = currentHour()
 ) {
     val progress = if (totalExercises > 0) {
         completedExercises.toFloat() / totalExercises.toFloat()
@@ -351,11 +361,7 @@ fun HeaderSection(
 
 @Composable
 private fun HomeGreeting(displayName: String, hour: Int, modifier: Modifier = Modifier) {
-    val greeting = when {
-        hour < 12 -> R.string.home_greeting_morning
-        hour < 18 -> R.string.home_greeting_afternoon
-        else -> R.string.home_greeting_evening
-    }
+    val greeting = greetingForHour(hour).text
     Column(modifier = modifier) {
         Text(
             text = stringResource(greeting),

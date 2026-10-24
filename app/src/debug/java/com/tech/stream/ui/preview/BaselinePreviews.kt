@@ -37,6 +37,17 @@ import androidx.compose.runtime.Composable
 @FontScalePreviews @Composable fun PreviewAuthForgotPassword() = Show("auth_forgot_password")
 @FontScalePreviews @Composable fun PreviewSplash() = Show("splash_screen")
 @FontScalePreviews @Composable fun PreviewLoadingScreen() = Show("loading_screen")
+@FontScalePreviews @Composable fun PreviewHomeHeaderEvening() = Show("home_header_evening")
+@FontScalePreviews @Composable fun PreviewHomeScreenError() = Show("home_screen_error")
+@FontScalePreviews @Composable fun PreviewExercisesEmpty() = Show("exercises_empty")
+@FontScalePreviews @Composable fun PreviewExercisesErrorEmpty() = Show("exercises_error_empty")
+@FontScalePreviews @Composable fun PreviewExercisesErrorWithList() = Show("exercises_error_with_list")
+@FontScalePreviews @Composable fun PreviewExercisesLoading() = Show("exercises_loading")
+@FontScalePreviews @Composable fun PreviewProgressEmpty() = Show("progress_empty")
+@FontScalePreviews @Composable fun PreviewProgressErrorEmpty() = Show("progress_error_empty")
+@FontScalePreviews @Composable fun PreviewProgressErrorWithList() = Show("progress_error_with_list")
+@FontScalePreviews @Composable fun PreviewProgressLoading() = Show("progress_loading")
+@FontScalePreviews @Composable fun PreviewNotificationsEmpty() = Show("notifications_empty")
 
 @Composable
 private fun Show(name: String) {

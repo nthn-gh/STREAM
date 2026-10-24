@@ -45,6 +45,9 @@ import com.tech.stream.ui.screens.patient.NotificationsContent
 import com.tech.stream.ui.screens.patient.ChatInputBar
 import com.tech.stream.data.model.Notification
 import com.tech.stream.ui.components.LoadingScreen
+import androidx.compose.foundation.layout.PaddingValues
+import com.tech.stream.ui.screens.patient.ExercisesContent
+import com.tech.stream.ui.screens.patient.HeaderSection
 import com.tech.stream.ui.screens.auth.ForgotPasswordScreen
 import com.tech.stream.ui.screens.auth.LoginContent
 import com.tech.stream.ui.screens.auth.RegisterContent
@@ -150,7 +153,7 @@ object ComponentSamples {
                     isLoading = false,
                     error = null,
                     onSignOut = {}, onNotifications = {}, onStartExercise = {},
-                    onHelp = {}, onMessages = {}, onCaregiverMode = {},
+                    onHelp = {}, onMessages = {}, onCaregiverMode = {}, onRetry = {},
                     greetingHour = 9
                 )
             }
@@ -223,7 +226,7 @@ object ComponentSamples {
             Column(modifier = Modifier.padding(vertical = 16.dp)) { ScoreChartCard(ExerciseFixtures.history) }
         },
         BaselineSamples.Sample("progress_screen_full", atNormalFontOnly = true) {
-            Box(Modifier.height(800.dp)) { ProgressContent(sessions = ExerciseFixtures.history, onNavigateBack = {}) }
+            Box(Modifier.height(800.dp)) { ProgressContent(sessions = ExerciseFixtures.history, onNavigateBack = {}, onOpenExercises = {}, onRetry = {}) }
         },
         BaselineSamples.Sample("notifications_error_empty", atNormalFontOnly = true) {
             Box(Modifier.height(480.dp)) {
@@ -280,6 +283,97 @@ object ComponentSamples {
         },
         BaselineSamples.Sample("loading_screen") {
             Box(Modifier.height(480.dp)) { LoadingScreen() }
+        },
+        // ── B11: greeting, empty states, Try again ──
+        BaselineSamples.Sample("home_header_evening") {
+            HeaderSection(
+                onSignOut = {}, onNotifications = {}, displayName = "Maria Santos", streakDisplay = null,
+                completedExercises = 0, totalExercises = 0, greetingHour = 0
+            )
+        },
+        BaselineSamples.Sample("home_screen_error") {
+            Box(Modifier.height(800.dp)) {
+                PatientHomeContent(
+                    displayName = "Maria", stats = null,
+                    assignedExercises = emptyList(), completedExerciseIdsToday = emptySet(),
+                    recentSessions = emptyList(), isLoading = false,
+                    error = "Can't reach the server. Check your connection.",
+                    onSignOut = {}, onNotifications = {}, onStartExercise = {},
+                    onHelp = {}, onMessages = {}, onCaregiverMode = {}, onRetry = {},
+                    greetingHour = 9
+                )
+            }
+        },
+        BaselineSamples.Sample("exercises_empty") {
+            Box(Modifier.height(480.dp)) {
+                ExercisesContent(
+                    padding = PaddingValues(), assignedExercises = emptyList(), completedExerciseIdsToday = emptySet(),
+                    isLoading = false, error = null, onRetry = {}, onMessages = {}, onOpenExercise = {}
+                )
+            }
+        },
+        BaselineSamples.Sample("exercises_error_empty") {
+            Box(Modifier.height(480.dp)) {
+                ExercisesContent(
+                    padding = PaddingValues(), assignedExercises = emptyList(), completedExerciseIdsToday = emptySet(),
+                    isLoading = false, error = "Can't reach the server. Check your connection.",
+                    onRetry = {}, onMessages = {}, onOpenExercise = {}
+                )
+            }
+        },
+        BaselineSamples.Sample("exercises_error_with_list") {
+            Box(Modifier.height(640.dp)) {
+                ExercisesContent(
+                    padding = PaddingValues(), assignedExercises = listOf(ExerciseFixtures.shoulder),
+                    completedExerciseIdsToday = emptySet(),
+                    isLoading = false, error = "Could not refresh. Showing what you already had.",
+                    onRetry = {}, onMessages = {}, onOpenExercise = {}
+                )
+            }
+        },
+        BaselineSamples.Sample("exercises_loading") {
+            Box(Modifier.height(480.dp)) {
+                ExercisesContent(
+                    padding = PaddingValues(), assignedExercises = emptyList(), completedExerciseIdsToday = emptySet(),
+                    isLoading = true, error = null, onRetry = {}, onMessages = {}, onOpenExercise = {}
+                )
+            }
+        },
+        BaselineSamples.Sample("progress_empty") {
+            Box(Modifier.height(800.dp)) {
+                ProgressContent(sessions = emptyList(), onNavigateBack = {}, onOpenExercises = {}, onRetry = {})
+            }
+        },
+        BaselineSamples.Sample("progress_error_empty") {
+            Box(Modifier.height(480.dp)) {
+                ProgressContent(
+                    sessions = emptyList(), onNavigateBack = {}, onOpenExercises = {}, onRetry = {},
+                    error = "Can't reach the server. Check your connection."
+                )
+            }
+        },
+        BaselineSamples.Sample("progress_error_with_list") {
+            Box(Modifier.height(800.dp)) {
+                ProgressContent(
+                    sessions = ExerciseFixtures.history, onNavigateBack = {}, onOpenExercises = {}, onRetry = {},
+                    error = "Could not refresh. Showing what you already had."
+                )
+            }
+        },
+        BaselineSamples.Sample("progress_loading") {
+            Box(Modifier.height(480.dp)) {
+                ProgressContent(
+                    sessions = emptyList(), onNavigateBack = {}, onOpenExercises = {}, onRetry = {}, isLoading = true
+                )
+            }
+        },
+        BaselineSamples.Sample("notifications_empty") {
+            Box(Modifier.height(480.dp)) {
+                NotificationsContent(
+                    isLoading = false, notifications = emptyList(), error = null,
+                    onNavigateBack = {}, onMarkAllRead = {}, onMarkRead = {}, onRetry = {}
+                )
+            }
         },
         BaselineSamples.Sample("inline_message_kinds") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 16.dp)) {
