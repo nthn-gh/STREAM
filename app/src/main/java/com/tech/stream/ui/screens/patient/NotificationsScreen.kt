@@ -41,6 +41,7 @@ import com.tech.stream.ui.components.ButtonVariant
 import com.tech.stream.ui.components.ChipColors
 import com.tech.stream.ui.components.IconBadge
 import com.tech.stream.ui.components.InlineMessage
+import com.tech.stream.ui.components.LoadingScreen
 import com.tech.stream.ui.components.ScreenHeader
 import com.tech.stream.ui.components.StreamButton
 import com.tech.stream.ui.components.isLargeText
@@ -105,12 +106,7 @@ internal fun NotificationsContent(
         )
 
         when {
-            isLoading -> Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(color = PrimaryBlueSolid)
-            }
+            isLoading -> LoadingScreen()
 
             error != null && notifications.isEmpty() -> Column(
                 modifier = Modifier.padding(vertical = Spacing.lg),

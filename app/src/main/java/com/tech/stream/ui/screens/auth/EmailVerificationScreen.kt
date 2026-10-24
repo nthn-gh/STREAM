@@ -22,14 +22,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.ui.icons.StreamIcons
-import com.tech.stream.ui.theme.PrimaryBlue
+import com.tech.stream.ui.theme.PrimaryBlueText
 import com.tech.stream.ui.theme.Slate50
 import com.tech.stream.ui.theme.Slate900
 import com.tech.stream.ui.theme.White
@@ -73,7 +72,7 @@ fun EmailVerificationScreen(
                 Icon(
                     StreamIcons.Email,
                     contentDescription = null,
-                    tint = PrimaryBlue
+                    tint = PrimaryBlueText
                 )
                 Text(
                     text = "Verify your email",
@@ -108,7 +107,7 @@ fun EmailVerificationScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = StreamShapes.Medium
                 ) {
-                    Icon(StreamIcons.LogOut, contentDescription = null, tint = Color.Gray)
+                    Icon(StreamIcons.LogOut, contentDescription = null, tint = TextSecondary)
                     Text("Back to Login")
                 }
             }

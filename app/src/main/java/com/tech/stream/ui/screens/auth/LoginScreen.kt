@@ -3,13 +3,17 @@ package com.tech.stream.ui.screens.auth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -17,8 +21,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.tech.stream.ui.components.isLargeText
 import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.*
+import com.tech.stream.viewmodel.AuthUiState
 import com.tech.stream.viewmodel.AuthViewModel
 import com.tech.stream.ui.theme.StreamShapes
 
@@ -31,15 +37,39 @@ fun LoginScreen(
 ) {
     val authState by authViewModel.authState.collectAsStateWithLifecycle()
 
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var passwordVisible by remember { mutableStateOf(false) }
-
     LaunchedEffect(authState.isLoggedIn) {
         if (authState.isLoggedIn) {
             onLoginSuccess(authState.userRole ?: "patient")   // ✅ passes role
         }
     }
+
+    LoginContent(
+        authState = authState,
+        onSignIn = { email, password ->
+            authViewModel.clearError()
+            authViewModel.signIn(email, password)
+        },
+        onForgotPassword = onForgotPassword,
+        onRegister = onRegister
+    )
+}
+
+/** The sign-in form with its state passed in (no logic moved), so it can be rendered and tested. */
+@Composable
+internal fun LoginContent(
+    authState: AuthUiState,
+    onSignIn: (email: String, password: String) -> Unit,
+    onForgotPassword: () -> Unit,
+    onRegister: () -> Unit
+) {
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+
+    // The button and the keyboard's Done key share one rule, so Done never submits a form the button would refuse.
+    val canSubmit = email.isNotBlank() && password.isNotBlank() && !authState.isLoading
+    val submit = { onSignIn(email.trim(), password) }
 
     Box(
         modifier = Modifier
@@ -103,7 +133,11 @@ fun LoginScreen(
                                 contentDescription = null, tint = Slate400)
                         },
                         keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Email
+                            keyboardType = KeyboardType.Email,
+                            imeAction = ImeAction.Next
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onNext = { focusManager.moveFocus(FocusDirection.Next) }
                         ),
                         modifier = Modifier.fillMaxWidth(),
                         shape = StreamShapes.Small,
@@ -119,20 +153,20 @@ fun LoginScreen(
                                 contentDescription = null, tint = Slate400)
                         },
                         trailingIcon = {
-                            IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                                Icon(
-                                    if (passwordVisible) StreamIcons.VisibilityOff
-                                    else StreamIcons.Visibility,
-                                    contentDescription = null,
-                                    tint = Slate400
-                                )
-                            }
+                            PasswordVisibilityToggle(
+                                visible = passwordVisible,
+                                onToggle = { passwordVisible = !passwordVisible }
+                            )
                         },
                         visualTransformation = if (passwordVisible)
                             VisualTransformation.None
                         else PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Password
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = { if (canSubmit) submit() }
                         ),
                         modifier = Modifier.fillMaxWidth(),
                         shape = StreamShapes.Small,
@@ -156,13 +190,8 @@ fun LoginScreen(
                     }
 
                     Button(
-                        onClick = {
-                            authViewModel.clearError()
-                            authViewModel.signIn(email.trim(), password)
-                        },
-                        enabled = email.isNotBlank()
-                                && password.isNotBlank()
-                                && !authState.isLoading,
+                        onClick = submit,
+                        enabled = canSubmit,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp),
@@ -201,15 +230,16 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            Row(
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            // The sentence and the Register button share a row; at large text they do not fit side by side
+            // (the button's word was breaking letter by letter), so the button goes under the sentence.
+            val noAccount: @Composable () -> Unit = {
                 Text(
                     text = "Don't have an account? ",
                     style = MaterialTheme.typography.bodySmall,
                     color = Slate600
                 )
+            }
+            val registerButton: @Composable () -> Unit = {
                 TextButton(
                     onClick = onRegister,
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
@@ -220,6 +250,20 @@ fun LoginScreen(
                         color = PrimaryBlueText,
                         fontWeight = FontWeight.Bold
                     )
+                }
+            }
+            if (isLargeText()) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    noAccount()
+                    registerButton()
+                }
+            } else {
+                Row(
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    noAccount()
+                    registerButton()
                 }
             }
 

@@ -52,6 +52,8 @@ object ColorPairs {
         ContrastPair("PrimaryBlueText on Slate50", PrimaryBlueText, Slate50, text),
         ContrastPair("PrimaryBlueText on Blue50 (chips)", PrimaryBlueText, Blue50, text),
         ContrastPair("PrimaryBlueSolid on White (focus ring, progress)", PrimaryBlueSolid, White, graphic),
+        ContrastPair("PrimaryBlueSolid on Slate50 (spinner on the loading screen and splash)", PrimaryBlueSolid, Slate50, graphic),
+        ContrastPair("TextSecondary on White as an icon (password show / hide button)", TextSecondary, White, graphic),
 
         // ── Fills under white text ──
         ContrastPair("White on SuccessGreenSolid", White, SuccessGreenSolid, text),

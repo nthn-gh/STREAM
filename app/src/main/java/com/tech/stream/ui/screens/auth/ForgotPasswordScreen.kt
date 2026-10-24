@@ -3,19 +3,21 @@ package com.tech.stream.ui.screens.auth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.tech.stream.data.supabase.supabase
+import com.tech.stream.ui.components.ScreenHeader
 import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.*
 import io.github.jan.supabase.auth.auth
@@ -31,6 +33,31 @@ fun ForgotPasswordScreen(
     var isSuccess by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
+
+    // The button and the keyboard's Done key run the same check and the same send.
+    fun submit() {
+        if (isLoading) return
+        if (email.isBlank()) {
+            errorMessage = "Please enter your email"
+            return
+        }
+        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            errorMessage = "Please enter a valid email"
+            return
+        }
+        scope.launch {
+            isLoading = true
+            try {
+                supabase.auth.resetPasswordForEmail(email)
+                isSuccess = true
+            } catch (e: Exception) {
+                errorMessage = "Could not send reset email. Check your address."
+            } finally {
+                isLoading = false
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -38,44 +65,11 @@ fun ForgotPasswordScreen(
             .background(Slate50)
     ) {
         // ── Header ─────────────────────────────────────────────
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(PrimaryBlue, Color(0xFF0284C7))
-                    )
-                )
-                .padding(24.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                IconButton(
-                    onClick = onNavigateBack,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(White.copy(alpha = 0.2f))
-                ) {
-                    Icon(
-                        StreamIcons.ArrowBack,
-                        contentDescription = "Back",
-                        tint = White
-                    )
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "Reset Password",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = White,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "We'll send you a reset link",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = White.copy(alpha = 0.8f)
-                    )
-                }
-            }
-        }
+        ScreenHeader(
+            title = "Reset Password",
+            subtitle = "We'll send you a reset link",
+            onBack = onNavigateBack
+        )
 
         Spacer(modifier = Modifier.height(32.dp))
 
@@ -115,7 +109,14 @@ fun ForgotPasswordScreen(
                                     tint = Slate400)
                             },
                             keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Email
+                                keyboardType = KeyboardType.Email,
+                                imeAction = ImeAction.Done
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onDone = {
+                                    focusManager.clearFocus()
+                                    submit()
+                                }
                             ),
                             singleLine = true,
                             isError = errorMessage != null,
@@ -134,27 +135,7 @@ fun ForgotPasswordScreen(
 
                 // ── Send Button ────────────────────────────────
                 Button(
-                    onClick = {
-                        if (email.isBlank()) {
-                            errorMessage = "Please enter your email"
-                            return@Button
-                        }
-                        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                            errorMessage = "Please enter a valid email"
-                            return@Button
-                        }
-                        scope.launch {
-                            isLoading = true
-                            try {
-                                supabase.auth.resetPasswordForEmail(email)
-                                isSuccess = true
-                            } catch (e: Exception) {
-                                errorMessage = "Could not send reset email. Check your address."
-                            } finally {
-                                isLoading = false
-                            }
-                        }
-                    },
+                    onClick = { submit() },
                     enabled = !isLoading,
                     modifier = Modifier
                         .fillMaxWidth()

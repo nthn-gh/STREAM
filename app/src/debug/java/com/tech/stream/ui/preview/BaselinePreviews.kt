@@ -30,6 +30,13 @@ import androidx.compose.runtime.Composable
 @FontScalePreviews @Composable fun PreviewSessionPanelWorstCase() = Show("session_panel_worst_case_360x800")
 @FontScalePreviews @Composable fun PreviewColorPairs() = Show("color_pairs")
 @FontScalePreviews @Composable fun PreviewNotificationCards() = Show("notification_cards")
+@FontScalePreviews @Composable fun PreviewAuthLogin() = Show("auth_login_screen")
+@FontScalePreviews @Composable fun PreviewAuthLoginError() = Show("auth_login_error")
+@FontScalePreviews @Composable fun PreviewAuthRegisterPatient() = Show("auth_register_patient")
+@FontScalePreviews @Composable fun PreviewAuthRegisterTherapist() = Show("auth_register_therapist")
+@FontScalePreviews @Composable fun PreviewAuthForgotPassword() = Show("auth_forgot_password")
+@FontScalePreviews @Composable fun PreviewSplash() = Show("splash_screen")
+@FontScalePreviews @Composable fun PreviewLoadingScreen() = Show("loading_screen")
 
 @Composable
 private fun Show(name: String) {

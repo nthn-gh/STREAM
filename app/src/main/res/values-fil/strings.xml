@@ -329,4 +329,8 @@
     <string name="finish_title">Tapusin na ba ngayon?</string>
     <string name="finish_message">Nakagawa ka ng %1$d sa %2$d na rep.</string>
     <string name="finish_confirm">Tapusin ang session</string>
+    <!-- B10: sign-in screens and the splash. FIL lines are drafts for native-speaker review. -->
+    <string name="auth_show_password">Ipakita ang password</string>
+    <string name="auth_hide_password">Itago ang password</string>
+    <string name="loading_label">Naglo-load…</string>
 </resources>

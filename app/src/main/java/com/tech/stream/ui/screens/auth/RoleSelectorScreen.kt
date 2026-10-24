@@ -8,20 +8,24 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.data.model.UserRole
+import com.tech.stream.ui.components.HeaderBackButton
 import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.*
 import com.tech.stream.viewmodel.AuthViewModel
@@ -44,29 +48,16 @@ fun RoleSelectorScreen(
     ) {
 
         // ── Header ─────────────────────────────────────────────
+        // The numbered step circles grow with the text size, or the digit is clipped at large text.
+        val stepSize = 24.dp * LocalDensity.current.fontScale.coerceIn(1f, 2f)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(PrimaryBlue, Color(0xFF0284C7))
-                    )
-                )
+                .background(PrimaryBlueSolid)
                 .padding(24.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                IconButton(
-                    onClick = onNavigateBack,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(White.copy(alpha = 0.2f))
-                ) {
-                    Icon(
-                        StreamIcons.ArrowBack,
-                        contentDescription = "Back",
-                        tint = White
-                    )
-                }
+                HeaderBackButton(onClick = onNavigateBack)
 
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -74,7 +65,7 @@ fun RoleSelectorScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(24.dp)
+                            .size(stepSize)
                             .clip(CircleShape)
                             .background(White),
                         contentAlignment = Alignment.Center
@@ -90,13 +81,13 @@ fun RoleSelectorScreen(
                         modifier = Modifier
                             .width(32.dp)
                             .height(2.dp)
-                            .background(White.copy(alpha = 0.4f))
+                            .background(White)
                     )
                     Box(
                         modifier = Modifier
-                            .size(24.dp)
+                            .size(stepSize)
                             .clip(CircleShape)
-                            .background(White.copy(alpha = 0.3f)),
+                            .background(OnHeaderScrim),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -118,7 +109,7 @@ fun RoleSelectorScreen(
                     Text(
                         text = "Step 1 of 2 — Choose your role",
                         style = MaterialTheme.typography.bodySmall,
-                        color = White.copy(alpha = 0.8f)
+                        color = White
                     )
                 }
             }
@@ -157,8 +148,8 @@ fun RoleSelectorScreen(
                 subtitle = "I'm managing patient rehabilitation",
                 description = "Monitor patients, assign exercise plans, and review session data.",
                 icon = StreamIcons.Clinician,
-                iconColor = Teal500,
-                bgColor = Color(0xFFE0F7FA),
+                iconColor = TealText,
+                bgColor = Teal100,
                 isSelected = selectedRole == UserRole.THERAPIST,
                 onClick = { selectedRole = UserRole.THERAPIST }
             )
@@ -329,7 +320,9 @@ fun ProfileField(
     onValueChange: (String) -> Unit,
     label: String,
     placeholder: String,
-    icon: ImageVector
+    icon: ImageVector,
+    keyboardOptions: KeyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+    keyboardActions: KeyboardActions = KeyboardActions.Default
 ) {
     OutlinedTextField(
         value = value,
@@ -342,6 +335,8 @@ fun ProfileField(
         modifier = Modifier.fillMaxWidth(),
         shape = StreamShapes.Small,
         singleLine = true,
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = PrimaryBlueSolid,
             unfocusedBorderColor = Slate500

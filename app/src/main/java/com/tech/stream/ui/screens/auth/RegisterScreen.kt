@@ -4,16 +4,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -22,9 +26,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tech.stream.data.model.UserRole
+import com.tech.stream.ui.components.HeaderBackButton
+import com.tech.stream.ui.components.isLargeText
 import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.*
 import com.tech.stream.viewmodel.AuthViewModel
+import com.tech.stream.viewmodel.RegisterUiState
 import com.tech.stream.ui.theme.StreamShapes
 
 @Composable
@@ -36,6 +43,58 @@ fun RegisterScreen(
 ) {
     val registerState by authViewModel.registerState.collectAsStateWithLifecycle()
 
+    LaunchedEffect(registerState.isSuccess) {
+        if (registerState.isSuccess) {
+            authViewModel.clearRegisterState()
+            onRegistrationComplete()
+        }
+    }
+
+    RegisterContent(
+        role = role,
+        registerState = registerState,
+        onNavigateBack = onNavigateBack,
+        onSubmit = { form ->
+            authViewModel.saveRegisterStep1(
+                email = form.email,
+                password = form.password,
+                fullName = form.fullName
+            )
+            authViewModel.saveRegisterRole(form.role)
+            when (form.role) {
+                UserRole.PATIENT ->
+                    authViewModel.savePatientFields(form.age, form.strokeType, form.condition, form.inviteCode)
+                UserRole.THERAPIST ->
+                    authViewModel.saveTherapistFields(form.clinicName, form.licenseNumber)
+                else -> { }
+            }
+            authViewModel.completeRegistration()
+        }
+    )
+}
+
+/** What the registration form holds when it is submitted (already trimmed where the screen trims it). */
+internal data class RegisterForm(
+    val role: UserRole,
+    val fullName: String,
+    val email: String,
+    val password: String,
+    val age: String,
+    val strokeType: String,
+    val condition: String,
+    val inviteCode: String,
+    val clinicName: String,
+    val licenseNumber: String
+)
+
+/** The registration form with its state passed in (no logic moved), so it can be rendered and tested. */
+@Composable
+internal fun RegisterContent(
+    role: String,
+    registerState: RegisterUiState,
+    onNavigateBack: () -> Unit,
+    onSubmit: (RegisterForm) -> Unit
+) {
     // Parse role from nav arg — guaranteed non-null
     val selectedRole = remember(role) {
         when (role.uppercase()) {
@@ -68,12 +127,28 @@ fun RegisterScreen(
             && password.length >= 8
             && password == confirmPassword
 
-    LaunchedEffect(registerState.isSuccess) {
-        if (registerState.isSuccess) {
-            authViewModel.clearRegisterState()
-            onRegistrationComplete()
-        }
+    val focusManager = LocalFocusManager.current
+    val canSubmit = isFormValid && !registerState.isLoading
+
+    // The button and the keyboard's Done key share this, and Done only gets here when the button is enabled.
+    val submit = {
+        onSubmit(
+            RegisterForm(
+                role = selectedRole,
+                fullName = fullName.trim(),
+                email = email.trim(),
+                password = password,
+                age = age,
+                strokeType = strokeType,
+                condition = condition,
+                inviteCode = inviteCode,
+                clinicName = clinicName,
+                licenseNumber = licenseNumber
+            )
+        )
     }
+    val moveNext = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Next) })
+    val submitOnDone = KeyboardActions(onDone = { if (canSubmit) submit() })
 
     val roleLabel = when (selectedRole) {
         UserRole.PATIENT -> "Patient"
@@ -83,12 +158,12 @@ fun RegisterScreen(
 
     val roleColor = when (selectedRole) {
         UserRole.PATIENT -> PrimaryBlueText
-        UserRole.THERAPIST -> Teal500
-        else -> Slate400
+        UserRole.THERAPIST -> TealText
+        else -> TextSecondary
     }
     val roleBg = when (selectedRole) {
         UserRole.PATIENT -> Blue50
-        UserRole.THERAPIST -> Color(0xFFE0F7FA)
+        UserRole.THERAPIST -> Teal100
         else -> Slate100
     }
 
@@ -100,29 +175,16 @@ fun RegisterScreen(
     ) {
 
         // ── Header ─────────────────────────────────────────────
+        // The numbered step circles grow with the text size, or the digit is clipped at large text.
+        val stepSize = 24.dp * LocalDensity.current.fontScale.coerceIn(1f, 2f)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(PrimaryBlue, Color(0xFF0284C7))
-                    )
-                )
+                .background(PrimaryBlueSolid)
                 .padding(24.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                IconButton(
-                    onClick = onNavigateBack,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(White.copy(alpha = 0.2f))
-                ) {
-                    Icon(
-                        StreamIcons.ArrowBack,
-                        contentDescription = "Back",
-                        tint = White
-                    )
-                }
+                HeaderBackButton(onClick = onNavigateBack)
 
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -130,15 +192,15 @@ fun RegisterScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(24.dp)
+                            .size(stepSize)
                             .clip(CircleShape)
-                            .background(SuccessGreen),
+                            .background(White),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             StreamIcons.Check,
                             contentDescription = null,
-                            tint = White,
+                            tint = PrimaryBlueText,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -146,11 +208,11 @@ fun RegisterScreen(
                         modifier = Modifier
                             .width(32.dp)
                             .height(2.dp)
-                            .background(White.copy(alpha = 0.8f))
+                            .background(White)
                     )
                     Box(
                         modifier = Modifier
-                            .size(24.dp)
+                            .size(stepSize)
                             .clip(CircleShape)
                             .background(White),
                         contentAlignment = Alignment.Center
@@ -164,11 +226,9 @@ fun RegisterScreen(
                     }
                 }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                // The role chip sits beside the title; at large text there is no room for it there, so it goes below.
+                val title: @Composable (Modifier) -> Unit = { titleModifier ->
+                    Column(modifier = titleModifier) {
                         Text(
                             text = "Create Account",
                             style = MaterialTheme.typography.headlineSmall,
@@ -178,13 +238,15 @@ fun RegisterScreen(
                         Text(
                             text = "Step 2 of 2 — Your details",
                             style = MaterialTheme.typography.bodySmall,
-                            color = White.copy(alpha = 0.8f)
+                            color = White
                         )
                     }
+                }
+                val roleChip: @Composable () -> Unit = {
                     Card(
                         shape = StreamShapes.Large,
                         colors = CardDefaults.cardColors(
-                            containerColor = White.copy(alpha = 0.2f)
+                            containerColor = OnHeaderScrim
                         )
                     ) {
                         Text(
@@ -196,6 +258,20 @@ fun RegisterScreen(
                                 horizontal = 16.dp, vertical = 8.dp
                             )
                         )
+                    }
+                }
+                if (isLargeText()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        title(Modifier)
+                        roleChip()
+                    }
+                } else {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        title(Modifier.weight(1f))
+                        roleChip()
                     }
                 }
             }
@@ -230,6 +306,12 @@ fun RegisterScreen(
                             Icon(StreamIcons.Person,
                                 contentDescription = null, tint = Slate400)
                         },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Text,
+                            capitalization = KeyboardCapitalization.Words,
+                            imeAction = ImeAction.Next
+                        ),
+                        keyboardActions = moveNext,
                         modifier = Modifier.fillMaxWidth(),
                         shape = StreamShapes.Small,
                         singleLine = true,
@@ -248,8 +330,10 @@ fun RegisterScreen(
                                 contentDescription = null, tint = Slate400)
                         },
                         keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Email
+                            keyboardType = KeyboardType.Email,
+                            imeAction = ImeAction.Next
                         ),
+                        keyboardActions = moveNext,
                         modifier = Modifier.fillMaxWidth(),
                         shape = StreamShapes.Small,
                         singleLine = true,
@@ -268,20 +352,19 @@ fun RegisterScreen(
                                 contentDescription = null, tint = Slate400)
                         },
                         trailingIcon = {
-                            IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                                Icon(
-                                    if (passwordVisible) StreamIcons.VisibilityOff
-                                    else StreamIcons.Visibility,
-                                    contentDescription = null, tint = Slate400
-                                )
-                            }
+                            PasswordVisibilityToggle(
+                                visible = passwordVisible,
+                                onToggle = { passwordVisible = !passwordVisible }
+                            )
                         },
                         visualTransformation = if (passwordVisible)
                             VisualTransformation.None
                         else PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Password
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Next
                         ),
+                        keyboardActions = moveNext,
                         modifier = Modifier.fillMaxWidth(),
                         shape = StreamShapes.Small,
                         singleLine = true,
@@ -292,7 +375,7 @@ fun RegisterScreen(
                                     "At least 8 characters required"
                                 else "Min. 8 characters",
                                 color = if (password.isNotEmpty() && password.length < 8)
-                                    ErrorRedText else Slate400
+                                    ErrorRedText else TextSecondary
                             )
                         },
                         colors = OutlinedTextFieldDefaults.colors(
@@ -310,22 +393,19 @@ fun RegisterScreen(
                                 contentDescription = null, tint = Slate400)
                         },
                         trailingIcon = {
-                            IconButton(onClick = {
-                                confirmPasswordVisible = !confirmPasswordVisible
-                            }) {
-                                Icon(
-                                    if (confirmPasswordVisible) StreamIcons.VisibilityOff
-                                    else StreamIcons.Visibility,
-                                    contentDescription = null, tint = Slate400
-                                )
-                            }
+                            PasswordVisibilityToggle(
+                                visible = confirmPasswordVisible,
+                                onToggle = { confirmPasswordVisible = !confirmPasswordVisible }
+                            )
                         },
                         visualTransformation = if (confirmPasswordVisible)
                             VisualTransformation.None
                         else PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Password
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Next
                         ),
+                        keyboardActions = moveNext,
                         modifier = Modifier.fillMaxWidth(),
                         shape = StreamShapes.Small,
                         singleLine = true,
@@ -430,28 +510,41 @@ fun RegisterScreen(
                             onValueChange = { age = it },
                             label = "Age",
                             placeholder = "e.g. 45",
-                            icon = StreamIcons.Birthday
+                            icon = StreamIcons.Birthday,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Number,
+                                imeAction = ImeAction.Next
+                            ),
+                            keyboardActions = moveNext
                         )
                         ProfileField(
                             value = strokeType,
                             onValueChange = { strokeType = it },
                             label = "Stroke type",
                             placeholder = "e.g. Ischaemic, Haemorrhagic",
-                            icon = StreamIcons.Activity
+                            icon = StreamIcons.Activity,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                            keyboardActions = moveNext
                         )
                         ProfileField(
                             value = condition,
                             onValueChange = { condition = it },
                             label = "Condition / diagnosis",
                             placeholder = "e.g. Left-side weakness",
-                            icon = StreamIcons.MedicalInfo
+                            icon = StreamIcons.MedicalInfo,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                            keyboardActions = moveNext
                         )
                         ProfileField(
                             value = inviteCode,
                             onValueChange = { inviteCode = it },
                             label = "Invite Code (if your therapist gave you one)",
                             placeholder = "e.g. 7K3PQR",
-                            icon = StreamIcons.Key
+                            icon = StreamIcons.Key,
+                            keyboardOptions = KeyboardOptions(
+                                imeAction = ImeAction.Done
+                            ),
+                            keyboardActions = submitOnDone
                         )
                     }
 
@@ -462,14 +555,18 @@ fun RegisterScreen(
                             onValueChange = { clinicName = it },
                             label = "Clinic name",
                             placeholder = "e.g. St. Luke's Rehabilitation Center",
-                            icon = StreamIcons.Hospital
+                            icon = StreamIcons.Hospital,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                            keyboardActions = moveNext
                         )
                         ProfileField(
                             value = licenseNumber,
                             onValueChange = { licenseNumber = it },
                             label = "License / PRC number",
                             placeholder = "e.g. PT-12345",
-                            icon = StreamIcons.IdCard
+                            icon = StreamIcons.IdCard,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = submitOnDone
                         )
                     }
                 }
@@ -499,23 +596,8 @@ fun RegisterScreen(
 
         // ── Complete Registration Button ───────────────────────
         Button(
-            onClick = {
-                authViewModel.saveRegisterStep1(
-                    email = email.trim(),
-                    password = password,
-                    fullName = fullName.trim()
-                )
-                authViewModel.saveRegisterRole(selectedRole)
-                when (selectedRole) {
-                    UserRole.PATIENT ->
-                        authViewModel.savePatientFields(age, strokeType, condition, inviteCode)
-                    UserRole.THERAPIST ->
-                        authViewModel.saveTherapistFields(clinicName, licenseNumber)
-                    else -> { }
-                }
-                authViewModel.completeRegistration()
-            },
-            enabled = isFormValid && !registerState.isLoading,
+            onClick = submit,
+            enabled = canSubmit,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)

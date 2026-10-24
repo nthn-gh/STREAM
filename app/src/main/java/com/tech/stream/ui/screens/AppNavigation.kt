@@ -1,12 +1,8 @@
 package com.tech.stream.ui.screens
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -16,6 +12,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.tech.stream.ui.components.LoadingScreen
 import com.tech.stream.ui.screens.auth.EmailVerificationScreen
 import com.tech.stream.ui.screens.auth.ForgotPasswordScreen
 import com.tech.stream.ui.screens.auth.LoginScreen
@@ -73,9 +70,8 @@ fun AppNavigation(
                 }
             }
 
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
+            // The splash: the brand and a "Loading…" line while the saved sign-in is restored.
+            LoadingScreen(branded = true)
         }
 
         composable(NavRoutes.ONBOARDING) {

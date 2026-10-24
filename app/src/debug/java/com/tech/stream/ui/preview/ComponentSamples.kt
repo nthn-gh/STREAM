@@ -44,6 +44,12 @@ import com.tech.stream.ui.screens.patient.ProgressContent
 import com.tech.stream.ui.screens.patient.NotificationsContent
 import com.tech.stream.ui.screens.patient.ChatInputBar
 import com.tech.stream.data.model.Notification
+import com.tech.stream.ui.components.LoadingScreen
+import com.tech.stream.ui.screens.auth.ForgotPasswordScreen
+import com.tech.stream.ui.screens.auth.LoginContent
+import com.tech.stream.ui.screens.auth.RegisterContent
+import com.tech.stream.viewmodel.AuthUiState
+import com.tech.stream.viewmodel.RegisterUiState
 
 /**
  * B5: the shared components, each at the sizes where it can go wrong. Preview-only fixture data;
@@ -241,6 +247,39 @@ object ComponentSamples {
         },
         BaselineSamples.Sample("chat_input_bar") {
             Column { ChatInputBar(text = "", onTextChange = {}, onSend = {}, enabled = true) }
+        },
+        // ── B10: sign-in screens and the splash ──
+        BaselineSamples.Sample("auth_login_screen") {
+            Box(Modifier.height(800.dp)) {
+                LoginContent(AuthUiState(isRestoring = false), onSignIn = { _, _ -> }, onForgotPassword = {}, onRegister = {})
+            }
+        },
+        BaselineSamples.Sample("auth_login_error") {
+            Box(Modifier.height(800.dp)) {
+                LoginContent(
+                    AuthUiState(isRestoring = false, error = "Wrong email or password. Check them and try again."),
+                    onSignIn = { _, _ -> }, onForgotPassword = {}, onRegister = {}
+                )
+            }
+        },
+        BaselineSamples.Sample("auth_register_patient") {
+            Box(Modifier.height(800.dp)) {
+                RegisterContent("PATIENT", RegisterUiState(), onNavigateBack = {}, onSubmit = {})
+            }
+        },
+        BaselineSamples.Sample("auth_register_therapist") {
+            Box(Modifier.height(800.dp)) {
+                RegisterContent("THERAPIST", RegisterUiState(), onNavigateBack = {}, onSubmit = {})
+            }
+        },
+        BaselineSamples.Sample("auth_forgot_password") {
+            Box(Modifier.height(800.dp)) { ForgotPasswordScreen(onNavigateBack = {}) }
+        },
+        BaselineSamples.Sample("splash_screen") {
+            Box(Modifier.height(800.dp)) { LoadingScreen(branded = true) }
+        },
+        BaselineSamples.Sample("loading_screen") {
+            Box(Modifier.height(480.dp)) { LoadingScreen() }
         },
         BaselineSamples.Sample("inline_message_kinds") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 16.dp)) {

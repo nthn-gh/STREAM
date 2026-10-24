@@ -530,6 +530,27 @@ The step list, the Supabase API log lines to expect and the read-only confirmati
 
 **Expected:** layout identical to before, only the icon drawings differ.
 
+## Sign-in screens and splash (B10)
+
+### AUTH-1 TalkBack reads the password buttons (B10, F-11)
+1. TalkBack on. Open **Login**, focus the eye icon at the end of the Password field. Then open **Register** (choose a role) and focus the eye icon on Password and on Confirm password.
+2. Double-tap one of them, then focus it again.
+
+**Expected:** it says **"Show password, button"** while the text is hidden and **"Hide password, button"** once shown (Filipino phone: "Ipakita ang password" / "Itago ang password"). Each of the three buttons flips only its own field. Typing and the other field are unaffected.
+
+### AUTH-2 Keyboard Next / Done on all three forms (B10, F-37)
+1. **Login:** tap Email. The action key says Next; tap it, the cursor goes to Password. The key now says Done. With a password typed, tap Done: it signs in. Clear the email and tap Done again: nothing happens (the Sign In button is grey as well).
+2. **Register** (patient, then therapist): go through Full name, Email, Password, Confirm password and the profile fields with Next only. Email should show the @ keyboard, Age the number pad, Full name capital letters per word. On the last field (patient: Invite code, therapist: License) tap Done with the form complete: registration starts. With a password under 8 characters or two different passwords, Done does nothing.
+3. **Forgot password:** Email shows the @ keyboard, the key says Done. Done with an empty or badly typed address shows the same message the button shows; with a good address it sends the link.
+
+**Expected:** as written; nothing submits that the button would refuse. Note anything that moved the wrong way: ______
+
+### SPL-1 Cold start shows the branded splash, no flash (B10, F-41)
+1. Force-stop the app (Settings, Apps, STREAM, Force stop), then open it from the launcher. Do it signed in and signed out, and once with the phone in dark mode.
+2. Watch the first second.
+
+**Expected:** a pale grey-white screen straight away (no white flash, no purple), then "STREAM", the spinner and "Loading…" until the sign-in is restored, then Home or Login. On Android 12 and later the system's own splash (launcher icon) comes first on the same pale colour. With TalkBack on, "Loading…" is read once. Note any frame that is white, black or coloured differently: ______
+
 ## Whole app
 
 ### GEN-1 Phone without a dialer (B1)

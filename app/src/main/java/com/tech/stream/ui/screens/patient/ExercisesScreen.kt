@@ -47,6 +47,7 @@ import com.tech.stream.ui.components.StatusChip
 import com.tech.stream.ui.components.ChipColors
 import com.tech.stream.ui.components.StreamButton
 import com.tech.stream.ui.components.InlineMessage
+import com.tech.stream.ui.components.LoadingScreen
 import androidx.compose.ui.res.stringResource
 import com.tech.stream.R
 import com.tech.stream.ui.theme.Spacing
@@ -97,14 +98,7 @@ fun ExercisesScreen(
         ) {
         when {
             state.isLoading && assignedExercises.isEmpty() -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(color = PrimaryBlueSolid)
-                }
+                LoadingScreen(modifier = Modifier.padding(padding))
             }
 
             assignedExercises.isEmpty() && state.error != null -> {
