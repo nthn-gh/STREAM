@@ -113,6 +113,15 @@
     <string name="detail_therapist_title">Mula sa iyong therapist</string>
     <string name="detail_demo_title">Demo video</string>
     <string name="detail_demo_message">May demo video para sa exercise na ito.</string>
+    <string name="detail_demo_gif_title">Demo</string>
+    <string name="demo_coming_soon">Paparating pa ang demo</string>
+    <string name="demo_unavailable">Hindi available ang demo</string>
+    <string name="demo_desc_elbow_flexion">Demo: ibaluktot ang siko, saka ibaba ito</string>
+    <string name="demo_desc_generic">Demo: %1$s</string>
+    <string name="demo_pause">I-pause ang demo</string>
+    <string name="demo_play">I-play ang demo</string>
+    <string name="demo_hide">Itago ang demo</string>
+    <string name="demo_show">Ipakita ang demo</string>
     <string name="detail_tips_title">Bago ka magsimula</string>
     <string name="detail_tip_side">Panatilihing kita ng camera ang iyong %1$s at kamay. Gumalaw nang dahan-dahan para masundan ka ng camera.</string>
     <string name="detail_tip_body">Panatilihing kita ng camera ang iyong itaas na katawan. Gumalaw nang dahan-dahan para masundan ka ng camera.</string>

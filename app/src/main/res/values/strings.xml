@@ -102,6 +102,15 @@
     <string name="detail_therapist_title">From your therapist</string>
     <string name="detail_demo_title">Demo video</string>
     <string name="detail_demo_message">A demo video is available for this exercise.</string>
+    <string name="detail_demo_gif_title">Demo</string>
+    <string name="demo_coming_soon">Demo coming soon</string>
+    <string name="demo_unavailable">Demo unavailable</string>
+    <string name="demo_desc_elbow_flexion">Demo: bend your elbow, then lower it</string>
+    <string name="demo_desc_generic">Demo: %1$s</string>
+    <string name="demo_pause">Pause demo</string>
+    <string name="demo_play">Play demo</string>
+    <string name="demo_hide">Hide demo</string>
+    <string name="demo_show">Show demo</string>
     <string name="detail_tips_title">Before you start</string>
     <string name="detail_tip_side">Keep your %1$s and hand in view of the camera. Move steadily so the camera can follow you.</string>
     <string name="detail_tip_body">Keep your upper body in view of the camera. Move steadily so the camera can follow you.</string>

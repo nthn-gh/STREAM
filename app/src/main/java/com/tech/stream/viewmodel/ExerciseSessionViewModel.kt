@@ -38,6 +38,8 @@ data class ExerciseSessionUiState(
     val planExerciseId: String = "",
     val exerciseId: String = "",
     val exerciseName: String = "",
+    /** Public URL of the demo GIF for this exercise; null = none (the session shows no demo). */
+    val demoUrl: String? = null,
     val assignedArm: RepCounter.ArmSide? = null,
     val therapistInstructions: String? = null,
     val targetSets: Int = 0,
@@ -127,6 +129,7 @@ class ExerciseSessionViewModel : ViewModel() {
                     planExerciseId = exercise.planExerciseId,
                     exerciseId = exercise.exerciseId,
                     exerciseName = exercise.exerciseName,
+                    demoUrl = exercise.demoUrl?.trim()?.takeIf { it.isNotBlank() },
                     assignedArm = assignedArm,
                     therapistInstructions = exercise.specialInstructions?.trim()?.takeIf { it.isNotBlank() },
                     targetSets = exercise.sets,

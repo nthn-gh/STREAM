@@ -174,6 +174,11 @@ internal fun ExerciseDetailContent(
                 )
             }
 
+            // Seen before Start. No demo yet shows "Demo coming soon"; nothing is invented.
+            DetailCard(stringResource(R.string.detail_demo_gif_title)) {
+                DetailDemoContent(demoUrl = exercise.demoUrl, exerciseName = exercise.exerciseName)
+            }
+
             // Only what the therapist or the exercise library actually provided is shown.
             DetailCard(stringResource(R.string.detail_rom_title)) {
                 Text(

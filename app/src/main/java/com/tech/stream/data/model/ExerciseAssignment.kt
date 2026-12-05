@@ -12,6 +12,7 @@ data class AssignedExercise(
     val thumbnailUrl: String? = null,
     val targetJoints: List<String> = emptyList(),
     val videoUrl: String? = null,
+    val demoUrl: String? = null,
     val sets: Int,
     val reps: Int,
     val durationSeconds: Int,

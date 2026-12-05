@@ -17,6 +17,8 @@ data class Exercise(
     @Serializable(with = StringListOrEmptySerializer::class)
     @SerialName("target_joints") val targetJoints: List<String> = emptyList(),
     @SerialName("video_url") val videoUrl: String? = null,
+    /** Public URL of the animated demo (GIF); null = no demo yet. */
+    @SerialName("demo_url") val demoUrl: String? = null,
     @Serializable(with = IntOrZeroSerializer::class)
     @SerialName("duration_seconds") val durationSeconds: Int = 0,
     @SerialName("created_at") val createdAt: String? = null,

@@ -112,6 +112,8 @@ dependencies {
 
     // ── Coil ──────────────────────────────────────────────────
     implementation("io.coil-kt:coil-compose:2.7.0")
+    // Animated GIF decoding for the exercise demo (same version as coil-compose).
+    implementation("io.coil-kt:coil-gif:2.7.0")
 
     implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.6.1")
 

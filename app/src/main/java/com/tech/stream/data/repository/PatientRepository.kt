@@ -150,6 +150,7 @@ class PatientRepository {
                     thumbnailUrl = exercise.thumbnailUrl,
                     targetJoints = exercise.targetJoints,
                     videoUrl = exercise.videoUrl,
+                    demoUrl = exercise.demoUrl,
                     sets = planExercise.sets,
                     reps = planExercise.reps,
                     durationSeconds = planExercise.durationSeconds,

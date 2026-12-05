@@ -644,36 +644,39 @@ internal fun SessionControlPanel(
                     collapseAtLargeFonts = true
                 )
 
-                if (uiState.isTrackingSupported) {
-                    // The big number. A polite live region: the screen reader says "4 of 10 reps done"
-                    // when a rep is counted, without interrupting whatever it is reading.
-                    val repsDescription = stringResource(R.string.session_reps_desc, uiState.repsCompleted, uiState.targetReps)
-                    Text(
-                        text = stringResource(R.string.session_reps, uiState.repsCompleted, uiState.targetReps),
-                        modifier = Modifier
-                            .testTag("session_rep_counter")
-                            .semantics {
-                                liveRegion = LiveRegionMode.Polite
-                                contentDescription = repsDescription
-                            },
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = White,
-                        fontWeight = FontWeight.Bold
-                    )
-                } else {
-                    Column {
+                // The rep counter, with the exercise demo beside it when there is one (never over the camera).
+                SessionDemoRow(demoUrl = uiState.demoUrl, exerciseName = uiState.exerciseName) {
+                    if (uiState.isTrackingSupported) {
+                        // The big number. A polite live region: the screen reader says "4 of 10 reps done"
+                        // when a rep is counted, without interrupting whatever it is reading.
+                        val repsDescription = stringResource(R.string.session_reps_desc, uiState.repsCompleted, uiState.targetReps)
                         Text(
-                            text = stringResource(R.string.session_target_untracked, uiState.targetSets, uiState.targetReps),
-                            // already large at big text sizes, so a step smaller there keeps it on screen
-                            style = if (isLargeText()) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleLarge,
+                            text = stringResource(R.string.session_reps, uiState.repsCompleted, uiState.targetReps),
+                            modifier = Modifier
+                                .testTag("session_rep_counter")
+                                .semantics {
+                                    liveRegion = LiveRegionMode.Polite
+                                    contentDescription = repsDescription
+                                },
+                            style = MaterialTheme.typography.headlineLarge,
                             color = White,
                             fontWeight = FontWeight.Bold
                         )
-                        Text(
-                            text = stringResource(R.string.session_untracked_help),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = White
-                        )
+                    } else {
+                        Column {
+                            Text(
+                                text = stringResource(R.string.session_target_untracked, uiState.targetSets, uiState.targetReps),
+                                // already large at big text sizes, so a step smaller there keeps it on screen
+                                style = if (isLargeText()) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleLarge,
+                                color = White,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = stringResource(R.string.session_untracked_help),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = White
+                            )
+                        }
                     }
                 }
             }
