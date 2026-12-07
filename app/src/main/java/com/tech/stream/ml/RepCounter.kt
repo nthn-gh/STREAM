@@ -13,6 +13,7 @@ class RepCounter(
 
     private var isInUpPosition = false
     private var repCount = 0
+    private var lastCompletedRepMs: Long? = null
     private var feedback = "Get ready..."
     private var isCorrectForm = true
     private var trackedArm: ArmSide? = preferredArm
@@ -221,9 +222,11 @@ class RepCounter(
         )
     }
 
+    /** [timestampMs] is the monotonic timestamp of this pose frame. */
     fun processLandmarks(
         poseLandmarks: List<NormalizedLandmark>,
-        handLandmarkerResult: HandLandmarkerResult? = null
+        handLandmarkerResult: HandLandmarkerResult? = null,
+        timestampMs: Long
     ): RepResult {
         repJustCompleted = false
         completedRepPeakExcursion = 0f
@@ -270,7 +273,7 @@ class RepCounter(
         debugGate = Gate.NONE
         debugAdvisory = emptyList()
         debugZone = null
-        countRep(angle, excursion, armPose, trackedHand)
+        countRep(angle, excursion, armPose, trackedHand, timestampMs)
 
         return RepResult(
             repCount = repCount,
@@ -324,21 +327,26 @@ class RepCounter(
         }
     }
 
-    private fun completeRep() {
+    private fun tryCompleteRep(timestampMs: Long): Boolean {
+        val last = lastCompletedRepMs
+        if (last != null && timestampMs - last < MIN_REP_INTERVAL_MS) return false
+
+        lastCompletedRepMs = timestampMs
         repCount++
         repJustCompleted = true
         completedRepPeakExcursion = runningPeakExcursion
+        return true
     }
 
-    private fun countRep(angle: Float, excursion: Float, armPose: ArmPose, handPose: HandPose?) {
+    private fun countRep(angle: Float, excursion: Float, armPose: ArmPose, handPose: HandPose?, timestampMs: Long) {
         when (exerciseType) {
-            ExerciseType.ELBOW_FLEXION -> countElbowFlexion(angle, excursion, armPose, handPose)
-            ExerciseType.SHOULDER_FLEXION -> countShoulderFlexion(angle, excursion, armPose, handPose)
-            ExerciseType.WRIST_BEND -> countWristBend(angle, excursion, armPose, handPose)
+            ExerciseType.ELBOW_FLEXION -> countElbowFlexion(angle, excursion, armPose, handPose, timestampMs)
+            ExerciseType.SHOULDER_FLEXION -> countShoulderFlexion(angle, excursion, armPose, handPose, timestampMs)
+            ExerciseType.WRIST_BEND -> countWristBend(angle, excursion, armPose, handPose, timestampMs)
         }
     }
 
-    private fun countElbowFlexion(angle: Float, excursion: Float, armPose: ArmPose, handPose: HandPose?) {
+    private fun countElbowFlexion(angle: Float, excursion: Float, armPose: ArmPose, handPose: HandPose?, timestampMs: Long) {
         val armLabel = armPose.side.label()
         val elbowOffsetLimit = baseline?.let { it.elbowHipOffset + ELBOW_OFFSET_TORSO_FRACTION * it.torsoLength }
             ?: LEGACY_ELBOW_OFFSET_LIMIT
@@ -364,6 +372,7 @@ class RepCounter(
             else -> applyZone(
                 zone = zoneOf(angle, excursion),
                 excursion = excursion,
+                timestampMs = timestampMs,
                 repFeedback = "Rep ${repCount + 1}! Great $armLabel arm control",
                 startFeedback = "Start moving your $armLabel arm",
                 peakFeedback = "Nice. Return your $armLabel arm slowly",
@@ -373,7 +382,7 @@ class RepCounter(
         }
     }
 
-    private fun countShoulderFlexion(angle: Float, excursion: Float, armPose: ArmPose, handPose: HandPose?) {
+    private fun countShoulderFlexion(angle: Float, excursion: Float, armPose: ArmPose, handPose: HandPose?, timestampMs: Long) {
         val armLabel = armPose.side.label()
         val elbowAngle = calculateAngle(armPose.shoulder, armPose.elbow, armPose.wrist)
         val elbowFloor = baseline?.let { it.elbowAngle - ELBOW_STRAIGHT_TOLERANCE } ?: LEGACY_ELBOW_STRAIGHT_ANGLE
@@ -399,6 +408,7 @@ class RepCounter(
             else -> applyZone(
                 zone = zoneOf(angle, excursion),
                 excursion = excursion,
+                timestampMs = timestampMs,
                 repFeedback = "Rep ${repCount + 1}! Nice $armLabel shoulder raise",
                 startFeedback = "Start raising your $armLabel arm",
                 peakFeedback = "Good height. Lower your $armLabel arm with control",
@@ -408,7 +418,7 @@ class RepCounter(
         }
     }
 
-    private fun countWristBend(angle: Float, excursion: Float, armPose: ArmPose, handPose: HandPose?) {
+    private fun countWristBend(angle: Float, excursion: Float, armPose: ArmPose, handPose: HandPose?, timestampMs: Long) {
         val armLabel = armPose.side.label()
         val openHand = handPose != null && handPose.fingerExtendedCount >= 4
 
@@ -426,6 +436,7 @@ class RepCounter(
             else -> applyZone(
                 zone = zoneOf(angle, excursion),
                 excursion = excursion,
+                timestampMs = timestampMs,
                 repFeedback = "Rep ${repCount + 1}! Good $armLabel wrist control",
                 startFeedback = "Bend your $armLabel wrist through the full range",
                 peakFeedback = "Nice bend. Bring your $armLabel wrist back slowly",
@@ -439,6 +450,7 @@ class RepCounter(
     private fun applyZone(
         zone: Zone,
         excursion: Float,
+        timestampMs: Long,
         repFeedback: String,
         startFeedback: String,
         peakFeedback: String,
@@ -448,12 +460,7 @@ class RepCounter(
         debugZone = zone.name
         when (zone) {
             Zone.RESET -> {
-                if (isInUpPosition) {
-                    completeRep()
-                    feedback = repFeedback
-                } else {
-                    feedback = startFeedback
-                }
+                feedback = if (isInUpPosition && tryCompleteRep(timestampMs)) repFeedback else startFeedback
                 isInUpPosition = false
                 isCorrectForm = true
                 runningPeakExcursion = 0f
@@ -596,6 +603,7 @@ class RepCounter(
 
     fun reset() {
         repCount = 0
+        lastCompletedRepMs = null
         isInUpPosition = false
         runningPeakExcursion = 0f
         repJustCompleted = false
@@ -607,6 +615,8 @@ class RepCounter(
 
     companion object {
         internal const val MIN_LANDMARK_VISIBILITY = 0.5f
+        // Use frame time so the duplicate guard behaves the same at different inference rates.
+        private const val MIN_REP_INTERVAL_MS = 250L
         private const val LEGACY_ELBOW_OFFSET_LIMIT = 0.18f
         private const val LEGACY_ELBOW_STRAIGHT_ANGLE = 145f
         private const val ELBOW_OFFSET_TORSO_FRACTION = 0.4f

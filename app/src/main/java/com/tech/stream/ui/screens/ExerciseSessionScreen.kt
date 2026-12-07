@@ -239,7 +239,7 @@ private fun ExerciseSessionContent(
                     cameraError = null
                     val landmarks = result.landmarks().firstOrNull()
                     if (landmarks != null) {
-                        sessionViewModel.processLandmarks(landmarks, handResult)
+                        sessionViewModel.processLandmarks(landmarks, handResult, result.timestampMs())
                     }
                 }
 

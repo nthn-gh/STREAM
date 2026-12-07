@@ -69,7 +69,9 @@ class RepCounterElbowAdvisoryGatesTest {
         return Frame(pose(0.5f to 0.2f, 0.5f to 0.4f, wrist, 0.5f to 0.8f), h)
     }
 
-    private fun RepCounter.feed(f: Frame) = processLandmarks(f.pose, f.hand)
+    private var frameIndex = 0L
+
+    private fun RepCounter.feed(f: Frame) = processLandmarks(f.pose, f.hand, frameIndex++ * 33L)
 
     /** Hold, sweep to [to], hold, sweep back, hold; every frame uses the same hand. Returns the last result. */
     private fun RepCounter.cycle(frameAt: (Float) -> Frame, from: Float, to: Float): RepCounter.RepResult {
@@ -171,7 +173,7 @@ class RepCounterElbowAdvisoryGatesTest {
 
     @Test
     fun `no arm in frame still blocks`() {
-        val r = elbowCounter().processLandmarks(emptyList(), null)
+        val r = elbowCounter().processLandmarks(emptyList(), null, timestampMs = 0L)
         assertEquals(RepCounter.Gate.NO_ARM, r.gate)
         assertEquals(false, r.isCorrectForm)
         assertEquals(emptyList<String>(), r.advisoryGates)

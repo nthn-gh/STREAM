@@ -89,7 +89,9 @@ class RepCounterTest {
         )
     }
 
-    private fun RepCounter.feed(frame: Frame) = processLandmarks(frame.pose, frame.hand)
+    private var frameIndex = 0L
+
+    private fun RepCounter.feed(frame: Frame) = processLandmarks(frame.pose, frame.hand, frameIndex++ * 33L)
 
     /** Holds [from] briefly, sweeps to [to], holds, and sweeps back. Returns the final rep count. */
     private fun RepCounter.cycle(frameAt: (Float) -> Frame, from: Float, to: Float): RepCounter.RepResult {
@@ -217,6 +219,38 @@ class RepCounterTest {
         // The extension-style motion never sets the peak flag under the old thresholds.
         val extension = RepCounter(RepCounter.ExerciseType.ELBOW_FLEXION, RepCounter.ArmSide.LEFT)
         assertEquals(0, extension.cycle(::elbowFrame, from = 90f, to = 175f).repCount)
+    }
+
+    @Test
+    fun `a peak and reset 101 ms after a counted rep do not count again`() {
+        for (calibrated in listOf(false, true)) {
+            val counter = RepCounter(RepCounter.ExerciseType.ELBOW_FLEXION, RepCounter.ArmSide.LEFT)
+            if (calibrated) assertNull(counter.setBaseline(baseline(170f)))
+
+            fun feedAt(timestampMs: Long, angle: Float): RepCounter.RepResult {
+                val frame = elbowFrame(angle)
+                return counter.processLandmarks(frame.pose, frame.hand, timestampMs)
+            }
+
+            feedAt(1_000L, 175f)
+            feedAt(2_200L, 40f)
+            val firstRep = feedAt(3_000L, 175f)
+            assertTrue(firstRep.repCompleted)
+            assertEquals(1, firstRep.repCount)
+
+            assertEquals("PEAK", feedAt(3_048L, 40f).zone)
+            val duplicate = feedAt(3_101L, 175f)
+            assertEquals("RESET", duplicate.zone)
+            assertFalse(duplicate.repCompleted)
+            assertEquals(1, duplicate.repCount)
+            assertEquals(0f, duplicate.completedRepPeakExcursion, 0f)
+            assertEquals(1, feedAt(3_250L, 175f).repCount)
+
+            feedAt(3_900L, 40f)
+            val nextRep = feedAt(4_500L, 175f)
+            assertTrue(nextRep.repCompleted)
+            assertEquals(2, nextRep.repCount)
+        }
     }
 
     @Test

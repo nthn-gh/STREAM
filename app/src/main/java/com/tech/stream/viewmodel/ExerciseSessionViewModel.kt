@@ -188,7 +188,8 @@ class ExerciseSessionViewModel : ViewModel() {
 
     fun processLandmarks(
         poseLandmarks: List<NormalizedLandmark>,
-        handResult: HandLandmarkerResult?
+        handResult: HandLandmarkerResult?,
+        timestampMs: Long
     ) {
         val state = _uiState.value
         if (!state.isActive || state.isPaused) return
@@ -202,7 +203,7 @@ class ExerciseSessionViewModel : ViewModel() {
             CalibrationPhase.NONE, CalibrationPhase.DONE -> Unit
         }
 
-        val result = repCounter?.processLandmarks(poseLandmarks, handResult) ?: return
+        val result = repCounter?.processLandmarks(poseLandmarks, handResult, timestampMs) ?: return
         repCounter?.let { StreamCal.onRepFrame(result, it) } // debug telemetry (an empty stub in release)
 
         // ROM is "degrees moved from the start position", scored once per completed rep at the

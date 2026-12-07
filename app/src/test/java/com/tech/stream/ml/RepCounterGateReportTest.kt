@@ -49,7 +49,7 @@ class RepCounterGateReportTest {
 
     @Test
     fun noHandIsReportedAsTheAdvisoryHandGateAndDoesNotStopTheFrame() {
-        val result = calibrated().processLandmarks(pose(170f), null)
+        val result = calibrated().processLandmarks(pose(170f), null, timestampMs = 0L)
         assertEquals(RepCounter.Gate.NONE, result.gate)
         assertEquals(listOf(RepCounter.Gate.HAND_MISSING_ADVISORY), result.advisoryGates)
         assertEquals("RESET", result.zone)
@@ -58,7 +58,7 @@ class RepCounterGateReportTest {
     @Test
     fun aClosedHandIsReportedAsTheAdvisoryFingersGateAndDoesNotStopTheFrame() {
         val p = pose(170f)
-        val result = calibrated().processLandmarks(p, closedHand(p[15]))
+        val result = calibrated().processLandmarks(p, closedHand(p[15]), timestampMs = 0L)
         assertEquals(RepCounter.Gate.NONE, result.gate)
         assertEquals(listOf(RepCounter.Gate.FINGERS_ADVISORY), result.advisoryGates)
         assertEquals("RESET", result.zone)
@@ -67,26 +67,26 @@ class RepCounterGateReportTest {
     @Test
     fun anElbowAwayFromTheBodyIsReportedAsTheElbowGate() {
         val p = pose(170f, elbowX = 0.85f)
-        val result = calibrated().processLandmarks(p, openHand(p[15]))
+        val result = calibrated().processLandmarks(p, openHand(p[15]), timestampMs = 0L)
         assertEquals(RepCounter.Gate.ELBOW_FAR, result.gate)
     }
 
     @Test
     fun whenEveryGatePassesTheZoneIsReported() {
         val counter = calibrated()
-        fun zoneAt(degrees: Float): Pair<String, String?> {
+        fun zoneAt(degrees: Float, timestampMs: Long): Pair<String, String?> {
             val p = pose(degrees)
-            val r = counter.processLandmarks(p, openHand(p[15]))
+            val r = counter.processLandmarks(p, openHand(p[15]), timestampMs)
             return r.gate to r.zone
         }
-        assertEquals(RepCounter.Gate.NONE to "RESET", zoneAt(170f))
-        assertEquals(RepCounter.Gate.NONE to "MID", zoneAt(130f))
-        assertEquals(RepCounter.Gate.NONE to "PEAK", zoneAt(60f)) // 110 degrees from the start, past the 93.5 peak
+        assertEquals(RepCounter.Gate.NONE to "RESET", zoneAt(170f, 0L))
+        assertEquals(RepCounter.Gate.NONE to "MID", zoneAt(130f, 33L))
+        assertEquals(RepCounter.Gate.NONE to "PEAK", zoneAt(60f, 66L)) // 110 degrees from the start, past the 93.5 peak
     }
 
     @Test
     fun noArmIsReported() {
-        val result = calibrated().processLandmarks(emptyList(), null)
+        val result = calibrated().processLandmarks(emptyList(), null, timestampMs = 0L)
         assertEquals(RepCounter.Gate.NO_ARM, result.gate)
     }
 

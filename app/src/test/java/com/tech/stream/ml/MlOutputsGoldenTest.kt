@@ -113,7 +113,7 @@ class MlOutputsGoldenTest {
         appendLine("$name|observe|$observation")
         angles.forEachIndexed { i, a ->
             val f = frameAt(a)
-            val r = counter.processLandmarks(f.pose, f.hand)
+            val r = counter.processLandmarks(f.pose, f.hand, timestampMs = i * 33L)
             appendLine(
                 "$name|$i|in=$a|angle=${r.angle}|excursion=${r.excursion}|reps=${r.repCount}|form=${r.isCorrectForm}|" +
                     "fb=${r.feedback}|arm=${r.trackedArm}|hand=${r.handDetected}|fingers=${r.extendedFingerCount}|" +
@@ -125,7 +125,7 @@ class MlOutputsGoldenTest {
             }
         }
         // arm out of frame
-        val lost = counter.processLandmarks(MutableList(33) { lm(0f, 0f, 0f) }, null)
+        val lost = counter.processLandmarks(MutableList(33) { lm(0f, 0f, 0f) }, null, timestampMs = angles.size * 33L)
         appendLine("$name|lost|reps=${lost.repCount}|fb=${lost.feedback}|form=${lost.isCorrectForm}")
     }
 
