@@ -40,7 +40,7 @@ class CalTelemetryCoreTest {
     @Test
     fun `perf window counts callbacks latency skew and resets`() {
         val perf = PerfAggregator()
-        repeat(3) { perf.onSubmit() }
+        repeat(3) { perf.onSubmit(1_000L + it) }
         perf.onHandResult(nowMs = 1_060L, resultTs = 1_000L) // 60 ms hand latency
         perf.onPoseResult(nowMs = 1_090L, resultTs = 1_040L, hasPerson = true) // 50 ms, skew +40
         perf.onPoseResult(nowMs = 1_150L, resultTs = 1_100L, hasPerson = false) // no person, skew +100
@@ -71,7 +71,31 @@ class CalTelemetryCoreTest {
         perf.onPoseResult(nowMs = 100_000L, resultTs = 0L, hasPerson = true)
         val w = perf.takeWindow(2_000L)
         assertEquals(2, w.latencyAnomalies)
-        assertEquals(0L, w.poseLat.max)
+        assertEquals(SampleRing.Summary.EMPTY, w.poseLat)
+    }
+
+    @Test
+    fun `session summary pools bounded latency samples across real perf windows`() {
+        val perf = PerfAggregator(sessionSampleCapacity = 4)
+        perf.onSubmit(1_000L)
+        for (i in 1L..6L) {
+            perf.onPoseResult(nowMs = 1_000L + 250L * i, resultTs = 1_000L + 240L * i, hasPerson = i != 6L)
+            if (i == 2L) perf.takeWindow(500L)
+        }
+        perf.onPoseResult(nowMs = 3_000L, resultTs = 3_001L, hasPerson = true)
+        assertEquals(
+            "pose_perf_summary elapsed_ms=2000 pose_cb=7 pose_landmarks=6 fps_pose=3.5 fps_pose_landmarks=3.0 " +
+                "lat_pose_ms{p50=40 p95=60 max=60} lat_used=4 lat_samples=6 lat_anomalies=1",
+            CalFormat.poseSessionPerf(perf.poseSessionSummary()!!)
+        )
+        perf.resetSession()
+        assertEquals(null, perf.poseSessionSummary())
+        perf.onSubmit(4_000L)
+        assertEquals(
+            "pose_perf_summary elapsed_ms=0 pose_cb=0 pose_landmarks=0 fps_pose=0.0 fps_pose_landmarks=0.0 " +
+                "lat_pose_ms{p50=n/a p95=n/a max=n/a} lat_used=0 lat_samples=0 lat_anomalies=0",
+            CalFormat.poseSessionPerf(perf.poseSessionSummary()!!)
+        )
     }
 
     // ------------------------------------------------------------------ CaptureCounters
@@ -395,20 +419,37 @@ class CalTelemetryCoreTest {
     fun `perf line`() {
         fun s(n: Int, mean: Long, p50: Long, p95: Long, max: Long) = SampleRing.Summary(n, mean, p50, p95, max)
         val w = PerfWindow(
-            windowMs = 2_000L, sub = 31, poseCb = 24, handCb = 19, nop = 2, latencyAnomalies = 0,
+            windowMs = 2_500L, sub = 31, poseCb = 24, handCb = 19, nop = 2, latencyAnomalies = 0,
             poseLat = s(24, 50, 48, 92, 110), handLat = s(19, 60, 61, 130, 150),
             skewAbs = s(10, 15, 14, 40, 61), skewSignedMean = 9, skewN = 10,
             convertUs = s(24, 11_000, 11_000, 15_000, 19_000), rotateUs = s(24, 4_000, 4_000, 6_000, 9_000)
         )
         assertEquals(
-            "perf win_ms=2000 sub=31 pose_cb=24 hand_cb=19 nop=2 drop_pose=7 drop_hand=12 " +
-                "fps_pose=12.0 fps_hand=9.5 lat_pose_ms{p50=48 p95=92 max=110} lat_hand_ms{p50=61 p95=130 max=150} " +
+            "perf win_ms=2500 sub=31 pose_cb=24 hand_cb=19 nop=2 drop_pose=7 drop_hand=12 " +
+                "fps_pose=9.6 fps_pose_landmarks=8.8 fps_hand=7.6 " +
+                "lat_pose_ms{p50=48 p95=92 max=110} lat_hand_ms{p50=61 p95=130 max=150} " +
                 "skew_ms{abs_p50=14 abs_max=61 signed_mean=+9 n=10} " +
                 "prep_ms{convert_p50=11.0 convert_max=19.0 rotate_p50=4.0 rotate_max=9.0} thermal=NONE",
             CalFormat.perf(w, "NONE")
         )
         val anomalous = CalFormat.perf(w.copy(latencyAnomalies = 3), "LIGHT")
         assertTrue(anomalous, anomalous.contains(" lat_anomalies=3 thermal=LIGHT"))
+    }
+
+    @Test
+    fun `rep complete reports the delay from the counted pose frame`() {
+        assertEquals(
+            "rep_complete rep=4 frame_ms=1020 counted_ms=1088 delay_ms=68",
+            CalFormat.repComplete(repCount = 4, frameMs = 1_020L, countedMs = 1_088L)
+        )
+        assertEquals(
+            "rep_complete rep=5 frame_ms=n/a counted_ms=1200 delay_ms=n/a",
+            CalFormat.repComplete(repCount = 5, frameMs = null, countedMs = 1_200L)
+        )
+        assertEquals(
+            "rep_complete rep=6 frame_ms=1301 counted_ms=1300 delay_ms=n/a",
+            CalFormat.repComplete(repCount = 6, frameMs = 1_301L, countedMs = 1_300L)
+        )
     }
 
     @Test
@@ -483,11 +524,12 @@ class CalTelemetryCoreTest {
         )
         assertEquals(
             "session ex=ELBOW_FLEXION arm=LEFT rom_min=90.0 device=Pixel_7 api=34 lens=front res=640x480 rot=270 " +
-                "pose_model=pose_landmarker_lite.task hand_model=hand_landmarker.task delegate=CPU(default) " +
+                "pose_model=pose_landmarker_lite.task hand_model=hand_landmarker.task " +
+                "active_delegate=CPU(default) fallback_reason=none " +
                 "build=debug thermal=NONE",
             CalFormat.session(
                 "ELBOW_FLEXION", "LEFT", 90.0, "Pixel 7", 34, "front", "640x480 rot=270",
-                "pose_landmarker_lite.task", "hand_landmarker.task", "CPU(default)", "debug", "NONE"
+                "pose_landmarker_lite.task", "hand_landmarker.task", "CPU(default)", "none", "debug", "NONE"
             )
         )
         assertEquals(

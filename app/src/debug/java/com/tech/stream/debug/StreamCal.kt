@@ -36,7 +36,6 @@ object StreamCal {
     private const val TICKS_PER_SEC = 4
     private const val TICKS_PER_PERF = 8
     private const val IDLE_TICKS_BEFORE_STOP = 120 // 30 s without a single hook call
-    private const val DELEGATE = "CPU(default)" // neither helper calls setDelegate()
 
     private val PROBE_INDICES = intArrayOf(11, 12, 13, 14, 15, 16, 23, 24)
 
@@ -47,6 +46,9 @@ object StreamCal {
     private val sec = CaptureCounters()
     private val att = CaptureCounters()
     private val repAgg = RepAggregator()
+    // The pose listener calls onPoseResult, then processes that frame on the same thread.
+    private class PoseFrameStamp(var submittedMs: Long = -1L)
+    private val poseFrame = ThreadLocal.withInitial { PoseFrameStamp() }
     private var repBaseline: Float? = null
     private var repPeak: Float? = null
     private var repReset: Float? = null
@@ -68,6 +70,7 @@ object StreamCal {
     private var probeDone = false
     private var poseModel = "unknown"
     private var handModel = "unknown"
+    private var activePoseDelegate = "unknown"
     private var lens = "unknown"
     private var resolution = "unknown"
     @Volatile private var resolutionKnown = false
@@ -84,6 +87,7 @@ object StreamCal {
     private var tickCount = 0
     private var idleTicks = 0
     private var activitySinceTick = false
+    private var perfWindowStartMs = 0L
     private var lastPoseFps = 0f
     private var lastHandFps = 0f
     private var lastPoseP50 = 0L
@@ -138,9 +142,12 @@ object StreamCal {
             sessionLineDone = false
             probeDone = false
             resolutionKnown = false
+            activePoseDelegate = "unknown"
             capturing = false
             calibratorRef = null
-            perf.takeWindow(0L)
+            perf.resetSession()
+            perfWindowStartMs = SystemClock.uptimeMillis()
+            tickCount = 0
             sec.reset()
             att.reset()
             activitySinceTick = true
@@ -151,6 +158,9 @@ object StreamCal {
     fun onSessionEnd() {
         if (!on()) return
         synchronized(lock) {
+            if (!sessionActive) return
+            if (resolutionKnown) emitSessionLineLocked()
+            perf.poseSessionSummary()?.let { emit(CalFormat.poseSessionPerf(it)) }
             sessionActive = false
             capturing = false
             calibratorRef = null
@@ -187,14 +197,13 @@ object StreamCal {
         }
     }
 
-    /** First ImageProxy of a session: records the real analysis resolution and emits the session line. */
+    /** First ImageProxy of a session records the real analysis resolution. */
     fun onFrameInfo(width: Int, height: Int, rotationDegrees: Int) {
         if (!on() || resolutionKnown) return
         synchronized(lock) {
-            if (resolutionKnown) return
+            if (!sessionActive || resolutionKnown) return
             resolution = width.toString() + "x" + height + " rot=" + rotationDegrees
             resolutionKnown = true
-            emitSessionLineLocked()
         }
     }
 
@@ -212,7 +221,8 @@ object StreamCal {
                 resolution = resolution,
                 poseModel = poseModel,
                 handModel = handModel,
-                delegate = DELEGATE,
+                activeDelegate = activePoseDelegate,
+                fallbackReason = "none",
                 build = BuildConfig.BUILD_TYPE,
                 thermal = thermalNameLocked()
             )
@@ -232,6 +242,7 @@ object StreamCal {
     fun onPrep(convertNs: Long, rotateNs: Long) {
         if (!on()) return
         synchronized(lock) {
+            if (!sessionActive) return
             perf.onPrep(convertNs, rotateNs)
             activitySinceTick = true
         }
@@ -240,7 +251,8 @@ object StreamCal {
     fun onSubmit() {
         if (!on()) return
         synchronized(lock) {
-            perf.onSubmit()
+            if (!sessionActive) return
+            perf.onSubmit(SystemClock.uptimeMillis())
             activitySinceTick = true
             ensureTickLocked()
         }
@@ -249,10 +261,18 @@ object StreamCal {
     fun onPoseResult(result: PoseLandmarkerResult) {
         if (!on()) return
         val now = SystemClock.uptimeMillis()
+        val resultTimestampMs = result.timestampMs()
+        poseFrame.get()?.submittedMs = resultTimestampMs
         val landmarks = result.landmarks()
-        val person = landmarks.isNotEmpty()
+        val person = landmarks.firstOrNull()?.isNotEmpty() == true
         synchronized(lock) {
-            perf.onPoseResult(now, result.timestampMs(), person)
+            if (!sessionActive) return
+            if (!sessionLineDone && resolutionKnown) {
+                // The Lite helper uses MediaPipe's default delegate. A callback confirms it started.
+                activePoseDelegate = "CPU(default)"
+                emitSessionLineLocked()
+            }
+            perf.onPoseResult(now, resultTimestampMs, person)
             activitySinceTick = true
             if (!person) {
                 if (capturing) sec.nop++
@@ -278,6 +298,7 @@ object StreamCal {
         if (!on()) return
         val now = SystemClock.uptimeMillis()
         synchronized(lock) {
+            if (!sessionActive) return
             perf.onHandResult(now, result.timestampMs())
             activitySinceTick = true
         }
@@ -403,7 +424,14 @@ object StreamCal {
      */
     fun onRepFrame(result: RepCounter.RepResult, counter: RepCounter) {
         if (!on()) return
+        // This hook observes the completed counter decision before the UI state is published.
+        val countedMs = if (result.repCompleted) SystemClock.uptimeMillis() else null
         synchronized(lock) {
+            if (!sessionActive) return
+            if (countedMs != null) {
+                val submittedMs = poseFrame.get()?.submittedMs?.takeIf { it >= 0L }
+                emit(CalFormat.repComplete(result.repCount, submittedMs, countedMs))
+            }
             repAgg.add(result.angle, result.excursion, result.zone, result.gate, result.repCount, result.advisoryGates)
             repBaseline = counter.baselineAngle
             repPeak = counter.currentThresholds()?.peakDelta
@@ -511,6 +539,8 @@ object StreamCal {
     private fun ensureTickLocked() {
         if (tickRunning || !sessionActive) return
         tickRunning = true
+        perfWindowStartMs = SystemClock.uptimeMillis()
+        tickCount = 0
         idleTicks = 0
         handler.postDelayed(tick, TICK_MS)
     }
@@ -548,6 +578,7 @@ object StreamCal {
         val snapshot = if (wantSnapshot) calibrator?.debugSnapshot() else null
 
         synchronized(lock) {
+            if (!sessionActive) return
             if (doSecond && capturing && id == attemptId) {
                 secondsInCapture++
                 att.absorb(sec)
@@ -556,14 +587,14 @@ object StreamCal {
                 sec.reset()
             }
             if (doPerf) {
-                val window = perf.takeWindow(TICK_MS * TICKS_PER_PERF)
-                val seconds = (TICK_MS * TICKS_PER_PERF) / 1000f
-                lastPoseFps = window.poseCb / seconds
-                lastHandFps = window.handCb / seconds
+                val now = SystemClock.uptimeMillis()
+                val window = perf.takeWindow(now - perfWindowStartMs)
+                perfWindowStartMs = now
+                lastPoseFps = window.poseFps
+                lastHandFps = window.handFps
                 lastPoseP50 = window.poseLat.p50
                 lastHandP50 = window.handLat.p50
                 lastThermal = thermalNameLocked()
-                if (!sessionLineDone) emitSessionLineLocked()
                 emit(CalFormat.perf(window, lastThermal))
             }
             if (tickCount % TICKS_PER_SEC == 0) {

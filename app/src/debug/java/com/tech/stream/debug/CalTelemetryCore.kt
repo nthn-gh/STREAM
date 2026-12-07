@@ -100,10 +100,24 @@ data class PerfWindow(
     val skewN: Int,
     val convertUs: SampleRing.Summary,
     val rotateUs: SampleRing.Summary
+) {
+    val poseFps: Float get() = framesPerSecond(poseCb, windowMs)
+    val handFps: Float get() = framesPerSecond(handCb, windowMs)
+}
+
+private fun framesPerSecond(frames: Int, elapsedMs: Long): Float =
+    if (elapsedMs > 0L) frames * 1_000f / elapsedMs else 0f
+
+data class PoseSessionPerf(
+    val elapsedMs: Long,
+    val callbacks: Int,
+    val withLandmarks: Int,
+    val latencySamples: Int,
+    val latency: SampleRing.Summary
 )
 
 /** Counters + rings for the 2 s `perf` line. */
-class PerfAggregator {
+class PerfAggregator(sessionSampleCapacity: Int = 4_096) {
     private var sub = 0
     private var poseCb = 0
     private var handCb = 0
@@ -117,17 +131,30 @@ class PerfAggregator {
     private var skewSignedSum = 0L
     private var skewN = 0
     private var lastHandTs = -1L
+    private val sessionPoseLat = SampleRing(sessionSampleCapacity)
+    private var firstSubmitMs: Long? = null
+    private var lastPoseCallbackMs: Long? = null
+    private var sessionPoseCallbacks = 0
+    private var sessionPoseWithLandmarks = 0
 
     /** One per frame handed to both models (counted in toProcessedLiveFrame). */
-    fun onSubmit() {
+    fun onSubmit(nowMs: Long) {
         sub++
+        if (firstSubmitMs == null) firstSubmitMs = nowMs
     }
 
     /** [nowMs] and [resultTs] are both `SystemClock.uptimeMillis()`-based (the submit stamp). */
     fun onPoseResult(nowMs: Long, resultTs: Long, hasPerson: Boolean) {
         poseCb++
         if (!hasPerson) nop++
-        poseLat.add(clampLatency(nowMs - resultTs))
+        val latencyMs = nowMs - resultTs
+        val validLatency = recordLatency(poseLat, latencyMs)
+        if (firstSubmitMs != null) {
+            lastPoseCallbackMs = nowMs
+            sessionPoseCallbacks++
+            if (hasPerson) sessionPoseWithLandmarks++
+            if (validLatency) sessionPoseLat.add(latencyMs)
+        }
         if (lastHandTs >= 0L) {
             val skew = resultTs - lastHandTs
             skewSignedSum += skew
@@ -138,7 +165,7 @@ class PerfAggregator {
 
     fun onHandResult(nowMs: Long, resultTs: Long) {
         handCb++
-        handLat.add(clampLatency(nowMs - resultTs))
+        recordLatency(handLat, nowMs - resultTs)
         lastHandTs = resultTs
     }
 
@@ -147,13 +174,14 @@ class PerfAggregator {
         rotateUs.add(rotateNs / 1_000L)
     }
 
-    /** A negative or absurd latency means the result timestamp is not the submit stamp we assume; count it. */
-    private fun clampLatency(latencyMs: Long): Long {
+    /** Count invalid timestamps without including them in percentiles. */
+    private fun recordLatency(samples: SampleRing, latencyMs: Long): Boolean {
         if (latencyMs < 0L || latencyMs > MAX_PLAUSIBLE_LATENCY_MS) {
             anomalies++
-            return 0L
+            return false
         }
-        return latencyMs
+        samples.add(latencyMs)
+        return true
     }
 
     fun takeWindow(windowMs: Long): PerfWindow {
@@ -176,6 +204,28 @@ class PerfAggregator {
         poseLat.reset(); handLat.reset(); skewAbs.reset(); convertUs.reset(); rotateUs.reset()
         skewSignedSum = 0L; skewN = 0
         return window
+    }
+
+    /** First analyzer input to the last pose callback, including calibration. */
+    fun poseSessionSummary(): PoseSessionPerf? {
+        val start = firstSubmitMs ?: return null
+        return PoseSessionPerf(
+            elapsedMs = (lastPoseCallbackMs ?: start) - start,
+            callbacks = sessionPoseCallbacks,
+            withLandmarks = sessionPoseWithLandmarks,
+            latencySamples = sessionPoseLat.total,
+            latency = sessionPoseLat.summary()
+        )
+    }
+
+    fun resetSession() {
+        takeWindow(0L)
+        lastHandTs = -1L
+        firstSubmitMs = null
+        lastPoseCallbackMs = null
+        sessionPoseCallbacks = 0
+        sessionPoseWithLandmarks = 0
+        sessionPoseLat.reset()
     }
 
     private companion object {
@@ -527,10 +577,9 @@ object CalFormat {
     fun visOrEmpty(x: Float): String = if (x.isNaN()) "EMPTY" else f2(x)
 
     private fun summaryMs(s: SampleRing.Summary): String =
-        "p50=${s.p50} p95=${s.p95} max=${s.max}"
+        if (s.n == 0) "p50=n/a p95=n/a max=n/a" else "p50=${s.p50} p95=${s.p95} max=${s.max}"
 
     fun perf(w: PerfWindow, thermal: String): String {
-        val seconds = if (w.windowMs <= 0L) 1f else w.windowMs / 1000f
         val sb = StringBuilder(320)
         sb.append("perf win_ms=").append(w.windowMs)
             .append(" sub=").append(w.sub)
@@ -539,8 +588,9 @@ object CalFormat {
             .append(" nop=").append(w.nop)
             .append(" drop_pose=").append(maxOf(0, w.sub - w.poseCb))
             .append(" drop_hand=").append(maxOf(0, w.sub - w.handCb))
-            .append(" fps_pose=").append(f1(w.poseCb / seconds))
-            .append(" fps_hand=").append(f1(w.handCb / seconds))
+            .append(" fps_pose=").append(f1(w.poseFps))
+            .append(" fps_pose_landmarks=").append(f1(framesPerSecond(w.poseCb - w.nop, w.windowMs)))
+            .append(" fps_hand=").append(f1(w.handFps))
             .append(" lat_pose_ms{").append(summaryMs(w.poseLat)).append('}')
             .append(" lat_hand_ms{").append(summaryMs(w.handLat)).append('}')
             .append(" skew_ms{abs_p50=").append(w.skewAbs.p50)
@@ -554,6 +604,18 @@ object CalFormat {
         if (w.latencyAnomalies > 0) sb.append(" lat_anomalies=").append(w.latencyAnomalies)
         sb.append(" thermal=").append(thermal)
         return sb.toString()
+    }
+
+    fun poseSessionPerf(s: PoseSessionPerf): String =
+        "pose_perf_summary elapsed_ms=${s.elapsedMs} pose_cb=${s.callbacks} pose_landmarks=${s.withLandmarks} " +
+            "fps_pose=${f1(framesPerSecond(s.callbacks, s.elapsedMs))} " +
+            "fps_pose_landmarks=${f1(framesPerSecond(s.withLandmarks, s.elapsedMs))} " +
+            "lat_pose_ms{${summaryMs(s.latency)}} lat_used=${s.latency.n} lat_samples=${s.latencySamples} " +
+            "lat_anomalies=${s.callbacks - s.latencySamples}"
+
+    fun repComplete(repCount: Int, frameMs: Long?, countedMs: Long): String {
+        val delayMs = frameMs?.let { countedMs - it }?.takeIf { it >= 0L }
+        return "rep_complete rep=$repCount frame_ms=${optMs(frameMs)} counted_ms=$countedMs delay_ms=${optMs(delayMs)}"
     }
 
     private fun perLandmark(values: IntArray): String {
@@ -696,13 +758,15 @@ object CalFormat {
         resolution: String,
         poseModel: String,
         handModel: String,
-        delegate: String,
+        activeDelegate: String,
+        fallbackReason: String,
         build: String,
         thermal: String
     ): String =
         "session ex=$exercise arm=$arm rom_min=${romMin?.let { f1(it.toFloat()) } ?: "n/a"} " +
             "device=${device.replace(' ', '_')} api=$api lens=$lens res=$resolution " +
-            "pose_model=$poseModel hand_model=$handModel delegate=$delegate build=$build thermal=$thermal"
+            "pose_model=$poseModel hand_model=$handModel active_delegate=$activeDelegate " +
+            "fallback_reason=$fallbackReason build=$build thermal=$thermal"
 
     /** One-off dump of the visibility/presence of the gated landmarks. NaN prints as EMPTY. */
     fun probe(indices: IntArray, vis: FloatArray, pres: FloatArray): String {
