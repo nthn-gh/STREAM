@@ -14,6 +14,10 @@ import kotlinx.coroutines.launch
 
 data class AuthUiState(
     val isRestoring: Boolean = true,
+    /** 0-100 for the startup loader: how far the saved sign-in restore has really got. */
+    val restoreProgress: Int = 0,
+    /** The restore itself failed (not "nobody was signed in"); the loader shows its error state. */
+    val restoreFailed: Boolean = false,
     val isLoading: Boolean = false,
     val isLoggedIn: Boolean = false,
     val userRole: String? = null,
@@ -157,10 +161,22 @@ class AuthViewModel : ViewModel() {
 
     fun restoreSession() {
         viewModelScope.launch {
-            _authState.value = _authState.value.copy(isRestoring = true, error = null)
-            val session = authRepository.restoreSession().getOrNull()
+            _authState.value = _authState.value.copy(
+                isRestoring = true,
+                restoreProgress = 0,
+                restoreFailed = false,
+                error = null
+            )
+            val result = authRepository.restoreSession { progress ->
+                _authState.update { it.copy(restoreProgress = progress) }
+            }
+            val session = result.getOrNull()
             if (session == null) {
-                _authState.value = AuthUiState(isRestoring = false)
+                _authState.value = AuthUiState(
+                    isRestoring = false,
+                    restoreProgress = if (result.isFailure) _authState.value.restoreProgress else 100,
+                    restoreFailed = result.isFailure
+                )
             } else {
                 applySession(session)
             }
@@ -186,6 +202,7 @@ class AuthViewModel : ViewModel() {
     private fun applySession(session: AuthSessionState) {
         _authState.value = AuthUiState(
             isRestoring = false,
+            restoreProgress = 100,
             isLoading = false,
             isLoggedIn = session.isEmailVerified,
             userRole = session.role,

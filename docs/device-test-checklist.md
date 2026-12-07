@@ -545,11 +545,27 @@ The step list, the Supabase API log lines to expect and the read-only confirmati
 
 **Expected:** as written; nothing submits that the button would refuse. Note anything that moved the wrong way: ______
 
-### SPL-1 Cold start shows the branded splash, no flash (B10, F-41)
+### SPL-1 Cold start shows the logo loader, no flash (B10, F-41; loader added later)
 1. Force-stop the app (Settings, Apps, STREAM, Force stop), then open it from the launcher. Do it signed in and signed out, and once with the phone in dark mode.
-2. Watch the first second.
+2. Watch from the first frame until Home or Login appears.
 
-**Expected:** a pale grey-white screen straight away (no white flash, no purple), then "STREAM", the spinner and "Loading…" until the sign-in is restored, then Home or Login. On Android 12 and later the system's own splash (launcher icon) comes first on the same pale colour. With TalkBack on, "Loading…" is read once. Note any frame that is white, black or coloured differently: ______
+**Expected:** a pale grey-white screen straight away (no white flash, no purple), then the STREAM logo, dim and breathing, in the middle (about 62% of the short side, never stretched). The neural nodes light up one after another along the network lines, a bright signal travels along each connection, energy crosses to the heartbeat (blue to cyan to teal), the heartbeat draws left to right and the brain lights, and a strong final heartbeat with a brief glow plays once before Home or Login appears. There is no spinner and no progress bar. Signed out it is quick (the restore is instant); signed in it follows the network. On Android 12 and later the system splash (launcher icon) comes first on the same pale colour. With TalkBack on, "Loading…" is read once. Note any white, black or oddly coloured frame, any stutter, and how long the whole thing took signed out and signed in: ______
+
+### SPL-2 Loader error state (loader added with the web port)
+1. Turn on airplane mode, force-stop the app, and open it while signed in.
+2. Watch the splash.
+
+**Expected:** if restoring the sign-in fails outright, the logo shows the restrained error look (the signal slows, one connection flickers, a thin amber ring on the last active node, the heartbeat dims) for about 1.6 seconds and the app then carries on to Login. The logo is never fully red. If it does not fail (restoring offline can succeed from the saved session) write "not reachable": ______
+
+### SPL-3 Loader with animations turned off (reduced motion)
+1. Settings, Accessibility, turn on **Remove animations** (or set animator duration scale to off in Developer options). Force-stop and open the app.
+
+**Expected:** no travelling dots, no node pop or scale, no logo scale-up at the end: the lines and nodes fade in, the heartbeat still reveals, and the completion is a brightness and glow fade only. It still hands over to Home or Login exactly once. Turn animations back on afterwards. Note anything that still moves a lot: ______
+
+### SPL-4 Loader smoothness and sizes (loader added with the web port)
+1. On the oldest or slowest phone you have, open the app cold three times. Also try a small phone and a tablet, and rotate if the device allows (the app is portrait only).
+
+**Expected:** the animation stays smooth (no visible stutter during the signal travel or the final glow), the logo stays centered and fully visible (nothing cut off, including during the glow), and it looks the same as the web loader at `/loader-preview.html`. Note the device and any dropped frames: ______
 
 ## Greeting, empty states and Try again (B11)
 

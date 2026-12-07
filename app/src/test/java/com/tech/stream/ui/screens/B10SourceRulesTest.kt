@@ -133,10 +133,12 @@ class B10SourceRulesTest {
     }
 
     @Test
-    fun theSplashIsTheBrandedLoadingScreenAndNotABareSpinner() {
+    fun theSplashIsTheLogoLoaderAndNotABareSpinner() {
         val nav = File(uiRoot, "screens/AppNavigation.kt").readText()
-        assertTrue("LoadingScreen(branded = true)" in nav)
+        assertTrue("StartupLoaderScreen(" in nav)
         assertFalse("CircularProgressIndicator" in nav)
+        val loader = File(uiRoot, "loader/StartupLoaderScreen.kt").readText()
+        assertFalse("CircularProgressIndicator" in loader)
     }
 
     @Test

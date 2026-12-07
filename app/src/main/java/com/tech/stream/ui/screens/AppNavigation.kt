@@ -12,7 +12,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.tech.stream.ui.components.LoadingScreen
+import com.tech.stream.ui.loader.StartupLoaderScreen
 import com.tech.stream.ui.screens.auth.EmailVerificationScreen
 import com.tech.stream.ui.screens.auth.ForgotPasswordScreen
 import com.tech.stream.ui.screens.auth.LoginScreen
@@ -55,23 +55,25 @@ fun AppNavigation(
         startDestination = startDestination
     ) {
         composable(NavRoutes.AUTH_GATE) {
-            LaunchedEffect(authState.isRestoring, authState.isLoggedIn, authState.requiresEmailVerification, authState.userRole) {
-                if (authState.isRestoring) return@LaunchedEffect
+            // The splash: the STREAM logo loader, driven by the real saved-sign-in restore. It plays its
+            // completion (or error) animation once the restore ends, then hands over here to navigate.
+            StartupLoaderScreen(
+                progress = authState.restoreProgress,
+                restoring = authState.isRestoring,
+                failed = authState.restoreFailed,
+                onDone = {
+                    val destination = when {
+                        authState.requiresEmailVerification -> NavRoutes.EMAIL_VERIFICATION
+                        authState.isLoggedIn && authState.userRole == "therapist" -> NavRoutes.THERAPIST_HOME
+                        authState.isLoggedIn -> NavRoutes.PATIENT_HOME
+                        else -> NavRoutes.LOGIN
+                    }
 
-                val destination = when {
-                    authState.requiresEmailVerification -> NavRoutes.EMAIL_VERIFICATION
-                    authState.isLoggedIn && authState.userRole == "therapist" -> NavRoutes.THERAPIST_HOME
-                    authState.isLoggedIn -> NavRoutes.PATIENT_HOME
-                    else -> NavRoutes.LOGIN
+                    navController.navigate(destination) {
+                        popUpTo(NavRoutes.AUTH_GATE) { inclusive = true }
+                    }
                 }
-
-                navController.navigate(destination) {
-                    popUpTo(NavRoutes.AUTH_GATE) { inclusive = true }
-                }
-            }
-
-            // The splash: the brand and a "Loading…" line while the saved sign-in is restored.
-            LoadingScreen(branded = true)
+            )
         }
 
         composable(NavRoutes.ONBOARDING) {

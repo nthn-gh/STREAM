@@ -83,7 +83,8 @@ class B8SourceRulesTest {
     @Test
     fun noScreenOrComponentWritesAScoreThresholdOrABandNameOfItsOwn() {
         val thresholds = Regex(""">=?\s*(90|70|50)(\.0)?f?\b|\b(90|70|50)f\b""")
-        val violations = uiRoot.walkTopDown().filter { it.isFile && it.extension == "kt" && "onboarding" !in it.path && "therapist" !in it.path }
+        // ui/loader is excluded: its 70 / 90 are stages of the startup animation (progress 0-100), not score bands.
+        val violations = uiRoot.walkTopDown().filter { it.isFile && it.extension == "kt" && "onboarding" !in it.path && "therapist" !in it.path && "/loader/" !in it.path.replace('\\', '/') }
             .flatMap { f -> codeLines(f).filter { (_, l) -> thresholds.containsMatchIn(l) }.map { (i, l) -> "${f.name}:${i + 1}: ${l.trim()}" } }
             .toList()
         assertTrue("Thresholds belong to ScoreBand:\n" + violations.joinToString("\n"), violations.isEmpty())

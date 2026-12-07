@@ -195,10 +195,17 @@ class AuthRepository {
 
     suspend fun getUserRole(userId: String): Result<String> = getUser(userId).map { it.role }
 
-    suspend fun restoreSession(): Result<AuthSessionState?> {
+    /**
+     * Restores the saved sign-in. [onProgress] (0-100) is told as each real step lands, for the startup
+     * loader: 30 once the saved sign-in has been looked up, 85 once the profile request has come back.
+     * Reaching 100 is the caller's job, when the whole restore is applied.
+     */
+    suspend fun restoreSession(onProgress: (Int) -> Unit = {}): Result<AuthSessionState?> {
         return try {
             val user = client.auth.currentUserOrNull() ?: return Result.success(null)
+            onProgress(RESTORE_PROGRESS_SIGN_IN_FOUND)
             val profile = getUser(user.id).getOrNull()
+            onProgress(RESTORE_PROGRESS_PROFILE_LOADED)
             Result.success(
                 AuthSessionState(
                     userId = user.id,
@@ -232,5 +239,7 @@ class AuthRepository {
 
     private companion object {
         const val TAG = "AuthRepository"
+        const val RESTORE_PROGRESS_SIGN_IN_FOUND = 30
+        const val RESTORE_PROGRESS_PROFILE_LOADED = 85
     }
 }
