@@ -10,12 +10,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,8 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -48,9 +43,6 @@ import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.theme.Slate100
 import com.tech.stream.ui.theme.Spacing
 import com.tech.stream.ui.theme.TextSecondary
-
-/** Smallest touch target for the demo's own buttons (the app's buttons use 52 dp). */
-internal val DEMO_BUTTON_SIZE = 52.dp
 
 /**
  * The one image loader for exercise demos: decodes animated GIFs with the platform ImageDecoder on
@@ -176,24 +168,5 @@ private fun DemoUnavailableBlock(modifier: Modifier = Modifier) {
             color = TextSecondary,
             textAlign = TextAlign.Center
         )
-    }
-}
-
-/** Round icon button of the demo controls: 52 dp, label read by a screen reader. */
-@Composable
-internal fun DemoIconButton(
-    icon: ImageVector,
-    label: String,
-    onClick: () -> Unit,
-    container: Color,
-    content: Color,
-    modifier: Modifier = Modifier
-) {
-    IconButton(
-        onClick = onClick,
-        modifier = modifier.size(DEMO_BUTTON_SIZE),
-        colors = IconButtonDefaults.iconButtonColors(containerColor = container, contentColor = content)
-    ) {
-        Icon(icon, contentDescription = label)
     }
 }

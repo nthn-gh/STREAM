@@ -5,8 +5,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -27,6 +31,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,6 +56,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.tech.stream.R
 import com.tech.stream.ml.RepCounter
+import com.tech.stream.ui.components.isLargeText
 import com.tech.stream.ui.components.rememberThrottled
 import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.screens.patient.LARGE_FONT_SCALE
@@ -92,7 +98,8 @@ internal fun BoxScope.SessionCameraOverlays(
     onBack: () -> Unit,
     onRetryCalibration: () -> Unit,
     onUseStandardThresholds: () -> Unit,
-    infoCardModifier: Modifier = Modifier
+    infoCardModifier: Modifier = Modifier,
+    demoState: SessionDemoState = rememberSessionDemoState()
 ) {
     IconButton(
         onClick = onBack,
@@ -120,33 +127,43 @@ internal fun BoxScope.SessionCameraOverlays(
         )
     }
 
-    // pill + info card, together never more than half the camera area (padding included)
-    Column(
-        modifier = Modifier
-            .align(Alignment.BottomCenter)
-            .heightIn(max = cameraHeight * SESSION_INFO_MAX_FRACTION)
-            .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
-    ) {
-        if (showsFormPill(uiState)) {
-            FormStatusPill(isGoodForm = uiState.isCorrectForm, coaching = uiState.feedbackText)
+    val demoInGetReady = uiState.isCalibrating && sessionDemoAddress(uiState.demoUrl) != null
+    if (demoInGetReady) {
+        // The get-ready card with its demo is taller than the plain prompt, so it gets exactly the room the
+        // info card leaves (the info card is measured first): the two can never overlap. The info card is
+        // as it always was, with the arm to use and the therapist's note.
+        Column(modifier = Modifier.fillMaxSize()) {
+            Spacer(Modifier.height(SESSION_CALIBRATION_CLEARANCE))
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                CalibrationOverlay(
+                    uiState = uiState,
+                    onRetry = onRetryCalibration,
+                    onUseStandardThresholds = onUseStandardThresholds,
+                    demoState = demoState
+                )
+            }
+            InfoStack(uiState, cameraHeight, infoCardModifier, Modifier.heightIn(max = cameraHeight * SESSION_INFO_MAX_FRACTION))
         }
-        ExerciseInfoCard(uiState = uiState, modifier = infoCardModifier.weight(1f, fill = false))
-    }
-
-    if (uiState.isCalibrating) {
-        CalibrationOverlay(
-            uiState = uiState,
-            onRetry = onRetryCalibration,
-            onUseStandardThresholds = onUseStandardThresholds,
-            // between the Back button / timer above and the info card below, and never taller than that:
-            // at large text the prompt scrolls instead of running over them
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = SESSION_CALIBRATION_CLEARANCE)
-                .heightIn(max = (cameraHeight - SESSION_CALIBRATION_CLEARANCE * 2).coerceAtLeast(0.dp))
+    } else {
+        InfoStack(
+            uiState, cameraHeight, infoCardModifier,
+            Modifier.align(Alignment.BottomCenter).heightIn(max = cameraHeight * SESSION_INFO_MAX_FRACTION)
         )
+
+        if (uiState.isCalibrating) {
+            CalibrationOverlay(
+                uiState = uiState,
+                onRetry = onRetryCalibration,
+                onUseStandardThresholds = onUseStandardThresholds,
+                demoState = demoState,
+                // between the Back button / timer above and the info card below, and never taller than that:
+                // at large text the prompt scrolls instead of running over them
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = SESSION_CALIBRATION_CLEARANCE)
+                    .heightIn(max = (cameraHeight - SESSION_CALIBRATION_CLEARANCE * 2).coerceAtLeast(0.dp))
+            )
+        }
     }
 
     cameraError?.let { error ->
@@ -165,6 +182,22 @@ internal fun BoxScope.SessionCameraOverlays(
                 textAlign = TextAlign.Center
             )
         }
+    }
+}
+
+/** The form pill and the exercise-info card, together never more than [modifier]'s height cap. */
+@Composable
+private fun InfoStack(uiState: ExerciseSessionUiState, cameraHeight: Dp, infoCardModifier: Modifier, modifier: Modifier) {
+    // pill + info card, together never more than half the camera area (padding included)
+    Column(
+        modifier = modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+    ) {
+        if (showsFormPill(uiState)) {
+            FormStatusPill(isGoodForm = uiState.isCorrectForm, coaching = uiState.feedbackText)
+        }
+        ExerciseInfoCard(uiState = uiState, modifier = infoCardModifier.weight(1f, fill = false))
     }
 }
 
@@ -389,94 +422,167 @@ private fun trackingStatus(uiState: ExerciseSessionUiState): String {
     return "$standard$armStatus • $handStatus"
 }
 
-/** Asks for the starting position, then holds still, over the camera on the scrim. */
+/**
+ * Asks for the starting position, then holds still, over the camera on the scrim.
+ *
+ * No demo: just the prompt. With a demo at normal text sizes: the demo on the LEFT ("Watch, then copy", the
+ * picture, Hide demo) and the prompt on the RIGHT, so the card stays short; the picture is as large as the
+ * card's room and width allow. Hidden, or at large text sizes (where the demo starts hidden): the prompt
+ * with the Show / Hide button under it. The card keeps to the room it is given and scrolls if the prompt
+ * needs more.
+ */
 @Composable
 internal fun CalibrationOverlay(
     uiState: ExerciseSessionUiState,
     onRetry: () -> Unit,
     onUseStandardThresholds: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    demoState: SessionDemoState = rememberSessionDemoState()
 ) {
+    val demoUrl = sessionDemoAddress(uiState.demoUrl)
+    val sideBySide = demoUrl != null && demoState.visible && !isLargeText()
     Card(
-        modifier = modifier.padding(horizontal = Spacing.xxl),
+        modifier = modifier
+            .padding(horizontal = if (sideBySide) Spacing.md else Spacing.xxl)
+            .testTag("calibration_card"),
         colors = CardDefaults.cardColors(containerColor = CameraScrim)
     ) {
-        Column(
-            modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(Spacing.xl),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Spacing.md)
-        ) {
-            when (uiState.calibrationPhase) {
-                CalibrationPhase.COUNTDOWN -> {
-                    Text(
-                        text = coachingText(SessionPhrases.CALIBRATE_START),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = White,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
-                    // calibration needs the hip in the picture: say so before it starts, not only when it fails
-                    Text(
-                        text = stringResource(R.string.frame_hint),
-                        modifier = Modifier.testTag("calibration_frame_hint"),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = White,
-                        textAlign = TextAlign.Center
-                    )
-                    // the count comes last: at large text the prompt scrolls and the sentence matters more than the number
-                    Text(
-                        text = uiState.calibrationCountdown.toString(),
-                        style = MaterialTheme.typography.displayMedium,
-                        color = White,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                CalibrationPhase.CAPTURING -> {
-                    Text(
-                        text = coachingText(SessionPhrases.HOLD_STILL_DOTS),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = White,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
-                    CircularProgressIndicator(
-                        progress = { uiState.calibrationProgress },
-                        color = PrimaryBlueLight,
-                        modifier = Modifier.size(64.dp)
-                    )
-                }
-                CalibrationPhase.FAILED -> {
-                    Text(
-                        text = coachingText(uiState.calibrationFailure ?: SessionPhrases.HOLD_STILL),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = White,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
-                    Button(
-                        onClick = onRetry,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlueSolid)
+        if (demoUrl == null) {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(Spacing.xl),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
+            ) {
+                CalibrationPrompt(uiState, onRetry, onUseStandardThresholds)
+            }
+        } else if (sideBySide) {
+            BoxWithConstraints {
+                val cardWidth = maxWidth
+                val cardHeight = maxHeight
+                val playing = sessionDemoPlaying(uiState.isPaused)
+                // as large as the card's height and width allow; the prompt keeps GET_READY_PROMPT_MIN_WIDTH
+                val byWidth = cardWidth - Spacing.md * 3 - GET_READY_PROMPT_MIN_WIDTH
+                val byHeight = if (cardHeight == Dp.Infinity) SESSION_DEMO_MAX_SIZE else
+                    cardHeight - Spacing.md * 2 - GET_READY_DEMO_CHROME_HEIGHT
+                val pictureSize = minOf(SESSION_DEMO_MAX_SIZE, byWidth, byHeight).coerceAtLeast(GET_READY_DEMO_MIN_PICTURE)
+                // Not enough room for even the smallest picture without scrolling to it: it starts hidden,
+                // with Show demo on screen (the same rule as large text), unless the patient chose otherwise.
+                val fits = cardHeight == Dp.Infinity ||
+                    cardHeight >= GET_READY_DEMO_MIN_PICTURE + GET_READY_DEMO_CHROME_HEIGHT + Spacing.md * 2
+                LaunchedEffect(fits) { if (!fits && !demoState.forced) demoState.visible = false }
+                Row(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(Spacing.md),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+                ) {
+                    GetReadyDemoColumn(demoUrl, uiState.exerciseName, demoState, playing, pictureSize)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
                     ) {
-                        Text(stringResource(R.string.action_try_again), color = White)
-                    }
-                    if (uiState.canUseStandardThresholds) {
-                        Text(
-                            text = stringResource(R.string.session_calib_hint),
-                            color = White,
-                            style = MaterialTheme.typography.bodyMedium,
-                            textAlign = TextAlign.Center
-                        )
-                        OutlinedButton(onClick = onUseStandardThresholds, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text(stringResource(R.string.session_calib_use_standard), color = White)
-                        }
+                        CalibrationPrompt(uiState, onRetry, onUseStandardThresholds)
                     }
                 }
-                CalibrationPhase.NONE, CalibrationPhase.DONE -> Unit
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(Spacing.xl),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
+            ) {
+                CalibrationPrompt(uiState, onRetry, onUseStandardThresholds)
+                SessionDemoBlock(
+                    demoUrl = demoUrl,
+                    exerciseName = uiState.exerciseName,
+                    state = demoState,
+                    playing = sessionDemoPlaying(uiState.isPaused),
+                    tagPrefix = GET_READY_DEMO_TAG,
+                    showCaption = true
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun ColumnScope.CalibrationPrompt(
+    uiState: ExerciseSessionUiState,
+    onRetry: () -> Unit,
+    onUseStandardThresholds: () -> Unit
+) {
+    when (uiState.calibrationPhase) {
+        CalibrationPhase.COUNTDOWN -> {
+            Text(
+                text = coachingText(SessionPhrases.CALIBRATE_START),
+                style = MaterialTheme.typography.bodyLarge,
+                color = White,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+            // calibration needs the hip in the picture: say so before it starts, not only when it fails
+            Text(
+                text = stringResource(R.string.frame_hint),
+                modifier = Modifier.testTag("calibration_frame_hint"),
+                style = MaterialTheme.typography.bodyMedium,
+                color = White,
+                textAlign = TextAlign.Center
+            )
+            // the count comes last: at large text the prompt scrolls and the sentence matters more than the number
+            Text(
+                text = uiState.calibrationCountdown.toString(),
+                style = MaterialTheme.typography.displayMedium,
+                color = White,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        CalibrationPhase.CAPTURING -> {
+            Text(
+                text = coachingText(SessionPhrases.HOLD_STILL_DOTS),
+                style = MaterialTheme.typography.bodyLarge,
+                color = White,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+            CircularProgressIndicator(
+                progress = { uiState.calibrationProgress },
+                color = PrimaryBlueLight,
+                modifier = Modifier.size(64.dp)
+            )
+        }
+        CalibrationPhase.FAILED -> {
+            Text(
+                text = coachingText(uiState.calibrationFailure ?: SessionPhrases.HOLD_STILL),
+                style = MaterialTheme.typography.bodyLarge,
+                color = White,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+            Button(
+                onClick = onRetry,
+                modifier = Modifier.heightIn(min = 48.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlueSolid)
+            ) {
+                Text(stringResource(R.string.action_try_again), color = White)
+            }
+            if (uiState.canUseStandardThresholds) {
+                Text(
+                    text = stringResource(R.string.session_calib_hint),
+                    color = White,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center
+                )
+                OutlinedButton(onClick = onUseStandardThresholds, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.session_calib_use_standard), color = White)
+                }
+            }
+        }
+        CalibrationPhase.NONE, CalibrationPhase.DONE -> Unit
     }
 }
 

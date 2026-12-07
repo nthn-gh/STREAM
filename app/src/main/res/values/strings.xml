@@ -111,6 +111,7 @@
     <string name="demo_play">Play demo</string>
     <string name="demo_hide">Hide demo</string>
     <string name="demo_show">Show demo</string>
+    <string name="demo_watch_then_copy">Watch, then copy</string>
     <string name="detail_tips_title">Before you start</string>
     <string name="detail_tip_side">Keep your %1$s and hand in view of the camera. Move steadily so the camera can follow you.</string>
     <string name="detail_tip_body">Keep your upper body in view of the camera. Move steadily so the camera can follow you.</string>

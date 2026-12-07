@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -301,8 +302,12 @@ private fun ExerciseSessionContent(
     val requestLeave = { if (askBeforeLeaving) showLeaveConfirm = true else onNavigateBack() }
     BackHandler(enabled = askBeforeLeaving) { showLeaveConfirm = true }
 
+    // Hide / show of the demo: one state for the get-ready card and the control panel.
+    val demoState = rememberSessionDemoState()
+
     SessionScreenLayout(
         uiState = uiState,
+        demoState = demoState,
         onTogglePause = {
             if (uiState.isPaused) sessionViewModel.resumeSession()
             else sessionViewModel.pauseSession()
@@ -399,7 +404,8 @@ private fun ExerciseSessionContent(
             onBack = requestLeave,
             onRetryCalibration = sessionViewModel::retryCalibration,
             onUseStandardThresholds = sessionViewModel::continueWithStandardThresholds,
-            infoCardModifier = Modifier.calDebugToggle()
+            infoCardModifier = Modifier.calDebugToggle(),
+            demoState = demoState
         )
 
         CalDebugOverlay(
@@ -504,6 +510,7 @@ internal fun SessionScreenLayout(
     uiState: ExerciseSessionUiState,
     onTogglePause: () -> Unit,
     onFinish: () -> Unit,
+    demoState: SessionDemoState = rememberSessionDemoState(),
     modifier: Modifier = Modifier,
     camera: @Composable BoxWithConstraintsScope.() -> Unit
 ) {
@@ -534,6 +541,7 @@ internal fun SessionScreenLayout(
                 uiState = uiState,
                 onTogglePause = onTogglePause,
                 onFinish = onFinish,
+                demoState = demoState,
                 modifier = Modifier.heightIn(max = maxPanelHeight)
             )
         }
@@ -619,6 +627,7 @@ internal fun SessionControlPanel(
     uiState: ExerciseSessionUiState,
     onTogglePause: () -> Unit,
     onFinish: () -> Unit,
+    demoState: SessionDemoState = rememberSessionDemoState(),
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -629,55 +638,47 @@ internal fun SessionControlPanel(
     ) {
         Column(modifier = Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             // Takes only the room left above the buttons, and scrolls if there is more than that.
-            Column(
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(Spacing.md)
-            ) {
-                // Always visible while exercising: stop if it hurts, and a one-tap way to the dialer.
-                // At the top of the panel, away from Pause/Finish, so it is not hit by accident.
-                // At large font sizes it shrinks to one sentence plus the button (never hidden).
-                EmergencyNoticeCard(
-                    compact = true,
-                    compactMessage = EmergencyCompactMessage.PAIN,
-                    collapseAtLargeFonts = true
-                )
-
-                // The rep counter, with the exercise demo beside it when there is one (never over the camera).
-                SessionDemoRow(demoUrl = uiState.demoUrl, exerciseName = uiState.exerciseName) {
-                    if (uiState.isTrackingSupported) {
-                        // The big number. A polite live region: the screen reader says "4 of 10 reps done"
-                        // when a rep is counted, without interrupting whatever it is reading.
-                        val repsDescription = stringResource(R.string.session_reps_desc, uiState.repsCompleted, uiState.targetReps)
-                        Text(
-                            text = stringResource(R.string.session_reps, uiState.repsCompleted, uiState.targetReps),
-                            modifier = Modifier
-                                .testTag("session_rep_counter")
-                                .semantics {
-                                    liveRegion = LiveRegionMode.Polite
-                                    contentDescription = repsDescription
-                                },
-                            style = MaterialTheme.typography.headlineLarge,
-                            color = White,
-                            fontWeight = FontWeight.Bold
+            val demoAddress = sessionDemoAddress(uiState.demoUrl)
+            val repsPhase = !uiState.isCalibrating
+            if (demoAddress == null) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md)
+                ) {
+                    PanelNotices()
+                    RepCounterContent(uiState)
+                }
+            } else if (repsPhase && demoState.repsVisible) {
+                // Shown by the patient: the picture goes under the counter and the panel grows by it.
+                BoxWithConstraints(modifier = Modifier.weight(1f, fill = false)) {
+                    val scrollAreaMax = maxHeight
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                        DemoBelowContent(
+                            viewportMax = scrollAreaMax,
+                            gap = Spacing.md,
+                            minBlockHeight = GET_READY_DEMO_MIN_PICTURE,
+                            content = { DemoPanelTop(uiState, demoState, showButton = true) },
+                            demo = {
+                                RepsDemoPicture(
+                                    demoUrl = demoAddress,
+                                    exerciseName = uiState.exerciseName,
+                                    playing = sessionDemoPlaying(uiState.isPaused)
+                                )
+                            }
                         )
-                    } else {
-                        Column {
-                            Text(
-                                text = stringResource(R.string.session_target_untracked, uiState.targetSets, uiState.targetReps),
-                                // already large at big text sizes, so a step smaller there keeps it on screen
-                                style = if (isLargeText()) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleLarge,
-                                color = White,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = stringResource(R.string.session_untracked_help),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = White
-                            )
-                        }
                     }
+                }
+            } else {
+                // Same height in get-ready and in the reps (the button's row is reserved in both), so the
+                // camera does not resize when the reps start.
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    DemoPanelTop(uiState, demoState, showButton = repsPhase)
                 }
             }
 
@@ -694,6 +695,86 @@ internal fun SessionControlPanel(
                     FinishButton(uiState, onFinish, Modifier.weight(1f))
                 }
             }
+        }
+    }
+}
+
+/**
+ * The panel's upper part for an exercise with a demo: the safety card, then the rep counter with the
+ * Show / Hide demo button beside it (under it at large text sizes). [showButton] false (while getting
+ * ready, the demo is in the card over the camera) keeps the same room empty, so the panel has the same
+ * height in both phases.
+ */
+@Composable
+private fun DemoPanelTop(uiState: ExerciseSessionUiState, demoState: SessionDemoState, showButton: Boolean) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+        PanelNotices()
+        val button: @Composable () -> Unit = {
+            DemoVisibilityButton(demoState.repsVisible, "session_demo", demoState::toggleReps)
+        }
+        if (isLargeText()) {
+            RepCounterContent(uiState)
+            if (showButton) button() else Spacer(Modifier.height(DEMO_BUTTON_MIN_HEIGHT))
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = DEMO_BUTTON_MIN_HEIGHT),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(modifier = Modifier.weight(1f, fill = false)) { RepCounterContent(uiState) }
+                Spacer(Modifier.weight(1f))
+                if (showButton) button()
+            }
+        }
+    }
+}
+
+/**
+ * Always visible while exercising: stop if it hurts, and a one-tap way to the dialer.
+ * At the top of the panel, away from Pause/Finish, so it is not hit by accident.
+ * At large font sizes it shrinks to one sentence plus the button (never hidden).
+ */
+@Composable
+private fun PanelNotices() {
+    EmergencyNoticeCard(
+        compact = true,
+        compactMessage = EmergencyCompactMessage.PAIN,
+        collapseAtLargeFonts = true
+    )
+}
+
+@Composable
+private fun RepCounterContent(uiState: ExerciseSessionUiState) {
+    if (uiState.isTrackingSupported) {
+        // The big number. A polite live region: the screen reader says "4 of 10 reps done"
+        // when a rep is counted, without interrupting whatever it is reading.
+        val repsDescription = stringResource(R.string.session_reps_desc, uiState.repsCompleted, uiState.targetReps)
+        Text(
+            text = stringResource(R.string.session_reps, uiState.repsCompleted, uiState.targetReps),
+            modifier = Modifier
+                .testTag("session_rep_counter")
+                .semantics {
+                    liveRegion = LiveRegionMode.Polite
+                    contentDescription = repsDescription
+                },
+            style = MaterialTheme.typography.headlineLarge,
+            color = White,
+            fontWeight = FontWeight.Bold
+        )
+    } else {
+        Column {
+            Text(
+                text = stringResource(R.string.session_target_untracked, uiState.targetSets, uiState.targetReps),
+                // already large at big text sizes, so a step smaller there keeps it on screen
+                style = if (isLargeText()) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleLarge,
+                color = White,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = stringResource(R.string.session_untracked_help),
+                style = MaterialTheme.typography.bodyMedium,
+                color = White
+            )
         }
     }
 }

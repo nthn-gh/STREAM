@@ -122,6 +122,7 @@
     <string name="demo_play">I-play ang demo</string>
     <string name="demo_hide">Itago ang demo</string>
     <string name="demo_show">Ipakita ang demo</string>
+    <string name="demo_watch_then_copy">Panoorin, saka gayahin</string>
     <string name="detail_tips_title">Bago ka magsimula</string>
     <string name="detail_tip_side">Panatilihing kita ng camera ang iyong %1$s at kamay. Gumalaw nang dahan-dahan para masundan ka ng camera.</string>
     <string name="detail_tip_body">Panatilihing kita ng camera ang iyong itaas na katawan. Gumalaw nang dahan-dahan para masundan ka ng camera.</string>
