@@ -20,7 +20,7 @@ class RepCounterTest {
 
     private fun rad(deg: Float) = Math.toRadians(deg.toDouble())
 
-    private data class Frame(
+    internal data class Frame(
         val pose: List<NormalizedLandmark>,
         val hand: HandLandmarkerResult
     )
@@ -49,7 +49,7 @@ class RepCounterTest {
     }
 
     /** Shoulder-elbow-wrist angle == [degrees]; elbow beside the hip. */
-    private fun elbowFrame(degrees: Float, visibility: Float = 1f): Frame {
+    internal fun elbowFrame(degrees: Float, visibility: Float = 1f): Frame {
         val shoulder = 0.5f to 0.3f
         val elbow = 0.5f to 0.5f
         val hip = 0.5f to 0.7f
@@ -197,6 +197,7 @@ class RepCounterTest {
         assertEquals(1, last.repCount)
         assertNotNull(completed)
         assertEquals(130f, completed!!.completedRepPeakExcursion, 1f)
+        assertEquals(true, completed.completedRepRuleForm)
     }
 
     @Test
@@ -242,6 +243,7 @@ class RepCounterTest {
             val duplicate = feedAt(3_101L, 175f)
             assertEquals("RESET", duplicate.zone)
             assertFalse(duplicate.repCompleted)
+            assertNull(duplicate.completedRepRuleForm)
             assertEquals(1, duplicate.repCount)
             assertEquals(0f, duplicate.completedRepPeakExcursion, 0f)
             assertEquals(1, feedAt(3_250L, 175f).repCount)
@@ -267,6 +269,7 @@ class RepCounterTest {
         assertFalse(completed!!.isCalibrated)
         // Excursion is measured from the legacy 170 degree reference: |40 - 170| = 130.
         assertEquals(130f, completed.completedRepPeakExcursion, 1f)
+        assertEquals(true, completed.completedRepRuleForm)
     }
 
     @Test
@@ -287,6 +290,30 @@ class RepCounterTest {
     }
 
     @Test
+    fun `completed elbow rep retains a failed peak rule after reset`() {
+        val counter = RepCounter(RepCounter.ExerciseType.ELBOW_FLEXION, RepCounter.ArmSide.LEFT)
+        assertNull(counter.setBaseline(baseline(170f)))
+        val start = elbowFrame(170f)
+        counter.processLandmarks(start.pose, start.hand, 0L)
+
+        val elbow = 0.5f to 0.5f
+        val wrist = (elbow.first + 0.2f * sin(rad(40f)).toFloat()) to
+            (elbow.second + 0.2f * cos(rad(40f)).toFloat())
+        val weakPeak = Frame(
+            pose(0.5f to 0.7f, elbow, wrist, 0.5f to 0.9f),
+            hand(wrist.first, wrist.second)
+        )
+        val peak = counter.processLandmarks(weakPeak.pose, weakPeak.hand, 1_000L)
+        assertEquals("PEAK", peak.zone)
+        assertFalse(peak.isCorrectForm)
+
+        val completed = counter.processLandmarks(start.pose, start.hand, 2_000L)
+        assertTrue(completed.repCompleted)
+        assertEquals(false, completed.completedRepRuleForm)
+        assertTrue("reset-frame form is not evidence of peak form", completed.isCorrectForm)
+    }
+
+    @Test
     fun `calibrated shoulder flexion rejects a bent-elbow raise`() {
         val counter = RepCounter(RepCounter.ExerciseType.SHOULDER_FLEXION, RepCounter.ArmSide.LEFT)
         assertNull(counter.setBaseline(baseline(angle = 15f, elbowAngle = 178f)))
@@ -300,7 +327,13 @@ class RepCounterTest {
         val counter = RepCounter(RepCounter.ExerciseType.WRIST_BEND, RepCounter.ArmSide.LEFT)
         assertNull(counter.setBaseline(baseline(angle = 165f)))
 
-        assertEquals(1, counter.cycle(::wristFrame, from = 165f, to = 50f).repCount)
+        var completed: RepCounter.RepResult? = null
+        for (angle in listOf(165f, 165f, 100f, 50f, 50f, 100f, 165f)) {
+            val result = counter.feed(wristFrame(angle))
+            if (result.repCompleted) completed = result
+        }
+        assertEquals(1, completed?.repCount)
+        assertNull("wrist tracking gates do not judge bend form", completed?.completedRepRuleForm)
     }
 
     @Test

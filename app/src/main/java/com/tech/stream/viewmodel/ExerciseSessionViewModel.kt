@@ -93,6 +93,8 @@ class ExerciseSessionViewModel : ViewModel() {
     private var calibrator: BaselineCalibrator? = null
     private val calibrationLock = Any()
     private var accuracySampleCount = 0
+    private var failedRuleFormReps = 0
+    private var unobservedRuleFormReps = 0
 
     fun startSession(
         context: Context,
@@ -118,6 +120,8 @@ class ExerciseSessionViewModel : ViewModel() {
         calibrationJob?.cancel()
         calibrator = null
         accuracySampleCount = 0
+        failedRuleFormReps = 0
+        unobservedRuleFormReps = 0
         StreamCal.onSessionStart(context, exerciseType, assignedArm, exercise.romMinDegrees)
 
         viewModelScope.launch {
@@ -204,6 +208,13 @@ class ExerciseSessionViewModel : ViewModel() {
         }
 
         val result = repCounter?.processLandmarks(poseLandmarks, handResult, timestampMs) ?: return
+        if (result.repCompleted) {
+            when (result.completedRepRuleForm) {
+                false -> failedRuleFormReps++
+                null -> unobservedRuleFormReps++
+                true -> Unit
+            }
+        }
 
         // ROM is "degrees moved from the start position", scored once per completed rep at the
         // peak excursion reached. Scoring every frame would grade the resting pose as a miss.
@@ -441,6 +452,14 @@ class ExerciseSessionViewModel : ViewModel() {
             )
         }
         viewModelScope.launch {
+            val validation = sessionValidation(
+                tracked = state.isTrackingSupported,
+                repsCompleted = state.repsCompleted,
+                hasRomTarget = state.romMinDegrees?.let { it > 0.0 } == true,
+                calibrated = repCounter?.isCalibrated == true && !state.isUncalibrated,
+                failedRuleFormReps = failedRuleFormReps,
+                unobservedRuleFormReps = unobservedRuleFormReps
+            )
             sessionRepository.completeSession(
                 sessionId = sessionId,
                 exerciseId = state.exerciseId,
@@ -448,7 +467,9 @@ class ExerciseSessionViewModel : ViewModel() {
                 durationSeconds = state.elapsedSeconds,
                 rangeOfMotion = state.maxRangeOfMotion.takeIf { it > 0.0 },
                 accuracyScore = state.averageAccuracy,
-                notes = state.feedbackText
+                notes = state.feedbackText,
+                validationStatus = validation.status,
+                validationReason = validation.reason
             ).fold(
                 onSuccess = {
                     _uiState.update {
@@ -484,6 +505,8 @@ class ExerciseSessionViewModel : ViewModel() {
         feedbackEngine?.shutdown()
         feedbackEngine = null
         accuracySampleCount = 0
+        failedRuleFormReps = 0
+        unobservedRuleFormReps = 0
         _uiState.value = ExerciseSessionUiState()
     }
 
@@ -575,6 +598,26 @@ class ExerciseSessionViewModel : ViewModel() {
         return assignedArm?.let { "Show your ${it.displayName()} arm and hand in frame" }
             ?: "Position yourself in frame"
     }
+}
+
+internal data class SessionValidation(val status: String, val reason: String)
+
+/** Priority follows the first unmet prerequisite, then the observed rule outcome. */
+internal fun sessionValidation(
+    tracked: Boolean,
+    repsCompleted: Int,
+    hasRomTarget: Boolean,
+    calibrated: Boolean,
+    failedRuleFormReps: Int,
+    unobservedRuleFormReps: Int
+): SessionValidation = when {
+    !tracked -> SessionValidation("unavailable", "not_tracked")
+    repsCompleted == 0 -> SessionValidation("unavailable", "no_reps")
+    !hasRomTarget -> SessionValidation("unavailable", "no_rom_target")
+    !calibrated -> SessionValidation("limited", "uncalibrated")
+    failedRuleFormReps > 0 -> SessionValidation("limited", "form_failed")
+    unobservedRuleFormReps > 0 -> SessionValidation("limited", "form_not_observed")
+    else -> SessionValidation("supported", "ok")
 }
 
 private fun AssignedExerciseSide.toArmSide(): RepCounter.ArmSide {

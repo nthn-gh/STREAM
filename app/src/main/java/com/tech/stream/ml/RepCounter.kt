@@ -26,6 +26,8 @@ class RepCounter(
     private var debugZone: String? = null
     private var repJustCompleted = false
     private var completedRepPeakExcursion = 0f
+    private var pendingPeakRuleForm: Boolean? = null
+    private var completedRepRuleForm: Boolean? = null
 
     enum class ExerciseType {
         ELBOW_FLEXION,
@@ -78,6 +80,8 @@ class RepCounter(
         val repCompleted: Boolean = false,
         /** Largest excursion reached during the rep that just completed; 0 otherwise. */
         val completedRepPeakExcursion: Float = 0f,
+        /** Existing peak rule verdict for this completed rep; null means no credible rule was observed. */
+        val completedRepRuleForm: Boolean? = null,
         val isCalibrated: Boolean = false,
         /**
          * Debug telemetry only (nothing reads these to decide anything): the zone this frame fell in
@@ -230,6 +234,7 @@ class RepCounter(
     ): RepResult {
         repJustCompleted = false
         completedRepPeakExcursion = 0f
+        completedRepRuleForm = null
 
         val leftArm = extractArmPose(poseLandmarks, ArmSide.LEFT)
         val rightArm = extractArmPose(poseLandmarks, ArmSide.RIGHT)
@@ -287,6 +292,7 @@ class RepCounter(
             excursion = excursion,
             repCompleted = repJustCompleted,
             completedRepPeakExcursion = completedRepPeakExcursion,
+            completedRepRuleForm = completedRepRuleForm,
             isCalibrated = isCalibrated,
             zone = debugZone,
             gate = debugGate,
@@ -377,6 +383,7 @@ class RepCounter(
                 startFeedback = "Start moving your $armLabel arm",
                 peakFeedback = "Nice. Return your $armLabel arm slowly",
                 peakForm = if (flexedSide) wristAboveElbow else true,
+                ruleFormObserved = flexedSide,
                 weakPeakFeedback = "Lift your $armLabel hand a little higher"
             )
         }
@@ -413,6 +420,7 @@ class RepCounter(
                 startFeedback = "Start raising your $armLabel arm",
                 peakFeedback = "Good height. Lower your $armLabel arm with control",
                 peakForm = true,
+                ruleFormObserved = true,
                 weakPeakFeedback = null
             )
         }
@@ -441,6 +449,7 @@ class RepCounter(
                 startFeedback = "Bend your $armLabel wrist through the full range",
                 peakFeedback = "Nice bend. Bring your $armLabel wrist back slowly",
                 peakForm = true,
+                ruleFormObserved = false,
                 weakPeakFeedback = null
             )
         }
@@ -455,12 +464,16 @@ class RepCounter(
         startFeedback: String,
         peakFeedback: String,
         peakForm: Boolean,
+        ruleFormObserved: Boolean,
         weakPeakFeedback: String?
     ) {
         debugZone = zone.name
         when (zone) {
             Zone.RESET -> {
-                feedback = if (isInUpPosition && tryCompleteRep(timestampMs)) repFeedback else startFeedback
+                val counted = isInUpPosition && tryCompleteRep(timestampMs)
+                feedback = if (counted) repFeedback else startFeedback
+                if (counted) completedRepRuleForm = pendingPeakRuleForm
+                pendingPeakRuleForm = null
                 isInUpPosition = false
                 isCorrectForm = true
                 runningPeakExcursion = 0f
@@ -468,6 +481,12 @@ class RepCounter(
             Zone.PEAK -> {
                 runningPeakExcursion = maxOf(runningPeakExcursion, excursion)
                 isInUpPosition = true
+                val observedForm = if (ruleFormObserved) peakForm else null
+                pendingPeakRuleForm = when {
+                    observedForm == false || pendingPeakRuleForm == false -> false
+                    observedForm == true -> true
+                    else -> pendingPeakRuleForm
+                }
                 isCorrectForm = peakForm
                 feedback = if (peakForm || weakPeakFeedback == null) peakFeedback else weakPeakFeedback
             }
@@ -608,6 +627,8 @@ class RepCounter(
         runningPeakExcursion = 0f
         repJustCompleted = false
         completedRepPeakExcursion = 0f
+        pendingPeakRuleForm = null
+        completedRepRuleForm = null
         feedback = "Get ready..."
         isCorrectForm = true
         trackedArm = preferredArm

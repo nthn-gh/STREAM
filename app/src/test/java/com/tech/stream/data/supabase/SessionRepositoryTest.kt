@@ -28,7 +28,8 @@ class SessionRepositoryTest {
     private fun complete(repo: SessionRepository) = runBlocking {
         repo.completeSession(
             sessionId = "s1", exerciseId = "e1", repsCompleted = 8, durationSeconds = 95,
-            rangeOfMotion = 91.0, accuracyScore = 82.5, notes = "Keep going"
+            rangeOfMotion = 91.0, accuracyScore = 82.5, notes = "Keep going",
+            validationStatus = "supported", validationReason = "ok"
         )
     }
 
@@ -51,7 +52,7 @@ class SessionRepositoryTest {
         assertTrue(body, Regex("\"completed_at\":\"[^\"]+\"").containsMatchIn(body))
 
         val log = server.sent[1].body
-        listOf("\"session_id\":\"s1\"", "\"exercise_id\":\"e1\"", "\"reps_completed\":8", "\"accuracy_score\":82.5", "\"range_of_motion\":91.0", "\"notes\":\"Keep going\"")
+        listOf("\"session_id\":\"s1\"", "\"exercise_id\":\"e1\"", "\"reps_completed\":8", "\"accuracy_score\":82.5", "\"range_of_motion\":91.0", "\"notes\":\"Keep going\"", "\"validation_status\":\"supported\"", "\"validation_reason\":\"ok\"")
             .forEach { assertTrue("$it in $log", log.contains(it)) }
     }
 
@@ -82,6 +83,18 @@ class SessionRepositoryTest {
         val result = complete(SessionRepository(server.client))
         assertTrue(result.isFailure)
         assertEquals(listOf("PATCH", "POST"), server.sent.map { it.method })
+    }
+
+    @Test
+    fun anOldSchemaRejectsTheNewLogFieldsWithoutAProductionFallback() {
+        val server = MockSupabase { r ->
+            if (r.method == "PATCH") ok(sessionRow)
+            else FakeReply(HttpStatusCode.BadRequest, """{"message":"validation_status column missing"}""")
+        }
+        val result = complete(SessionRepository(server.client))
+        assertTrue(result.isFailure)
+        assertEquals(listOf("PATCH", "POST"), server.sent.map { it.method })
+        assertTrue(server.sent.last().body.contains("\"validation_status\":\"supported\""))
     }
 
     // ------------------------------------------------------------------ pause and resume

@@ -107,7 +107,9 @@ class SessionRepository(private val client: SupabaseClient = supabase) {
         durationSeconds: Int,
         rangeOfMotion: Double?,
         accuracyScore: Double,
-        notes: String?
+        notes: String?,
+        validationStatus: String,
+        validationReason: String
     ): Result<Unit> {
         return try {
             val completedAt = OffsetDateTime.now().toString()
@@ -129,6 +131,8 @@ class SessionRepository(private val client: SupabaseClient = supabase) {
                     accuracyScore = accuracyScore,
                     rangeOfMotion = rangeOfMotion,
                     notes = notes,
+                    validationStatus = validationStatus,
+                    validationReason = validationReason,
                     createdAt = completedAt
                 )
             )
@@ -309,5 +313,7 @@ private data class SessionLogInsertPayload(
     @SerialName("accuracy_score") val accuracyScore: Double,
     @SerialName("range_of_motion") val rangeOfMotion: Double?,
     val notes: String?,
+    @SerialName("validation_status") val validationStatus: String,
+    @SerialName("validation_reason") val validationReason: String,
     @SerialName("created_at") val createdAt: String
 )
