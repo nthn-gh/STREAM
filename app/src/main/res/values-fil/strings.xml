@@ -25,13 +25,9 @@
     <string name="detail_loading_title">Kinukuha ang iyong exercise…</string>
     <string name="detail_unavailable_title">Hindi namin maipakita ang exercise na ito ngayon</string>
     <string name="detail_unavailable_message">Tingnan ang iyong koneksyon at subukan muli. Kung patuloy itong mangyari, magpadala ng mensahe sa iyong therapist.</string>
-    <!--
-        TODO(REVIEWER): native-speaker sign-off for camera_ask_message. Ending B is in use:
-        "...ay sine-save at makikita ng iyong therapist." (chosen over "...sine-save para sa iyong therapist.",
-        because it says outright that the therapist can see the results).
-    -->
+    <!-- TODO(REVIEWER): native-speaker sign-off for the replay consent, camera and FAQ wording. -->
     <string name="camera_ask_title">Payagan ang camera para makapag-exercise</string>
-    <string name="camera_ask_message">Ginagamit ng STREAM ang front camera para makita ang iyong galaw at mabilang ang iyong reps. Hindi sine-save o ibinabahagi ang iyong video. Ang mga resulta ng iyong exercise, tulad ng reps at kung gaano kahusay ang iyong galaw, ay sine-save at makikita ng iyong therapist.</string>
+    <string name="camera_ask_message">Ginagamit ng STREAM ang front camera para makita ang iyong galaw at mabilang ang reps. Hindi sine-save ang video o tunog mula sa camera. Sa session, maaari mong piliing mag-save ng maikling, pinasimpleng balangkas ng galaw para sa nakatalagang therapist mo. Sample ng galaw ito, hindi video, at buburahin pagkalipas ng 30 araw. Maaari kang mag-exercise kahit hindi mag-save ng replay. Sine-save pa rin ang resulta ng exercise mo.</string>
     <string name="camera_ask_button">Payagan ang camera</string>
     <string name="camera_blocked_title">Naka-off ang camera para sa STREAM</string>
     <string name="camera_blocked_message">Hindi mabibilang ng STREAM ang iyong reps kung walang camera. Maaari mo itong i-on sa settings ng iyong telepono:</string>
@@ -184,8 +180,8 @@
     <string name="faq_5_a">Ang %1$s ay %2$d%% o higit pa sa iyong target na rep, ang %3$s ay %4$d%% o higit pa, ang %5$s ay %6$d%% o higit pa, at ang %7$s ay mas mababa sa %6$d%%.</string>
     <string name="faq_6_q">Paano ko ire-reset ang aking password?</string>
     <string name="faq_6_a">Sa login screen, i-tap ang \"Forgot your password?\" at ilagay ang iyong email. Magpapadala kami ng email na may link.</string>
-    <string name="faq_7_q">Sine-save o ibinabahagi ba ang aking video?</string>
-    <string name="faq_7_a">Hindi. Hindi sine-save o ibinabahagi ang iyong video. Ang mga resulta ng iyong exercise, tulad ng reps at kung gaano kahusay ang iyong galaw, ay sine-save at makikita ng iyong therapist.</string>
+    <string name="faq_7_q">Ano ang makikita ng therapist ko mula sa camera?</string>
+    <string name="faq_7_a">Hindi sine-save ang video o tunog mula sa camera. Kung pipiliin mong i-record ang set para sa iyong therapist, ise-save ang maikling, pinasimpleng balangkas ng galaw para sa nakatalagang therapist mo at buburahin pagkalipas ng 30 araw. Sample ng galaw ito, hindi video. Maaari kang mag-exercise kahit hindi mag-save ng replay. Sine-save pa rin ang resulta ng exercise mo.</string>
     <string name="faq_8_q">Ano ang dapat kong gawin kung may nararamdaman akong sakit habang nag-e-exercise?</string>
     <string name="faq_8_a">Huminto kaagad at magpahinga. Magpadala ng mensahe sa iyong therapist. Huwag ipagpatuloy kung may matalas o biglaang sakit.</string>
     <string name="caregiver_subtitle">Magkasamang gagawin ang session</string>
@@ -306,6 +302,10 @@
     <string name="session_not_counted">Hindi awtomatikong binibilang ang mga rep</string>
     <string name="session_preparing">Inihahanda ang session...</string>
     <string name="session_saving">Sine-save ang session...</string>
+    <string name="replay_opt_in">I-record ang set para sa iyong therapist</string>
+    <string name="replay_disclosure">Sample ng galaw, hindi video. Hanggang 60 segundo ng pinasimpleng punto ng balikat, braso at balakang para sa nakatalagang therapist mo; buburahin pagkalipas ng 30 araw. Kapag naka-off, walang replay na ise-save.</string>
+    <string name="replay_not_saved">Hindi na-save ang replay ng sample ng galaw. Na-save ang resulta ng session mo.</string>
+    <string name="replay_continue">Magpatuloy sa resulta</string>
     <string name="session_reps">%1$d / %2$d na rep</string>
     <string name="session_reps_desc">%1$d sa %2$d na rep ang tapos na</string>
     <string name="session_target_untracked">Target: %1$d set × %2$d rep</string>

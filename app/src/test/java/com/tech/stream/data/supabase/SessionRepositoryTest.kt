@@ -13,6 +13,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import com.tech.stream.util.UserFacingException
 import com.tech.stream.util.UserMessages
+import com.tech.stream.ml.ReplayPayload
+import com.tech.stream.ml.SessionReplayRecording
 
 /**
  * The requests the session repository really sends, against a fake server (the exact method, path, body and
@@ -22,6 +24,35 @@ import com.tech.stream.util.UserMessages
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class SessionRepositoryTest {
+
+    private val replay = SessionReplayRecording(
+        consentedAt = "2026-12-08T10:00:00+08:00",
+        durationMs = 200,
+        payload = ReplayPayload(listOf(listOf(0) + List(24) { 0 }, listOf(200) + List(24) { 255 }))
+    )
+
+    @Test
+    fun replayInsertUsesContractJsonAndNeverRequestsTheRowBack() {
+        val server = MockSupabase { created() }
+        val result = runBlocking { SessionRepository(server.client).saveReplay("s1", replay) }
+        assertTrue(result.isSuccess)
+        assertEquals(listOf("POST /rest/v1/session_replays"), server.sent.map { "${it.method} ${it.path}" })
+        val sent = server.sent.single()
+        assertFalse(sent.prefer.orEmpty().contains("return=representation"))
+        listOf("\"session_id\":\"s1\"", "\"consent_version\":\"skeleton-replay-v1\"",
+            "\"consented_at\":\"2026-12-08T10:00:00+08:00\"", "\"model_name\":\"pose_landmarker_heavy.task\"",
+            "\"frame_count\":2", "\"duration_ms\":200", "\"payload\":{\"frames\":[[0,", "[200,")
+            .forEach { assertTrue("$it in ${sent.body}", it in sent.body) }
+        assertFalse("database default owns schema_version", "schema_version" in sent.body)
+    }
+
+    @Test
+    fun replayInsertFailureIsSeparateFromCompletedSession() {
+        val server = MockSupabase { FakeReply(HttpStatusCode.Forbidden, """{"message":"denied"}""") }
+        val result = runBlocking { SessionRepository(server.client).saveReplay("s1", replay) }
+        assertTrue(result.isFailure)
+        assertEquals(listOf("POST /rest/v1/session_replays"), server.sent.map { "${it.method} ${it.path}" })
+    }
 
     private val sessionRow = """[{"id":"s1","patient_id":"p1","plan_id":"pl1","exercise_id":"e1","started_at":"2026-10-14T10:36:39.855754+00:00","completed_at":"2026-10-14T10:50:00+00:00","status":"completed","duration_seconds":95,"created_at":"2026-10-14T10:36:39+00:00","reps_completed":0,"notes":null}]"""
 

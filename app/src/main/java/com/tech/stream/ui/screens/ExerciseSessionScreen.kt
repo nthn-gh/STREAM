@@ -39,6 +39,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
@@ -61,9 +62,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -78,7 +81,9 @@ import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarkerResult
 import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarkerResult
 import com.tech.stream.R
 import com.tech.stream.ui.components.ConfirmDialog
+import com.tech.stream.ui.components.ButtonVariant
 import com.tech.stream.ui.components.DeadEndScreen
+import com.tech.stream.ui.components.StreamButton
 import com.tech.stream.ui.components.isLargeText
 import com.tech.stream.debug.CalDebugOverlay
 import com.tech.stream.debug.StreamCal
@@ -94,6 +99,8 @@ import com.tech.stream.ui.screens.patient.LARGE_FONT_SCALE
 import com.tech.stream.ui.theme.CameraScrim
 import com.tech.stream.ui.theme.ErrorRedLight
 import com.tech.stream.ui.theme.Slate900
+import com.tech.stream.ui.theme.Slate700
+import com.tech.stream.ui.theme.Slate50
 import com.tech.stream.ui.theme.White
 import com.tech.stream.ui.theme.PrimaryBlueSolid
 import com.tech.stream.ui.theme.SuccessGreenSolid
@@ -181,13 +188,45 @@ internal fun CameraPermissionContent(
             }
         )
     } else {
-        DeadEndScreen(
-            title = stringResource(R.string.camera_ask_title),
-            message = stringResource(R.string.camera_ask_message),
-            primaryLabel = stringResource(R.string.camera_ask_button),
-            onPrimary = onAllow,
-            onBack = onNavigateBack
-        )
+        // At 2x text the disclosure needs its own scroll area; keep both exits on screen.
+        Column(
+            modifier = Modifier.fillMaxSize().background(Slate50).navigationBarsPadding().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.camera_ask_title),
+                    modifier = Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = Slate900,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = stringResource(R.string.camera_ask_message),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Slate700,
+                    textAlign = TextAlign.Center
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            StreamButton(
+                text = stringResource(R.string.camera_ask_button),
+                onClick = onAllow,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(16.dp))
+            StreamButton(
+                text = stringResource(R.string.action_go_back),
+                onClick = onNavigateBack,
+                modifier = Modifier.fillMaxWidth(),
+                variant = ButtonVariant.Secondary
+            )
+        }
     }
 }
 
@@ -242,6 +281,7 @@ private fun ExerciseSessionContent(
                     cameraError = null
                     val landmarks = result.landmarks().firstOrNull()
                     if (landmarks != null) {
+                        sessionViewModel.recordPoseSample(landmarks, result.timestampMs())
                         sessionViewModel.processLandmarks(landmarks, handResult, result.timestampMs())
                     }
                 }
@@ -280,6 +320,7 @@ private fun ExerciseSessionContent(
     DisposableEffect(Unit) {
         onDispose {
             disposed.set(true)
+            sessionViewModel.disposeReplayCapture()
             cameraProvider?.unbindAll()
             cameraExecutor.execute {
                 poseHelperRef[0]?.close()
@@ -316,6 +357,10 @@ private fun ExerciseSessionContent(
     SessionScreenLayout(
         uiState = uiState,
         demoState = demoState,
+        replayControl = {
+            if (uiState.isActive) ReplayOptInControl(uiState, sessionViewModel::setReplayConsent)
+        },
+        onContinueAfterReplayFailure = sessionViewModel::continueAfterReplayFailure,
         onTogglePause = {
             if (uiState.isPaused) sessionViewModel.resumeSession()
             else sessionViewModel.pauseSession()
@@ -490,7 +535,8 @@ internal fun SessionConfirmDialogs(
  * or while it is being saved there is nothing to lose (or the save is already under way), so Back just goes.
  */
 internal fun leaveNeedsConfirm(uiState: ExerciseSessionUiState): Boolean =
-    uiState.sessionId != null && !uiState.isStarting && !uiState.isPersisting && !uiState.isCompleted
+    uiState.sessionId != null && !uiState.isStarting && !uiState.isPersisting &&
+        !uiState.isCompleted && !uiState.replaySaveFailed
 
 /**
  * Whether Finish needs a question first: only when reps are counted automatically and the goal is not
@@ -522,6 +568,8 @@ internal fun SessionScreenLayout(
     onTogglePause: () -> Unit,
     onFinish: () -> Unit,
     demoState: SessionDemoState = rememberSessionDemoState(),
+    replayControl: (@Composable () -> Unit)? = null,
+    onContinueAfterReplayFailure: () -> Unit = {},
     modifier: Modifier = Modifier,
     camera: @Composable BoxWithConstraintsScope.() -> Unit
 ) {
@@ -542,6 +590,7 @@ internal fun SessionScreenLayout(
                 // area so it can never run past it (it scrolls if the text needs more room).
                 SessionBanners(
                     uiState = uiState,
+                    onContinueAfterReplayFailure = onContinueAfterReplayFailure,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .padding(start = 16.dp, top = SESSION_BANNER_TOP_OFFSET, end = 16.dp, bottom = 8.dp)
@@ -553,6 +602,7 @@ internal fun SessionScreenLayout(
                 onTogglePause = onTogglePause,
                 onFinish = onFinish,
                 demoState = demoState,
+                replayControl = replayControl,
                 modifier = Modifier.heightIn(max = maxPanelHeight)
             )
         }
@@ -561,11 +611,15 @@ internal fun SessionScreenLayout(
 
 /** "Preparing / Saving session..." and the error message, over the camera on a dark scrim. */
 @Composable
-private fun SessionBanners(uiState: ExerciseSessionUiState, modifier: Modifier = Modifier) {
+private fun SessionBanners(
+    uiState: ExerciseSessionUiState,
+    onContinueAfterReplayFailure: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val busy = uiState.isStarting || uiState.isPersisting
     val error = uiState.error
     val scrollState = rememberScrollState()
-    if (!busy && error == null) return
+    if (!busy && error == null && !uiState.replaySaveFailed) return
 
     Box(modifier = modifier.fillMaxWidth()) {
         Column(
@@ -590,6 +644,17 @@ private fun SessionBanners(uiState: ExerciseSessionUiState, modifier: Modifier =
                     // The icon means the message is not carried by colour alone.
                     Icon(StreamIcons.Warning, contentDescription = null, tint = ErrorRedLight)
                     Text(text = sessionErrorText(error), style = MaterialTheme.typography.bodyMedium, color = White)
+                }
+            }
+            if (uiState.replaySaveFailed) {
+                BannerCard {
+                    Icon(StreamIcons.Warning, contentDescription = null, tint = ErrorRedLight)
+                    Column {
+                        Text(stringResource(R.string.replay_not_saved), style = MaterialTheme.typography.bodyMedium, color = White)
+                        Button(onClick = onContinueAfterReplayFailure, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.replay_continue))
+                        }
+                    }
                 }
             }
         }
@@ -639,6 +704,7 @@ internal fun SessionControlPanel(
     onTogglePause: () -> Unit,
     onFinish: () -> Unit,
     demoState: SessionDemoState = rememberSessionDemoState(),
+    replayControl: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -660,6 +726,7 @@ internal fun SessionControlPanel(
                 ) {
                     PanelNotices()
                     RepCounterContent(uiState)
+                    replayControl?.invoke()
                 }
             } else if (repsPhase && demoState.repsVisible) {
                 // Shown by the patient: the picture goes under the counter and the panel grows by it.
@@ -679,6 +746,7 @@ internal fun SessionControlPanel(
                                 )
                             }
                         )
+                        replayControl?.invoke()
                     }
                 }
             } else {
@@ -690,6 +758,7 @@ internal fun SessionControlPanel(
                         .verticalScroll(rememberScrollState())
                 ) {
                     DemoPanelTop(uiState, demoState, showButton = repsPhase)
+                    replayControl?.invoke()
                 }
             }
 
@@ -707,6 +776,32 @@ internal fun SessionControlPanel(
                 }
             }
         }
+    }
+}
+
+@Composable
+internal fun ReplayOptInControl(uiState: ExerciseSessionUiState, onConsentChanged: (Boolean) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            Text(
+                text = stringResource(R.string.replay_opt_in),
+                style = MaterialTheme.typography.bodyLarge,
+                color = White,
+                modifier = Modifier.weight(1f)
+            )
+            val label = stringResource(R.string.replay_opt_in)
+            Switch(
+                checked = uiState.replayOptedIn,
+                onCheckedChange = onConsentChanged,
+                enabled = uiState.sessionId != null && !uiState.isPersisting,
+                modifier = Modifier.semantics { contentDescription = label }.testTag("session_replay_opt_in")
+            )
+        }
+        Text(
+            text = stringResource(R.string.replay_disclosure),
+            style = MaterialTheme.typography.bodySmall,
+            color = White
+        )
     }
 }
 

@@ -5,6 +5,7 @@ import com.tech.stream.data.model.PlanExercise
 import com.tech.stream.data.model.Session
 import com.tech.stream.data.model.SessionHistoryItem
 import com.tech.stream.data.model.SessionLog
+import com.tech.stream.ml.SessionReplayRecording
 import com.tech.stream.util.SafeLog
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.from
@@ -140,6 +141,28 @@ class SessionRepository(private val client: SupabaseClient = supabase) {
             Result.success(Unit)
         } catch (e: Exception) {
             SafeLog.warn(TAG, "completeSession failed (session=$sessionId)", e)
+            Result.failure(e)
+        }
+    }
+
+    /** Optional upload after a successful session save. Patient INSERT must not request a row back. */
+    suspend fun saveReplay(sessionId: String, recording: SessionReplayRecording): Result<Unit> {
+        return try {
+            require(recording.payload.isWithinLimits(recording.durationMs)) { "Replay exceeds its bounds" }
+            client.from("session_replays").insert(
+                SessionReplayInsertPayload(
+                    sessionId = sessionId,
+                    consentVersion = "skeleton-replay-v1",
+                    consentedAt = recording.consentedAt,
+                    modelName = "pose_landmarker_heavy.task",
+                    frameCount = recording.frameCount,
+                    durationMs = recording.durationMs,
+                    payload = recording.payload
+                )
+            )
+            Result.success(Unit)
+        } catch (e: Exception) {
+            SafeLog.warn(TAG, "Replay insert failed (session=$sessionId)", e)
             Result.failure(e)
         }
     }
@@ -316,4 +339,15 @@ private data class SessionLogInsertPayload(
     @SerialName("validation_status") val validationStatus: String,
     @SerialName("validation_reason") val validationReason: String,
     @SerialName("created_at") val createdAt: String
+)
+
+@Serializable
+private data class SessionReplayInsertPayload(
+    @SerialName("session_id") val sessionId: String,
+    @SerialName("consent_version") val consentVersion: String,
+    @SerialName("consented_at") val consentedAt: String,
+    @SerialName("model_name") val modelName: String,
+    @SerialName("frame_count") val frameCount: Int,
+    @SerialName("duration_ms") val durationMs: Int,
+    val payload: com.tech.stream.ml.ReplayPayload
 )

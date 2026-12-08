@@ -72,7 +72,7 @@ class SessionNotesRuleTest {
         // the only ViewModel calls from the screen are the ones that existed before B6
         val calls = Regex("""sessionViewModel(?:\.|::)(\w+)""").findAll(screen).map { it.groupValues[1] }.toSortedSet()
         assertEquals(
-            sortedSetOf("completeSession", "continueWithStandardThresholds", "pauseSession", "processLandmarks", "resumeSession", "retryCalibration", "setError", "uiState"),
+            sortedSetOf("completeSession", "continueAfterReplayFailure", "continueWithStandardThresholds", "disposeReplayCapture", "pauseSession", "processLandmarks", "recordPoseSample", "resumeSession", "retryCalibration", "setError", "setReplayConsent", "uiState"),
             calls
         )
     }

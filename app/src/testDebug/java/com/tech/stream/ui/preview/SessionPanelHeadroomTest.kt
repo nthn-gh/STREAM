@@ -1,7 +1,14 @@
 package com.tech.stream.ui.preview
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -13,9 +20,15 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.dp
+import com.tech.stream.ui.screens.session.ReplayOptInControl
+import com.tech.stream.ui.screens.session.SessionScreenLayout
+import com.tech.stream.ui.screens.session.SessionCameraOverlays
 import com.tech.stream.ui.theme.StreamTheme
+import com.tech.stream.viewmodel.ExerciseSessionUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -87,10 +100,13 @@ class SessionPanelHeadroomTest(
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                 // StreamTheme matters: without it Material's default type sizes are used and the
                 // measurement does not match the real screen.
-                StreamTheme { SessionPanelViewport(state = state, onCameraAreaMeasured = { cameraDp = it }) }
+                StreamTheme { SessionPanelViewportWithReplay(state = state, onCameraAreaMeasured = { cameraDp = it }) }
             }
         }
         rule.waitForIdle()
+
+        rule.onNodeWithTag("session_replay_opt_in").assertExists()
+        rule.onNodeWithText("Record this set for your therapist").assertExists()
 
         val pause = rule.onNodeWithTag("session_pause")
         val finish = rule.onNodeWithTag("session_finish")
@@ -204,5 +220,42 @@ class SessionPanelHeadroomTest(
             "camera area must stay at least 40% of the viewport but is ${cameraDp}dp",
             cameraDp >= VIEWPORT_HEIGHT_DP * 0.4f - 0.5f
         )
+
+        // The row may need scrolling at large text sizes, but its switch must remain reachable.
+        rule.onNodeWithTag("session_replay_opt_in")
+            .performScrollTo()
+            .assertFullyVisible("Replay opt-in switch")
+    }
+}
+
+/** Measures the real opt-in row inside the same session layout used by the app. */
+@Composable
+private fun SessionPanelViewportWithReplay(
+    state: ExerciseSessionUiState,
+    onCameraAreaMeasured: (Float) -> Unit
+) {
+    val density = LocalDensity.current.density
+    Box(Modifier.size(width = 360.dp, height = 800.dp)) {
+        SessionScreenLayout(
+            uiState = state,
+            onTogglePause = {},
+            onFinish = {},
+            replayControl = { ReplayOptInControl(state, {}) }
+        ) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .testTag("camera_area")
+                    .onSizeChanged { onCameraAreaMeasured(it.height / density) }
+            )
+            SessionCameraOverlays(
+                uiState = state,
+                cameraError = null,
+                cameraHeight = maxHeight,
+                onBack = {},
+                onRetryCalibration = {},
+                onUseStandardThresholds = {}
+            )
+        }
     }
 }

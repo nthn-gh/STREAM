@@ -15,6 +15,7 @@ import com.tech.stream.ml.AccuracyScorer
 import com.tech.stream.ml.BaselineCalibrator
 import com.tech.stream.ml.FeedbackEngine
 import com.tech.stream.ml.RepCounter
+import com.tech.stream.ml.SessionReplayRecorder
 import com.tech.stream.util.toUserMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -25,6 +26,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 enum class CalibrationPhase { NONE, COUNTDOWN, CAPTURING, FAILED, DONE }
+
+internal fun sessionSavedState(state: ExerciseSessionUiState, replayFailed: Boolean): ExerciseSessionUiState =
+    state.copy(
+        isPersisting = false,
+        isActive = false,
+        isPaused = false,
+        isCompleted = !replayFailed,
+        replaySaveFailed = replayFailed
+    )
 
 data class ExerciseSessionUiState(
     val isStarting: Boolean = false,
@@ -66,6 +76,8 @@ data class ExerciseSessionUiState(
     val calibrationFailedAttempts: Int = 0,
     /** True when the patient explicitly chose the standard (fixed) thresholds after failed calibration. */
     val isUncalibrated: Boolean = false,
+    val replayOptedIn: Boolean = false,
+    val replaySaveFailed: Boolean = false,
     val error: String? = null
 ) {
     val isCalibrating: Boolean
@@ -82,6 +94,7 @@ class ExerciseSessionViewModel : ViewModel() {
 
     private val sessionRepository = SessionRepository()
     private val accuracyScorer = AccuracyScorer()
+    private val replayRecorder = SessionReplayRecorder()
 
     private val _uiState = MutableStateFlow(ExerciseSessionUiState())
     val uiState: StateFlow<ExerciseSessionUiState> = _uiState.asStateFlow()
@@ -122,6 +135,7 @@ class ExerciseSessionViewModel : ViewModel() {
         accuracySampleCount = 0
         failedRuleFormReps = 0
         unobservedRuleFormReps = 0
+        replayRecorder.reset()
         StreamCal.onSessionStart(context, exerciseType, assignedArm, exercise.romMinDegrees)
 
         viewModelScope.launch {
@@ -261,6 +275,35 @@ class ExerciseSessionViewModel : ViewModel() {
         repCounter?.let { StreamCal.onRepFrame(result, it) } // after the rep count reaches UI state
 
         feedbackEngine?.speak(feedback)
+    }
+
+    fun setReplayConsent(optedIn: Boolean) {
+        val state = _uiState.value
+        if (!state.isActive || state.isPersisting || state.isCompleted) return
+        if (optedIn) {
+            replayRecorder.optIn()
+            if (state.isPaused) replayRecorder.pause()
+        } else {
+            replayRecorder.decline()
+        }
+        _uiState.update { it.copy(replayOptedIn = optedIn) }
+    }
+
+    /** Called only with a successful pose result; no camera frame or other landmarks are retained. */
+    fun recordPoseSample(poseLandmarks: List<NormalizedLandmark>, timestampMs: Long) {
+        val state = _uiState.value
+        if (state.isActive && !state.isPaused && !state.isPersisting && state.replayOptedIn &&
+            (state.calibrationPhase == CalibrationPhase.DONE || !state.isTrackingSupported)) {
+            replayRecorder.record(poseLandmarks, timestampMs)
+        }
+    }
+
+    fun disposeReplayCapture() = replayRecorder.dispose()
+
+    fun continueAfterReplayFailure() {
+        if (_uiState.value.replaySaveFailed) {
+            _uiState.update { it.copy(replaySaveFailed = false, isCompleted = true) }
+        }
     }
 
     // ---- Baseline calibration -------------------------------------------------------------
@@ -417,6 +460,7 @@ class ExerciseSessionViewModel : ViewModel() {
         if (!state.isActive || state.isPaused || state.isCalibrating) return
 
         timerJob?.cancel()
+        replayRecorder.pause()
         _uiState.update { it.copy(isPaused = true) }
         viewModelScope.launch {
             sessionRepository.pauseSession(sessionId, state.elapsedSeconds)
@@ -429,6 +473,7 @@ class ExerciseSessionViewModel : ViewModel() {
         if (!state.isPaused) return
 
         _uiState.update { it.copy(isPaused = false) }
+        replayRecorder.resume()
         startTimer()
         viewModelScope.launch {
             sessionRepository.resumeSession(sessionId, state.elapsedSeconds)
@@ -438,9 +483,12 @@ class ExerciseSessionViewModel : ViewModel() {
     fun completeSession(onComplete: (() -> Unit)? = null) {
         val state = _uiState.value
         val sessionId = state.sessionId ?: return
+        if (state.isPersisting || state.isCompleted || state.replaySaveFailed) return
 
         timerJob?.cancel()
         calibrationJob?.cancel()
+        replayRecorder.pause()
+        val replay = if (state.replayOptedIn) replayRecorder.snapshot() else null
         StreamCal.onSessionEnd()
         feedbackEngine?.stopSpeaking()
         _uiState.update {
@@ -472,15 +520,11 @@ class ExerciseSessionViewModel : ViewModel() {
                 validationReason = validation.reason
             ).fold(
                 onSuccess = {
-                    _uiState.update {
-                        it.copy(
-                            isPersisting = false,
-                            isActive = false,
-                            isPaused = false,
-                            isCompleted = true
-                        )
-                    }
-                    onComplete?.invoke()
+                    val replayFailed = state.replayOptedIn &&
+                        (replay == null || sessionRepository.saveReplay(sessionId, replay).isFailure)
+                    replayRecorder.dispose()
+                    _uiState.update { sessionSavedState(it, replayFailed) }
+                    if (!replayFailed) onComplete?.invoke()
                 },
                 onFailure = { error ->
                     _uiState.update {
@@ -507,6 +551,7 @@ class ExerciseSessionViewModel : ViewModel() {
         accuracySampleCount = 0
         failedRuleFormReps = 0
         unobservedRuleFormReps = 0
+        replayRecorder.reset()
         _uiState.value = ExerciseSessionUiState()
     }
 
@@ -520,6 +565,7 @@ class ExerciseSessionViewModel : ViewModel() {
         timerJob?.cancel()
         calibrationJob?.cancel()
         feedbackEngine?.shutdown()
+        replayRecorder.dispose()
     }
 
     private fun startTimer() {
