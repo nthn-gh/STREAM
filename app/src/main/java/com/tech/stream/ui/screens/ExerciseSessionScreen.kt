@@ -104,6 +104,7 @@ import com.tech.stream.util.toTrackingMessage
 import com.tech.stream.viewmodel.ExerciseSessionUiState
 import com.tech.stream.viewmodel.ExerciseSessionViewModel
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 import com.tech.stream.ui.theme.Spacing
 import com.tech.stream.ui.theme.StreamShapes
 
@@ -216,6 +217,8 @@ private fun ExerciseSessionContent(
     val uiState by sessionViewModel.uiState.collectAsStateWithLifecycle()
     val currentActive by rememberUpdatedState(uiState.isActive && !uiState.isPaused)
     val cameraExecutor = remember { Executors.newSingleThreadExecutor() }
+    val disposed = remember { AtomicBoolean(false) }
+    val poseHelperRef = remember { arrayOfNulls<PoseLandmarkerHelper>(1) }
 
     var poseResult by remember { mutableStateOf<PoseLandmarkerResult?>(null) }
     var handResult by remember { mutableStateOf<HandLandmarkerResult?>(null) }
@@ -224,15 +227,14 @@ private fun ExerciseSessionContent(
     var cameraError by remember { mutableStateOf<String?>(null) }
     var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
 
-    val poseLandmarkerHelper = remember {
-        PoseLandmarkerHelper(
-            context = context,
-            listener = object : PoseLandmarkerHelper.PoseLandmarkerListener {
+    val poseListener = remember {
+        object : PoseLandmarkerHelper.PoseLandmarkerListener {
                 override fun onResults(
                     result: PoseLandmarkerResult,
                     frameHeight: Int,
                     frameWidth: Int
                 ) {
+                    if (disposed.get()) return
                     StreamCal.onPoseResult(result)
                     poseResult = result
                     imageHeight = frameHeight
@@ -245,11 +247,11 @@ private fun ExerciseSessionContent(
                 }
 
                 override fun onError(error: String) {
+                    if (disposed.get()) return
                     cameraError = error
                     sessionViewModel.setError(error)
                 }
             }
-        )
     }
 
     val handLandmarkerHelper = remember {
@@ -261,12 +263,14 @@ private fun ExerciseSessionContent(
                     imageHeight: Int,
                     imageWidth: Int
                 ) {
+                    if (disposed.get()) return
                     StreamCal.onHandResult(result)
                     handResult = result
                     cameraError = null
                 }
 
                 override fun onError(error: String) {
+                    if (disposed.get()) return
                     Log.e("ExerciseSession", error)
                 }
             }
@@ -275,9 +279,13 @@ private fun ExerciseSessionContent(
 
     DisposableEffect(Unit) {
         onDispose {
+            disposed.set(true)
             cameraProvider?.unbindAll()
-            poseLandmarkerHelper.close()
-            handLandmarkerHelper.close()
+            cameraExecutor.execute {
+                poseHelperRef[0]?.close()
+                poseHelperRef[0] = null
+                handLandmarkerHelper.close()
+            }
             cameraExecutor.shutdown()
         }
     }
@@ -326,6 +334,7 @@ private fun ExerciseSessionContent(
 
                 val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
                 cameraProviderFuture.addListener({
+                    if (disposed.get()) return@addListener
                     val resolvedCameraProvider = cameraProviderFuture.get()
                     cameraProvider = resolvedCameraProvider
                     // Lens of the selector bound below (CameraSelector.DEFAULT_FRONT_CAMERA).
@@ -342,8 +351,10 @@ private fun ExerciseSessionContent(
                         .build()
                         .also { analysis ->
                             analysis.setAnalyzer(cameraExecutor) { imageProxy ->
-                                if (currentActive) {
+                                if (currentActive && !disposed.get()) {
                                     try {
+                                        val poseLandmarkerHelper = poseHelperRef[0]
+                                            ?: PoseLandmarkerHelper(ctx, poseListener).also { poseHelperRef[0] = it }
                                         val processedFrame = imageProxy.toProcessedLiveFrame()
                                         poseLandmarkerHelper.detectLiveStream(
                                             processedFrame.mpImage,

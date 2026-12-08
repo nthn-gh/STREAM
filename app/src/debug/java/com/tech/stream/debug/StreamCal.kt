@@ -71,6 +71,10 @@ object StreamCal {
     private var poseModel = "unknown"
     private var handModel = "unknown"
     private var activePoseDelegate = "unknown"
+    private var poseFallbackReason = "none"
+    private var poseInitMs: Long? = null
+    private var poseInitFinishedMs: Long? = null
+    private var firstPoseResultDone = false
     private var lens = "unknown"
     private var resolution = "unknown"
     @Volatile private var resolutionKnown = false
@@ -143,6 +147,10 @@ object StreamCal {
             probeDone = false
             resolutionKnown = false
             activePoseDelegate = "unknown"
+            poseFallbackReason = "none"
+            poseInitMs = null
+            poseInitFinishedMs = null
+            firstPoseResultDone = false
             capturing = false
             calibratorRef = null
             perf.resetSession()
@@ -172,7 +180,14 @@ object StreamCal {
     fun onModelInit(kind: String, modelAsset: String) {
         if (!on()) return
         synchronized(lock) {
-            if (kind == "pose") poseModel = modelAsset else handModel = modelAsset
+            when (kind) {
+                "pose" -> poseModel = modelAsset
+                "hand" -> handModel = modelAsset
+                "pose_delegate" -> activePoseDelegate = modelAsset
+                "pose_fallback_reason" -> poseFallbackReason = modelAsset
+                "pose_init_ms" -> poseInitMs = modelAsset.toLongOrNull()
+                "pose_init_finished_ms" -> poseInitFinishedMs = modelAsset.toLongOrNull()
+            }
         }
     }
 
@@ -222,7 +237,7 @@ object StreamCal {
                 poseModel = poseModel,
                 handModel = handModel,
                 activeDelegate = activePoseDelegate,
-                fallbackReason = "none",
+                fallbackReason = poseFallbackReason,
                 build = BuildConfig.BUILD_TYPE,
                 thermal = thermalNameLocked()
             )
@@ -268,9 +283,12 @@ object StreamCal {
         synchronized(lock) {
             if (!sessionActive) return
             if (!sessionLineDone && resolutionKnown) {
-                // The Lite helper uses MediaPipe's default delegate. A callback confirms it started.
-                activePoseDelegate = "CPU(default)"
                 emitSessionLineLocked()
+            }
+            if (!firstPoseResultDone) {
+                firstPoseResultDone = true
+                val afterInitMs = poseInitFinishedMs?.let { now - it }?.takeIf { it >= 0L }
+                emit("pose_first_result init_ms=${poseInitMs ?: "n/a"} after_init_ms=${afterInitMs ?: "n/a"} delegate=$activePoseDelegate fallback_reason=$poseFallbackReason")
             }
             perf.onPoseResult(now, resultTimestampMs, person)
             activitySinceTick = true
@@ -424,13 +442,13 @@ object StreamCal {
      */
     fun onRepFrame(result: RepCounter.RepResult, counter: RepCounter) {
         if (!on()) return
-        // This hook observes the completed counter decision before the UI state is published.
-        val countedMs = if (result.repCompleted) SystemClock.uptimeMillis() else null
+        // The caller invokes this after the completed count is published in UI state.
+        val uiStateMs = if (result.repCompleted) SystemClock.uptimeMillis() else null
         synchronized(lock) {
             if (!sessionActive) return
-            if (countedMs != null) {
+            if (uiStateMs != null) {
                 val submittedMs = poseFrame.get()?.submittedMs?.takeIf { it >= 0L }
-                emit(CalFormat.repComplete(result.repCount, submittedMs, countedMs))
+                emit(CalFormat.repComplete(result.repCount, submittedMs, uiStateMs))
             }
             repAgg.add(result.angle, result.excursion, result.zone, result.gate, result.repCount, result.advisoryGates)
             repBaseline = counter.baselineAngle

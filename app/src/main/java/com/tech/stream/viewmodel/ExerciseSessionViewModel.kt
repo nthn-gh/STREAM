@@ -204,7 +204,6 @@ class ExerciseSessionViewModel : ViewModel() {
         }
 
         val result = repCounter?.processLandmarks(poseLandmarks, handResult, timestampMs) ?: return
-        repCounter?.let { StreamCal.onRepFrame(result, it) } // debug telemetry (an empty stub in release)
 
         // ROM is "degrees moved from the start position", scored once per completed rep at the
         // peak excursion reached. Scoring every frame would grade the resting pose as a miss.
@@ -248,6 +247,7 @@ class ExerciseSessionViewModel : ViewModel() {
                 extendedFingerCount = result.extendedFingerCount
             )
         }
+        repCounter?.let { StreamCal.onRepFrame(result, it) } // after the rep count reaches UI state
 
         feedbackEngine?.speak(feedback)
     }

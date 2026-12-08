@@ -613,9 +613,9 @@ object CalFormat {
             "lat_pose_ms{${summaryMs(s.latency)}} lat_used=${s.latency.n} lat_samples=${s.latencySamples} " +
             "lat_anomalies=${s.callbacks - s.latencySamples}"
 
-    fun repComplete(repCount: Int, frameMs: Long?, countedMs: Long): String {
-        val delayMs = frameMs?.let { countedMs - it }?.takeIf { it >= 0L }
-        return "rep_complete rep=$repCount frame_ms=${optMs(frameMs)} counted_ms=$countedMs delay_ms=${optMs(delayMs)}"
+    fun repComplete(repCount: Int, frameMs: Long?, uiStateMs: Long): String {
+        val delayMs = frameMs?.let { uiStateMs - it }?.takeIf { it >= 0L }
+        return "rep_complete rep=$repCount frame_ms=${optMs(frameMs)} ui_state_ms=$uiStateMs frame_to_ui_state_ms=${optMs(delayMs)}"
     }
 
     private fun perLandmark(values: IntArray): String {

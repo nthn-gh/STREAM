@@ -437,18 +437,18 @@ class CalTelemetryCoreTest {
     }
 
     @Test
-    fun `rep complete reports the delay from the counted pose frame`() {
+    fun `rep complete reports the delay from the pose frame to UI state publish`() {
         assertEquals(
-            "rep_complete rep=4 frame_ms=1020 counted_ms=1088 delay_ms=68",
-            CalFormat.repComplete(repCount = 4, frameMs = 1_020L, countedMs = 1_088L)
+            "rep_complete rep=4 frame_ms=1020 ui_state_ms=1088 frame_to_ui_state_ms=68",
+            CalFormat.repComplete(repCount = 4, frameMs = 1_020L, uiStateMs = 1_088L)
         )
         assertEquals(
-            "rep_complete rep=5 frame_ms=n/a counted_ms=1200 delay_ms=n/a",
-            CalFormat.repComplete(repCount = 5, frameMs = null, countedMs = 1_200L)
+            "rep_complete rep=5 frame_ms=n/a ui_state_ms=1200 frame_to_ui_state_ms=n/a",
+            CalFormat.repComplete(repCount = 5, frameMs = null, uiStateMs = 1_200L)
         )
         assertEquals(
-            "rep_complete rep=6 frame_ms=1301 counted_ms=1300 delay_ms=n/a",
-            CalFormat.repComplete(repCount = 6, frameMs = 1_301L, countedMs = 1_300L)
+            "rep_complete rep=6 frame_ms=1301 ui_state_ms=1300 frame_to_ui_state_ms=n/a",
+            CalFormat.repComplete(repCount = 6, frameMs = 1_301L, uiStateMs = 1_300L)
         )
     }
 
@@ -524,18 +524,28 @@ class CalTelemetryCoreTest {
         )
         assertEquals(
             "session ex=ELBOW_FLEXION arm=LEFT rom_min=90.0 device=Pixel_7 api=34 lens=front res=640x480 rot=270 " +
-                "pose_model=pose_landmarker_lite.task hand_model=hand_landmarker.task " +
-                "active_delegate=CPU(default) fallback_reason=none " +
+                "pose_model=pose_landmarker_heavy.task hand_model=hand_landmarker.task " +
+                "active_delegate=GPU fallback_reason=none " +
                 "build=debug thermal=NONE",
             CalFormat.session(
                 "ELBOW_FLEXION", "LEFT", 90.0, "Pixel 7", 34, "front", "640x480 rot=270",
-                "pose_landmarker_lite.task", "hand_landmarker.task", "CPU(default)", "none", "debug", "NONE"
+                "pose_landmarker_heavy.task", "hand_landmarker.task", "GPU", "none", "debug", "NONE"
             )
         )
         assertEquals(
             "probe lm11{vis=0.99 pres=1.00} lm12{vis=EMPTY pres=EMPTY}",
             CalFormat.probe(intArrayOf(11, 12), floatArrayOf(0.99f, Float.NaN), floatArrayOf(1f, Float.NaN))
         )
+    }
+
+    @Test
+    fun `session line reports CPU fallback and GPU init reason`() {
+        val line = CalFormat.session(
+            "ELBOW_FLEXION", "LEFT", 90.0, "Pixel 7", 34, "front", "640x480 rot=270",
+            "pose_landmarker_heavy.task", "hand_landmarker.task", "CPU",
+            "GPU_INIT_MediaPipeException_CAUSED_BY_IllegalStateException", "debug", "NONE"
+        )
+        assertTrue(line, line.contains("active_delegate=CPU fallback_reason=GPU_INIT_MediaPipeException_CAUSED_BY_IllegalStateException"))
     }
 
     @Test

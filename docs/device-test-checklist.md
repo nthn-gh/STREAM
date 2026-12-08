@@ -614,3 +614,12 @@ The step list, the Supabase API log lines to expect and the read-only confirmati
 2. Open Progress.
 
 **Expected:** login works; the camera shows the skeleton overlay and reps count; the session saves ("Session complete"); it appears in Progress. R8 problems with MediaPipe or serialization show up only at runtime, so this must be run before any release.
+
+## D-011 Heavy: one paired phone test after all revisions
+
+Use the same phone for both runs. Put platform-tools on `PATH` and target `adb -s 30af3187`. Keep exercise, arm, ROM target, camera framing, lighting and movement pace the same. Capture `adb -s 30af3187 logcat -v time -s STREAM_CAL:D` for each run. Do not merge the logs.
+
+1. **Run 1, Lite baseline:** install `C:\Users\Ethan\stream\test-builds\stream-lite-baseline-c177186.apk`. Start a fresh session, complete 10 manually counted Elbow Flexion reps, then a fast set. Record the displayed count against the manual count and any duplicate or missed rep.
+2. **Run 2, Heavy:** install the D-011 Heavy debug APK and repeat the same 10 reps and fast set. Note a model-load crash, tracking interruption, or difference in displayed count.
+3. Compare elapsed-time pose FPS (callbacks and callbacks with landmarks), submit-to-result pose latency, frame-to-UI-state rep latency, GPU active delegate versus CPU fallback and its logged `fallback_reason`, and manual versus displayed counts. Check leave/re-enter and pause/resume. Record phone thermal state and resolution with each run.
+4. If Heavy is too slow, record the numbers and report them before any move to `full`. Nathan decides whether to change the model decision. Do not adjust calibration thresholds from this test without a separate review.
