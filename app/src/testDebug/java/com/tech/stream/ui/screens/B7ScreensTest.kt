@@ -1,6 +1,7 @@
 package com.tech.stream.ui.screens
 
 import androidx.activity.ComponentActivity
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -8,6 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.AndroidComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -28,7 +31,9 @@ import com.tech.stream.ui.screens.patient.AssignedExerciseCard
 import com.tech.stream.ui.screens.patient.HomeStats
 import com.tech.stream.ui.screens.patient.PatientHomeContent
 import com.tech.stream.ui.screens.session.ExerciseDetailContent
+import com.tech.stream.ui.screens.session.CameraPermissionContent
 import com.tech.stream.ui.screens.session.SessionSummaryContent
+import com.tech.stream.ui.screens.patient.HelpScreen
 import com.tech.stream.ui.theme.StreamTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -37,6 +42,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.RuntimeEnvironment
+import java.util.Locale
 
 /** B7: Home, Exercises, Detail and Summary on a 360 x 800 dp phone at 1.0x, 1.3x and 2.0x text. */
 @OptIn(ExperimentalTestApi::class)
@@ -50,6 +57,25 @@ class B7ScreensTest {
             setContent {
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                    StreamTheme { Box(Modifier.width(360.dp).height(800.dp)) { content() } }
+                }
+            }
+            waitForIdle()
+            block()
+        }
+    }
+
+    private fun runFilipino(fontScale: Float, content: @Composable () -> Unit,
+                            block: AndroidComposeUiTest<ComponentActivity>.() -> Unit) {
+        runAndroidComposeUiTest<ComponentActivity> {
+            val base = RuntimeEnvironment.getApplication()
+            val configuration = Configuration(base.resources.configuration).apply { setLocale(Locale("fil")) }
+            val localized = base.createConfigurationContext(configuration)
+            setContent {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalContext provides localized,
+                    LocalConfiguration provides configuration,
+                    LocalDensity provides Density(density.density, fontScale)) {
                     StreamTheme { Box(Modifier.width(360.dp).height(800.dp)) { content() } }
                 }
             }
@@ -187,7 +213,7 @@ class B7ScreensTest {
     fun detailStartSessionIsPinnedAndFullyVisibleAtEverySizeAndStartsTheSession() {
         listOf(1.0f, 1.3f, 2.0f).forEach { scale ->
             val started = mutableListOf<String>()
-            run(scale, { ExerciseDetailContent(ExerciseFixtures.shoulder, onNavigateBack = {}, onStartSession = { started += it.exerciseId }) }) {
+            run(scale, { ExerciseDetailContent(ExerciseFixtures.shoulder, onNavigateBack = {}, onStartSession = { exercise, _, _ -> started += exercise.exerciseId }) }) {
                 val button = onNodeWithText("Start session").getBoundsInRoot()
                 assertTrue("Start session fully on screen at ${scale}x (bottom ${button.bottom})", button.bottom <= 800.dp && button.top >= 0.dp)
                 onNodeWithText("Start session").performClick()
@@ -197,10 +223,60 @@ class B7ScreensTest {
     }
 
     @Test
+    fun optionalSharingDisclosuresRemainReadableAtNormalAndDoubleTextSize() {
+        listOf(1.0f, 2.0f).forEach { scale ->
+            var choices: Pair<Boolean, Boolean>? = null
+            run(scale, { ExerciseDetailContent(ExerciseFixtures.shoulder, onNavigateBack = {},
+                onStartSession = { _, replay, video -> choices = replay to video }) }) {
+                onNodeWithText("Video of you, with no sound, for up to 60 seconds. Only your assigned therapist can see it. Deleted after 30 days. You can exercise without video; your results are saved either way.")
+                    .performScrollTo().assertIsDisplayed()
+                onNodeWithContentDescription("Record this set for your therapist")
+                    .performScrollTo().performClick()
+                onNodeWithContentDescription("Also record a video for your therapist")
+                    .performScrollTo().performClick()
+                onNodeWithText("Start session").performClick()
+                assertEquals(true to true, choices)
+            }
+        }
+    }
+
+    @Test
+    fun filipinoVideoDisclosureCanBeReadAtNormalAndDoubleTextSize() {
+        listOf(1.0f, 2.0f).forEach { scale ->
+            runFilipino(scale, { ExerciseDetailContent(ExerciseFixtures.shoulder,
+                onNavigateBack = {}, onStartSession = { _, _, _ -> }) }) {
+                onNodeWithText("Video mo, na walang tunog, hanggang 60 segundo. Ang nakatalagang therapist mo lang ang makakakita nito. Buburahin pagkalipas ng 30 araw. Maaari kang mag-exercise nang walang video; mase-save pa rin ang resulta mo.")
+                    .performScrollTo().assertIsDisplayed()
+                val start = onNodeWithText("Simulan ang session").getBoundsInRoot()
+                assertTrue("Filipino Start button fully visible at ${scale}x", start.bottom <= 800.dp)
+            }
+        }
+    }
+
+    @Test
+    fun filipinoCameraAndHelpDisclosuresScrollAtNormalAndDoubleTextSize() {
+        listOf(1.0f, 2.0f).forEach { scale ->
+            runFilipino(scale, { CameraPermissionContent(blocked = false,
+                onAllow = {}, onOpenSettings = {}, onNavigateBack = {}) }) {
+                onNodeWithText("Mase-save lang ang video", substring = true)
+                    .performScrollTo().assertIsDisplayed()
+                assertTrue(onNodeWithText("Payagan ang camera").getBoundsInRoot().bottom <= 800.dp)
+                assertTrue(onNodeWithText("Bumalik").getBoundsInRoot().bottom <= 800.dp)
+            }
+            runFilipino(scale, { HelpScreen(onNavigateBack = {}) }) {
+                onNodeWithText("Ano ang makikita ng therapist ko mula sa camera?")
+                    .performScrollTo().performClick()
+                onNodeWithText("Mase-save lang ang video", substring = true)
+                    .performScrollTo().assertIsDisplayed()
+            }
+        }
+    }
+
+    @Test
     fun detailAlwaysShowsTheSafetyLineAboveThePinnedStartButton() {
         listOf(ExerciseFixtures.shoulder, ExerciseFixtures.wristSparse).forEach { exercise ->
             listOf(1.0f, 1.3f, 2.0f).forEach { scale ->
-                run(scale, { ExerciseDetailContent(exercise, onNavigateBack = {}, onStartSession = {}) }) {
+                run(scale, { ExerciseDetailContent(exercise, onNavigateBack = {}, onStartSession = { _, _, _ -> }) }) {
                     val line = onNodeWithText("Stop if you feel pain or dizziness.")
                     line.assertIsDisplayed()
                     val button = onNodeWithText("Start session").getBoundsInRoot()
@@ -220,7 +296,7 @@ class B7ScreensTest {
 
     @Test
     fun detailPageScrollsToTheLastCardWhileTheButtonStaysPut() = run(2.0f, {
-        ExerciseDetailContent(ExerciseFixtures.shoulder, onNavigateBack = {}, onStartSession = {})
+        ExerciseDetailContent(ExerciseFixtures.shoulder, onNavigateBack = {}, onStartSession = { _, _, _ -> })
     }) {
         val before = onNodeWithText("Start session").getBoundsInRoot()
         onNodeWithText("Before you start").performScrollTo().assertIsDisplayed()
@@ -230,7 +306,7 @@ class B7ScreensTest {
     @Test
     fun detailTellsYouBeforeStartToHoldThePhoneUprightAndStandBackSoTheHipsShow() {
         listOf(1.0f, 2.0f).forEach { scale ->
-            run(scale, { ExerciseDetailContent(ExerciseFixtures.shoulder, onNavigateBack = {}, onStartSession = {}) }) {
+            run(scale, { ExerciseDetailContent(ExerciseFixtures.shoulder, onNavigateBack = {}, onStartSession = { _, _, _ -> }) }) {
                 onNodeWithText("Hold the phone upright and stand back so your head to your hips are in the picture.").performScrollTo().assertIsDisplayed()
             }
         }
@@ -238,7 +314,7 @@ class B7ScreensTest {
 
     @Test
     fun detailShowsOnlyWhatIsProvidedAndNeverTheVideoAddressOrInventedText() = run(1.0f, {
-        ExerciseDetailContent(ExerciseFixtures.wristSparse, onNavigateBack = {}, onStartSession = {})
+        ExerciseDetailContent(ExerciseFixtures.wristSparse, onNavigateBack = {}, onStartSession = { _, _, _ -> })
     }) {
         listOf("Joints to work", "Side to use", "Instructions", "From your therapist", "Demo video").forEach {
             assertEquals("$it should be hidden", 0, onAllNodes(hasText(it)).fetchSemanticsNodes().size)
@@ -250,7 +326,7 @@ class B7ScreensTest {
 
     @Test
     fun detailWithEverythingShowsTheDemoMessageNotTheUrl() = run(1.0f, {
-        ExerciseDetailContent(ExerciseFixtures.shoulder, onNavigateBack = {}, onStartSession = {})
+        ExerciseDetailContent(ExerciseFixtures.shoulder, onNavigateBack = {}, onStartSession = { _, _, _ -> })
     }) {
         onNodeWithText("Demo video").performScrollTo()
         onNodeWithText("A demo video is available for this exercise.").assertExists()

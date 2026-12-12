@@ -27,7 +27,7 @@
     <string name="detail_unavailable_message">Tingnan ang iyong koneksyon at subukan muli. Kung patuloy itong mangyari, magpadala ng mensahe sa iyong therapist.</string>
     <!-- TODO(REVIEWER): native-speaker sign-off for the replay consent, camera and FAQ wording. -->
     <string name="camera_ask_title">Payagan ang camera para makapag-exercise</string>
-    <string name="camera_ask_message">Ginagamit ng STREAM ang front camera para makita ang iyong galaw at mabilang ang reps. Hindi sine-save ang video o tunog mula sa camera. Sa session, maaari mong piliing mag-save ng maikling, pinasimpleng balangkas ng galaw para sa nakatalagang therapist mo. Sample ng galaw ito, hindi video, at buburahin pagkalipas ng 30 araw. Maaari kang mag-exercise kahit hindi mag-save ng replay. Sine-save pa rin ang resulta ng exercise mo.</string>
+    <string name="camera_ask_message">Ginagamit ng STREAM ang front camera para makita ang iyong galaw at mabilang ang reps. Mase-save lang ang video kung pipiliin mong ibahagi ito para sa session na iyon; walang ire-record na tunog. Maaari mo ring piliing mag-save ng maikli at pinasimpleng balangkas ng galaw para sa nakatalagang therapist mo. Parehong buburahin pagkalipas ng 30 araw. Maaari kang mag-exercise nang hindi ibinabahagi ang alinman dito. Mase-save pa rin ang resulta mo.</string>
     <string name="camera_ask_button">Payagan ang camera</string>
     <string name="camera_blocked_title">Naka-off ang camera para sa STREAM</string>
     <string name="camera_blocked_message">Hindi mabibilang ng STREAM ang iyong reps kung walang camera. Maaari mo itong i-on sa settings ng iyong telepono:</string>
@@ -70,7 +70,7 @@
     <string name="home_recent_title">Mga kamakailang gawain</string>
     <string name="home_recent_empty">Lalabas dito ang mga natapos mong session kapag nagsimula ka nang mag-exercise.</string>
     <string name="home_recent_detail">%1$s • %2$d sa %3$d na rep</string>
-    <string name="home_caregiver_title">Caregiver mode</string>
+    <string name="home_caregiver_title">Mode ng caregiver</string>
     <string name="home_caregiver_subtitle">Magkasamang subaybayan ang session ngayong araw</string>
     <string name="home_empty_plan_title">Wala pang naka-assign na exercise</string>
     <string name="home_empty_plan_message">Magdaragdag ng mga exercise ang iyong therapist para sa iyo.</string>
@@ -107,7 +107,7 @@
     <string name="detail_side_title">Aling bahagi ang gagamitin</string>
     <string name="detail_instructions_title">Mga tagubilin</string>
     <string name="detail_therapist_title">Mula sa iyong therapist</string>
-    <string name="detail_demo_title">Demo video</string>
+    <string name="detail_demo_title">Video ng demo</string>
     <string name="detail_demo_message">May demo video para sa exercise na ito.</string>
     <string name="detail_demo_gif_title">Demo</string>
     <string name="demo_coming_soon">Paparating pa ang demo</string>
@@ -181,7 +181,7 @@
     <string name="faq_6_q">Paano ko ire-reset ang aking password?</string>
     <string name="faq_6_a">Sa login screen, i-tap ang \"Forgot your password?\" at ilagay ang iyong email. Magpapadala kami ng email na may link.</string>
     <string name="faq_7_q">Ano ang makikita ng therapist ko mula sa camera?</string>
-    <string name="faq_7_a">Hindi sine-save ang video o tunog mula sa camera. Kung pipiliin mong i-record ang set para sa iyong therapist, ise-save ang maikling, pinasimpleng balangkas ng galaw para sa nakatalagang therapist mo at buburahin pagkalipas ng 30 araw. Sample ng galaw ito, hindi video. Maaari kang mag-exercise kahit hindi mag-save ng replay. Sine-save pa rin ang resulta ng exercise mo.</string>
+    <string name="faq_7_a">Mase-save lang ang video kung pipiliin mong ibahagi ito para sa session na iyon; walang ire-record na tunog. Maaari mo ring piliing mag-save ng maikli at pinasimpleng balangkas ng galaw para sa nakatalagang therapist mo. Parehong buburahin pagkalipas ng 30 araw. Maaari kang mag-exercise nang hindi ibinabahagi ang alinman dito. Mase-save pa rin ang resulta mo.</string>
     <string name="faq_8_q">Ano ang dapat kong gawin kung may nararamdaman akong sakit habang nag-e-exercise?</string>
     <string name="faq_8_a">Huminto kaagad at magpahinga. Magpadala ng mensahe sa iyong therapist. Huwag ipagpatuloy kung may matalas o biglaang sakit.</string>
     <string name="caregiver_subtitle">Magkasamang gagawin ang session</string>
@@ -306,6 +306,12 @@
     <string name="replay_disclosure">Sample ng galaw, hindi video. Hanggang 60 segundo ng pinasimpleng punto ng balikat, braso at balakang para sa nakatalagang therapist mo; buburahin pagkalipas ng 30 araw. Kapag naka-off, walang replay na ise-save.</string>
     <string name="replay_not_saved">Hindi na-save ang replay ng sample ng galaw. Na-save ang resulta ng session mo.</string>
     <string name="replay_continue">Magpatuloy sa resulta</string>
+    <string name="video_opt_in">Mag-record din ng video para sa iyong therapist</string>
+    <string name="video_disclosure">Video mo, na walang tunog, hanggang 60 segundo. Ang nakatalagang therapist mo lang ang makakakita nito. Buburahin pagkalipas ng 30 araw. Maaari kang mag-exercise nang walang video; mase-save pa rin ang resulta mo.</string>
+    <string name="video_unsupported">Hindi kayang mag-record ng video ng teleponong ito habang sinusubaybayan ang galaw mo.</string>
+    <string name="video_not_saved">Hindi na-save ang video. Na-save ang resulta ng session mo.</string>
+    <string name="video_continue">Magpatuloy sa resulta</string>
+    <string name="detail_sharing_title">Opsyonal na pagbabahagi sa iyong therapist</string>
     <string name="session_reps">%1$d / %2$d na rep</string>
     <string name="session_reps_desc">%1$d sa %2$d na rep ang tapos na</string>
     <string name="session_target_untracked">Target: %1$d set × %2$d rep</string>

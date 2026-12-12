@@ -91,6 +91,7 @@ import com.tech.stream.debug.calDebugToggle
 import com.tech.stream.ml.HandLandmarkerHelper
 import com.tech.stream.ml.PoseLandmarkerHelper
 import com.tech.stream.ml.toProcessedLiveFrame
+import com.tech.stream.media.SessionVideoRecorder
 import com.tech.stream.ui.components.PoseOverlayCanvas
 import com.tech.stream.ui.icons.StreamIcons
 import com.tech.stream.ui.screens.patient.EmergencyCompactMessage
@@ -255,6 +256,7 @@ private fun ExerciseSessionContent(
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by sessionViewModel.uiState.collectAsStateWithLifecycle()
     val currentActive by rememberUpdatedState(uiState.isActive && !uiState.isPaused)
+    val currentVideoRequested by rememberUpdatedState(uiState.videoOptedIn)
     val cameraExecutor = remember { Executors.newSingleThreadExecutor() }
     val disposed = remember { AtomicBoolean(false) }
     val poseHelperRef = remember { arrayOfNulls<PoseLandmarkerHelper>(1) }
@@ -321,6 +323,7 @@ private fun ExerciseSessionContent(
         onDispose {
             disposed.set(true)
             sessionViewModel.disposeReplayCapture()
+            sessionViewModel.disposeVideoCapture()
             cameraProvider?.unbindAll()
             cameraExecutor.execute {
                 poseHelperRef[0]?.close()
@@ -357,9 +360,6 @@ private fun ExerciseSessionContent(
     SessionScreenLayout(
         uiState = uiState,
         demoState = demoState,
-        replayControl = {
-            if (uiState.isActive) ReplayOptInControl(uiState, sessionViewModel::setReplayConsent)
-        },
         onContinueAfterReplayFailure = sessionViewModel::continueAfterReplayFailure,
         onTogglePause = {
             if (uiState.isPaused) sessionViewModel.resumeSession()
@@ -421,17 +421,37 @@ private fun ExerciseSessionContent(
                             }
                         }
 
-                    try {
-                        resolvedCameraProvider.unbindAll()
-                        resolvedCameraProvider.bindToLifecycle(
-                            lifecycleOwner,
-                            CameraSelector.DEFAULT_FRONT_CAMERA,
-                            preview,
-                            imageAnalyzer
-                        )
-                    } catch (error: Exception) {
-                        SafeLog.warn("ExerciseSession", "camera start failed", error)
-                        cameraError = error.toTrackingMessage()
+                    resolvedCameraProvider.unbindAll()
+                    if (currentVideoRequested) {
+                        try {
+                            val video = SessionVideoRecorder(ctx.applicationContext)
+                            resolvedCameraProvider.bindToLifecycle(
+                                lifecycleOwner, CameraSelector.DEFAULT_FRONT_CAMERA,
+                                preview, imageAnalyzer, video.videoCapture
+                            )
+                            sessionViewModel.attachVideoRecorder(video)
+                        } catch (error: Exception) {
+                            SafeLog.warn("ExerciseSession", "video and tracking cannot bind together", error)
+                            resolvedCameraProvider.unbindAll()
+                            sessionViewModel.attachVideoRecorder(null)
+                            try {
+                                resolvedCameraProvider.bindToLifecycle(
+                                    lifecycleOwner, CameraSelector.DEFAULT_FRONT_CAMERA, preview, imageAnalyzer
+                                )
+                            } catch (trackingError: Exception) {
+                                SafeLog.warn("ExerciseSession", "camera start failed", trackingError)
+                                cameraError = trackingError.toTrackingMessage()
+                            }
+                        }
+                    } else {
+                        try {
+                            resolvedCameraProvider.bindToLifecycle(
+                                lifecycleOwner, CameraSelector.DEFAULT_FRONT_CAMERA, preview, imageAnalyzer
+                            )
+                        } catch (error: Exception) {
+                            SafeLog.warn("ExerciseSession", "camera start failed", error)
+                            cameraError = error.toTrackingMessage()
+                        }
                     }
                 }, ContextCompat.getMainExecutor(ctx))
                 previewView
@@ -536,7 +556,7 @@ internal fun SessionConfirmDialogs(
  */
 internal fun leaveNeedsConfirm(uiState: ExerciseSessionUiState): Boolean =
     uiState.sessionId != null && !uiState.isStarting && !uiState.isPersisting &&
-        !uiState.isCompleted && !uiState.replaySaveFailed
+        !uiState.isCompleted && !uiState.replaySaveFailed && !uiState.videoSaveFailed
 
 /**
  * Whether Finish needs a question first: only when reps are counted automatically and the goal is not
@@ -619,7 +639,7 @@ private fun SessionBanners(
     val busy = uiState.isStarting || uiState.isPersisting
     val error = uiState.error
     val scrollState = rememberScrollState()
-    if (!busy && error == null && !uiState.replaySaveFailed) return
+    if (!busy && error == null && !uiState.replaySaveFailed && !uiState.videoSaveFailed && !uiState.videoUnsupported) return
 
     Box(modifier = modifier.fillMaxWidth()) {
         Column(
@@ -649,12 +669,26 @@ private fun SessionBanners(
             if (uiState.replaySaveFailed) {
                 BannerCard {
                     Icon(StreamIcons.Warning, contentDescription = null, tint = ErrorRedLight)
-                    Column {
-                        Text(stringResource(R.string.replay_not_saved), style = MaterialTheme.typography.bodyMedium, color = White)
-                        Button(onClick = onContinueAfterReplayFailure, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text(stringResource(R.string.replay_continue))
-                        }
+                    Text(stringResource(R.string.replay_not_saved), style = MaterialTheme.typography.bodyMedium, color = White)
+                }
+            }
+            if (uiState.videoSaveFailed) {
+                BannerCard {
+                    Icon(StreamIcons.Warning, contentDescription = null, tint = ErrorRedLight)
+                    Text(stringResource(R.string.video_not_saved), style = MaterialTheme.typography.bodyMedium, color = White)
+                }
+            }
+            if (uiState.replaySaveFailed || uiState.videoSaveFailed) {
+                BannerCard {
+                    Button(onClick = onContinueAfterReplayFailure, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.replay_continue))
                     }
+                }
+            }
+            if (uiState.videoUnsupported) {
+                BannerCard {
+                    Icon(StreamIcons.Warning, contentDescription = null, tint = ErrorRedLight)
+                    Text(stringResource(R.string.video_unsupported), style = MaterialTheme.typography.bodyMedium, color = White)
                 }
             }
         }

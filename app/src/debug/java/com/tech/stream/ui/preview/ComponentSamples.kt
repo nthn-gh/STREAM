@@ -160,12 +160,12 @@ object ComponentSamples {
         },
         BaselineSamples.Sample("exercise_detail_full", atNormalFontOnly = true) {
             Box(Modifier.height(800.dp)) {
-                ExerciseDetailContent(ExerciseFixtures.shoulder, onNavigateBack = {}, onStartSession = {})
+                ExerciseDetailContent(ExerciseFixtures.shoulder, onNavigateBack = {}, onStartSession = { _, _, _ -> })
             }
         },
         BaselineSamples.Sample("exercise_detail_sparse", atNormalFontOnly = true) {
             Box(Modifier.height(800.dp)) {
-                ExerciseDetailContent(ExerciseFixtures.wristSparse, onNavigateBack = {}, onStartSession = {})
+                ExerciseDetailContent(ExerciseFixtures.wristSparse, onNavigateBack = {}, onStartSession = { _, _, _ -> })
             }
         },
         BaselineSamples.Sample("session_summary_full", atNormalFontOnly = true) {

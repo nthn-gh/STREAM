@@ -16,6 +16,7 @@ import com.tech.stream.ml.BaselineCalibrator
 import com.tech.stream.ml.FeedbackEngine
 import com.tech.stream.ml.RepCounter
 import com.tech.stream.ml.SessionReplayRecorder
+import com.tech.stream.media.SessionVideoRecorder
 import com.tech.stream.util.toUserMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -27,13 +28,14 @@ import kotlinx.coroutines.launch
 
 enum class CalibrationPhase { NONE, COUNTDOWN, CAPTURING, FAILED, DONE }
 
-internal fun sessionSavedState(state: ExerciseSessionUiState, replayFailed: Boolean): ExerciseSessionUiState =
+internal fun sessionSavedState(state: ExerciseSessionUiState, replayFailed: Boolean, videoFailed: Boolean = false): ExerciseSessionUiState =
     state.copy(
         isPersisting = false,
         isActive = false,
         isPaused = false,
-        isCompleted = !replayFailed,
-        replaySaveFailed = replayFailed
+        isCompleted = !replayFailed && !videoFailed,
+        replaySaveFailed = replayFailed,
+        videoSaveFailed = videoFailed
     )
 
 data class ExerciseSessionUiState(
@@ -78,6 +80,9 @@ data class ExerciseSessionUiState(
     val isUncalibrated: Boolean = false,
     val replayOptedIn: Boolean = false,
     val replaySaveFailed: Boolean = false,
+    val videoOptedIn: Boolean = false,
+    val videoUnsupported: Boolean = false,
+    val videoSaveFailed: Boolean = false,
     val error: String? = null
 ) {
     val isCalibrating: Boolean
@@ -95,6 +100,7 @@ class ExerciseSessionViewModel : ViewModel() {
     private val sessionRepository = SessionRepository()
     private val accuracyScorer = AccuracyScorer()
     private val replayRecorder = SessionReplayRecorder()
+    private var videoRecorder: SessionVideoRecorder? = null
 
     private val _uiState = MutableStateFlow(ExerciseSessionUiState())
     val uiState: StateFlow<ExerciseSessionUiState> = _uiState.asStateFlow()
@@ -112,7 +118,9 @@ class ExerciseSessionViewModel : ViewModel() {
     fun startSession(
         context: Context,
         patientId: String,
-        exercise: AssignedExercise
+        exercise: AssignedExercise,
+        replayOptedIn: Boolean = false,
+        videoOptedIn: Boolean = false
     ) {
         val currentState = _uiState.value
         if (currentState.isActive && currentState.planExerciseId == exercise.planExerciseId) return
@@ -136,6 +144,9 @@ class ExerciseSessionViewModel : ViewModel() {
         failedRuleFormReps = 0
         unobservedRuleFormReps = 0
         replayRecorder.reset()
+        if (replayOptedIn) replayRecorder.optIn()
+        videoRecorder?.discard()
+        videoRecorder = null
         StreamCal.onSessionStart(context, exerciseType, assignedArm, exercise.romMinDegrees)
 
         viewModelScope.launch {
@@ -156,6 +167,8 @@ class ExerciseSessionViewModel : ViewModel() {
                     romMinDegrees = exercise.romMinDegrees,
                     romMaxDegrees = exercise.romMaxDegrees,
                     isTrackingSupported = trackingSupported,
+                    replayOptedIn = replayOptedIn,
+                    videoOptedIn = videoOptedIn,
                     feedbackText = if (trackingSupported) {
                         initialFeedbackFor(assignedArm)
                     } else {
@@ -184,6 +197,7 @@ class ExerciseSessionViewModel : ViewModel() {
                             }
                         )
                     }
+                    startVideoIfReady()
                     if (_uiState.value.isTrackingSupported) {
                         // Frames must flow for calibration, so the session is active, but the
                         // timer and rep counting wait until the baseline is captured.
@@ -300,9 +314,40 @@ class ExerciseSessionViewModel : ViewModel() {
 
     fun disposeReplayCapture() = replayRecorder.dispose()
 
+    /** CameraX only supplies this recorder after Preview + Analysis + VideoCapture bind together. */
+    fun attachVideoRecorder(recorder: SessionVideoRecorder?) {
+        val state = _uiState.value
+        if (!state.videoOptedIn) return
+        if (recorder == null) {
+            videoRecorder?.discard()
+            videoRecorder = null
+            _uiState.update { it.copy(videoOptedIn = false, videoUnsupported = true) }
+            return
+        }
+        videoRecorder = recorder
+        startVideoIfReady()
+    }
+
+    private fun startVideoIfReady() {
+        if (!_uiState.value.isActive || !_uiState.value.videoOptedIn) return
+        val recorder = videoRecorder ?: return
+        try {
+            recorder.start()
+        } catch (_: Exception) {
+            recorder.discard()
+            videoRecorder = null
+            _uiState.update { it.copy(videoOptedIn = false, videoUnsupported = true) }
+        }
+    }
+
+    fun disposeVideoCapture() {
+        videoRecorder?.discard()
+        videoRecorder = null
+    }
+
     fun continueAfterReplayFailure() {
-        if (_uiState.value.replaySaveFailed) {
-            _uiState.update { it.copy(replaySaveFailed = false, isCompleted = true) }
+        if (_uiState.value.replaySaveFailed || _uiState.value.videoSaveFailed) {
+            _uiState.update { it.copy(replaySaveFailed = false, videoSaveFailed = false, isCompleted = true) }
         }
     }
 
@@ -461,6 +506,7 @@ class ExerciseSessionViewModel : ViewModel() {
 
         timerJob?.cancel()
         replayRecorder.pause()
+        videoRecorder?.pause()
         _uiState.update { it.copy(isPaused = true) }
         viewModelScope.launch {
             sessionRepository.pauseSession(sessionId, state.elapsedSeconds)
@@ -474,6 +520,7 @@ class ExerciseSessionViewModel : ViewModel() {
 
         _uiState.update { it.copy(isPaused = false) }
         replayRecorder.resume()
+        videoRecorder?.resume()
         startTimer()
         viewModelScope.launch {
             sessionRepository.resumeSession(sessionId, state.elapsedSeconds)
@@ -483,11 +530,12 @@ class ExerciseSessionViewModel : ViewModel() {
     fun completeSession(onComplete: (() -> Unit)? = null) {
         val state = _uiState.value
         val sessionId = state.sessionId ?: return
-        if (state.isPersisting || state.isCompleted || state.replaySaveFailed) return
+        if (state.isPersisting || state.isCompleted || state.replaySaveFailed || state.videoSaveFailed) return
 
         timerJob?.cancel()
         calibrationJob?.cancel()
         replayRecorder.pause()
+        videoRecorder?.stop()
         val replay = if (state.replayOptedIn) replayRecorder.snapshot() else null
         StreamCal.onSessionEnd()
         feedbackEngine?.stopSpeaking()
@@ -508,35 +556,48 @@ class ExerciseSessionViewModel : ViewModel() {
                 failedRuleFormReps = failedRuleFormReps,
                 unobservedRuleFormReps = unobservedRuleFormReps
             )
-            sessionRepository.completeSession(
-                sessionId = sessionId,
-                exerciseId = state.exerciseId,
-                repsCompleted = state.repsCompleted,
-                durationSeconds = state.elapsedSeconds,
-                rangeOfMotion = state.maxRangeOfMotion.takeIf { it > 0.0 },
-                accuracyScore = state.averageAccuracy,
-                notes = state.feedbackText,
-                validationStatus = validation.status,
-                validationReason = validation.reason
-            ).fold(
-                onSuccess = {
-                    val replayFailed = state.replayOptedIn &&
-                        (replay == null || sessionRepository.saveReplay(sessionId, replay).isFailure)
+            val outcome = saveSessionMedia(
+                saveResults = { sessionRepository.completeSession(
+                    sessionId = sessionId,
+                    exerciseId = state.exerciseId,
+                    repsCompleted = state.repsCompleted,
+                    durationSeconds = state.elapsedSeconds,
+                    rangeOfMotion = state.maxRangeOfMotion.takeIf { it > 0.0 },
+                    accuracyScore = state.averageAccuracy,
+                    notes = state.feedbackText,
+                    validationStatus = validation.status,
+                    validationReason = validation.reason
+                ) },
+                saveReplay = if (state.replayOptedIn) { {
+                    if (replay == null) Result.failure(IllegalStateException())
+                    else sessionRepository.saveReplay(sessionId, replay)
+                } } else null,
+                saveVideo = if (state.videoOptedIn) { {
+                    val videoFile = videoRecorder?.stopAndAwait()
+                    val prepared = videoFile?.let { videoRecorder?.prepareForUpload(it) }
+                    if (prepared == null || state.patientId == null) {
+                        Result.failure(IllegalStateException())
+                    } else sessionRepository.saveVideo(sessionId, state.patientId, prepared)
+                } } else null
+            )
+            when (outcome) {
+                is SessionMediaSaveResult.Saved -> {
                     replayRecorder.dispose()
-                    _uiState.update { sessionSavedState(it, replayFailed) }
-                    if (!replayFailed) onComplete?.invoke()
-                },
-                onFailure = { error ->
+                    disposeVideoCapture()
+                    _uiState.update { sessionSavedState(it, outcome.replayFailed, outcome.videoFailed) }
+                    if (!outcome.replayFailed && !outcome.videoFailed) onComplete?.invoke()
+                }
+                is SessionMediaSaveResult.ResultsFailed -> {
                     _uiState.update {
                         it.copy(
                             isPersisting = false,
                             isActive = true,
                             isPaused = true,
-                            error = error.toUserMessage()
+                            error = outcome.error.toUserMessage()
                         )
                     }
                 }
-            )
+            }
         }
     }
 
@@ -552,6 +613,7 @@ class ExerciseSessionViewModel : ViewModel() {
         failedRuleFormReps = 0
         unobservedRuleFormReps = 0
         replayRecorder.reset()
+        disposeVideoCapture()
         _uiState.value = ExerciseSessionUiState()
     }
 
@@ -566,6 +628,7 @@ class ExerciseSessionViewModel : ViewModel() {
         calibrationJob?.cancel()
         feedbackEngine?.shutdown()
         replayRecorder.dispose()
+        disposeVideoCapture()
     }
 
     private fun startTimer() {

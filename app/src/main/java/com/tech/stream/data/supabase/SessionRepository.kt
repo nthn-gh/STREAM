@@ -6,10 +6,17 @@ import com.tech.stream.data.model.Session
 import com.tech.stream.data.model.SessionHistoryItem
 import com.tech.stream.data.model.SessionLog
 import com.tech.stream.ml.SessionReplayRecording
+import com.tech.stream.media.SessionVideoFile
+import com.tech.stream.media.isSessionVideoWithinSizeLimit
+import com.tech.stream.media.withVideoFileCleanup
 import com.tech.stream.util.SafeLog
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
+import io.github.jan.supabase.storage.storage
+import io.ktor.http.ContentType
+import java.io.IOException
+import kotlinx.coroutines.delay
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
@@ -165,6 +172,37 @@ class SessionRepository(private val client: SupabaseClient = supabase) {
             SafeLog.warn(TAG, "Replay insert failed (session=$sessionId)", e)
             Result.failure(e)
         }
+    }
+
+    /** The session row was saved first. Storage is written before metadata so history never lists an unuploaded video. */
+    internal suspend fun saveVideo(sessionId: String, patientId: String, video: SessionVideoFile): Result<Unit> {
+        return withVideoFileCleanup(video.file) { try {
+            require(isSessionVideoWithinSizeLimit(video.file)) { "Video exceeds 5 MB" }
+            val path = "$patientId/$sessionId.mp4"
+            var uploaded = false
+            for (attempt in 0..2) {
+                try {
+                    client.storage.from("session-videos").upload(path, video.file.readBytes()) {
+                        upsert = false
+                        contentType = ContentType.parse("video/mp4")
+                    }
+                    uploaded = true
+                    break
+                } catch (error: IOException) {
+                    if (attempt == 2) throw error
+                    delay(300L * (attempt + 1))
+                }
+            }
+            check(uploaded) { "Video upload did not complete" }
+            client.from("session_videos").insert(
+                SessionVideoInsertPayload(sessionId, patientId, path, video.durationMs,
+                    video.sizeBytes, video.width, video.height)
+            )
+            Result.success(Unit)
+        } catch (error: Exception) {
+            SafeLog.warn(TAG, "Video upload failed (session=$sessionId)", error)
+            Result.failure(error)
+        } }
     }
 
     suspend fun getRecentSessions(
@@ -350,4 +388,15 @@ private data class SessionReplayInsertPayload(
     @SerialName("frame_count") val frameCount: Int,
     @SerialName("duration_ms") val durationMs: Int,
     val payload: com.tech.stream.ml.ReplayPayload
+)
+
+@Serializable
+private data class SessionVideoInsertPayload(
+    @SerialName("session_id") val sessionId: String,
+    @SerialName("patient_id") val patientId: String,
+    @SerialName("storage_path") val storagePath: String,
+    @SerialName("duration_ms") val durationMs: Int,
+    @SerialName("size_bytes") val sizeBytes: Int,
+    val width: Int,
+    val height: Int
 )

@@ -17,4 +17,13 @@ class SessionReplayStateTest {
         assertTrue(saved.isCompleted)
         assertFalse(saved.replaySaveFailed)
     }
+
+    @Test
+    fun failedOptionalVideoLeavesTheSessionSavedButDoesNotNavigateAway() {
+        val saving = ExerciseSessionUiState(isPersisting = true, videoOptedIn = true)
+        val failed = sessionSavedState(saving, replayFailed = false, videoFailed = true)
+        assertFalse(failed.isPersisting)
+        assertFalse(failed.isCompleted)
+        assertTrue(failed.videoSaveFailed)
+    }
 }

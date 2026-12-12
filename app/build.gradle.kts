@@ -94,6 +94,7 @@ dependencies {
     implementation("io.github.jan-tennert.supabase:auth-kt")
     implementation("io.github.jan-tennert.supabase:postgrest-kt")
     implementation("io.github.jan-tennert.supabase:realtime-kt")
+    implementation("io.github.jan-tennert.supabase:storage-kt")
     implementation("io.ktor:ktor-client-android:3.1.2")
 
     // ── Serialization ─────────────────────────────────────────
@@ -103,6 +104,11 @@ dependencies {
     implementation("androidx.camera:camera-camera2:1.4.1")
     implementation("androidx.camera:camera-lifecycle:1.4.1")
     implementation("androidx.camera:camera-view:1.4.1")
+    implementation("androidx.camera:camera-video:1.4.1")
+
+    // Re-encode only when a device's SD capture exceeds the 360p / 400 kbps target.
+    implementation("androidx.media3:media3-transformer:1.9.4")
+    implementation("androidx.media3:media3-effect:1.9.4")
 
     // ── MediaPipe Pose Detection ──────────────────────────────
     implementation("com.google.mediapipe:tasks-vision:0.10.14")

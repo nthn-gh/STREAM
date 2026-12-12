@@ -211,11 +211,12 @@ fun AppNavigation(
             ExerciseDetailScreen(
                 planExerciseId = planExerciseId,
                 onNavigateBack = { navController.popBackStack() },
-                onStartSession = { assignedExercise ->
+                onStartSession = { assignedExercise, replayOptedIn, videoOptedIn ->
                     val patientId = patientViewModel.getPatientId()
                     if (patientId != null) {
                         exerciseSessionViewModel.clearSession()
-                        exerciseSessionViewModel.startSession(context, patientId, assignedExercise)
+                        exerciseSessionViewModel.startSession(context, patientId, assignedExercise,
+                            replayOptedIn = replayOptedIn, videoOptedIn = videoOptedIn)
                         navController.navigate(NavRoutes.EXERCISE_SESSION)
                     }
                 },

@@ -17,9 +17,13 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -51,6 +55,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import com.tech.stream.data.model.assignedExerciseSide
 import com.tech.stream.ui.components.StatusChip
 import com.tech.stream.ui.components.ChipColors
@@ -66,7 +71,7 @@ import com.tech.stream.ui.screens.patient.EmergencyCompactMessage
 fun ExerciseDetailScreen(
     planExerciseId: String,
     onNavigateBack: () -> Unit,
-    onStartSession: (AssignedExercise) -> Unit,
+    onStartSession: (AssignedExercise, Boolean, Boolean) -> Unit,
     patientViewModel: PatientViewModel = viewModel()
 ) {
     val patientState by patientViewModel.state.collectAsStateWithLifecycle()
@@ -118,9 +123,12 @@ fun ExerciseDetailScreen(
 internal fun ExerciseDetailContent(
     exercise: AssignedExercise,
     onNavigateBack: () -> Unit,
-    onStartSession: (AssignedExercise) -> Unit
+    onStartSession: (AssignedExercise, Boolean, Boolean) -> Unit
 ) {
     val side = exercise.assignedExerciseSide()
+    // Plain remember deliberately resets both choices on every new visit/session.
+    var replayOptedIn by remember(exercise.planExerciseId) { mutableStateOf(false) }
+    var videoOptedIn by remember(exercise.planExerciseId) { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -262,6 +270,31 @@ internal fun ExerciseDetailContent(
                 }
             }
 
+            DetailCard(stringResource(R.string.detail_sharing_title)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                        val label = stringResource(R.string.replay_opt_in)
+                        Text(label, style = MaterialTheme.typography.bodyLarge,
+                            color = TextPrimary, modifier = Modifier.weight(1f))
+                        Switch(checked = replayOptedIn, onCheckedChange = { replayOptedIn = it },
+                            modifier = Modifier.semantics { contentDescription = label })
+                    }
+                    Text(stringResource(R.string.replay_disclosure),
+                        style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                        val label = stringResource(R.string.video_opt_in)
+                        Text(label, style = MaterialTheme.typography.bodyLarge,
+                            color = TextPrimary, modifier = Modifier.weight(1f))
+                        Switch(checked = videoOptedIn, onCheckedChange = { videoOptedIn = it },
+                            modifier = Modifier.semantics { contentDescription = label })
+                    }
+                    Text(stringResource(R.string.video_disclosure),
+                        style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                }
+            }
+
             Spacer(modifier = Modifier.height(Spacing.lg))
         }
 
@@ -287,7 +320,7 @@ internal fun ExerciseDetailContent(
                 )
                 StreamButton(
                     text = stringResource(R.string.detail_start),
-                    onClick = { onStartSession(exercise) },
+                    onClick = { onStartSession(exercise, replayOptedIn, videoOptedIn) },
                     modifier = Modifier.fillMaxWidth(),
                     icon = StreamIcons.Play
                 )

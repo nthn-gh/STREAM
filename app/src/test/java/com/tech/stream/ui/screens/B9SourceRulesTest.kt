@@ -86,20 +86,20 @@ class B9SourceRulesTest {
     // ------------------------------------------------------------------ Help content stays true
 
     @Test
-    fun theHelpAnswerAndCameraNoticeDiscloseTheOptionalSampledReplay() {
+    fun theHelpAnswerAndCameraNoticeDiscloseSeparateOptionalReplayAndVideo() {
         val en = strings("values")
         val consent = en.getValue("camera_ask_message")
-        val sentence = "No camera video or sound is saved."
+        val sentence = "Camera video is saved only if you choose to share it for that session; no sound is recorded."
         assertTrue(sentence in consent)
         assertTrue(sentence in en.getValue("faq_7_a"))
-        assertTrue("sampled movement, not video" in consent)
+        assertTrue("simplified movement skeleton" in consent)
         assertTrue("deleted after 30 days" in en.getValue("faq_7_a"))
-        assertTrue("You can exercise without saving a replay" in consent)
+        assertTrue("You can exercise without sharing either one" in consent)
         val fil = strings("values-fil")
-        val filSentence = "Hindi sine-save ang video o tunog mula sa camera."
+        val filSentence = "Mase-save lang ang video kung pipiliin mong ibahagi ito para sa session na iyon; walang ire-record na tunog."
         assertTrue(filSentence in fil.getValue("camera_ask_message"))
         assertTrue(filSentence in fil.getValue("faq_7_a"))
-        assertTrue("hindi video" in fil.getValue("camera_ask_message"))
+        assertTrue("pinasimpleng balangkas ng galaw" in fil.getValue("camera_ask_message"))
         assertTrue("30 araw" in fil.getValue("faq_7_a"))
     }
 

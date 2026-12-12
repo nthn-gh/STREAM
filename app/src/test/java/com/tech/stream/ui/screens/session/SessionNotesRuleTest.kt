@@ -69,10 +69,10 @@ class SessionNotesRuleTest {
     fun theScreenNeverWritesWhatItDisplaysBackIntoTheState() {
         val screen = code(File(srcRoot, "ui/screens/ExerciseSessionScreen.kt"))
         assertFalse(screen.contains("setFeedback") || screen.contains("feedbackText ="))
-        // the only ViewModel calls from the screen are the ones that existed before B6
+        // The screen may attach and dispose the optional video capture without writing coaching text.
         val calls = Regex("""sessionViewModel(?:\.|::)(\w+)""").findAll(screen).map { it.groupValues[1] }.toSortedSet()
         assertEquals(
-            sortedSetOf("completeSession", "continueAfterReplayFailure", "continueWithStandardThresholds", "disposeReplayCapture", "pauseSession", "processLandmarks", "recordPoseSample", "resumeSession", "retryCalibration", "setError", "setReplayConsent", "uiState"),
+            sortedSetOf("attachVideoRecorder", "completeSession", "continueAfterReplayFailure", "continueWithStandardThresholds", "disposeReplayCapture", "disposeVideoCapture", "pauseSession", "processLandmarks", "recordPoseSample", "resumeSession", "retryCalibration", "setError", "uiState"),
             calls
         )
     }

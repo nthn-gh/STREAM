@@ -73,7 +73,7 @@ class ExerciseDemoTest {
 
     @Test
     fun detailWithoutADemoAddressSaysComingSoonAndShowsNoImageOrButton() = run({
-        ExerciseDetailContent(ExerciseFixtures.wristSparse, onNavigateBack = {}, onStartSession = {})
+        ExerciseDetailContent(ExerciseFixtures.wristSparse, onNavigateBack = {}, onStartSession = { _, _, _ -> })
     }) {
         onNodeWithText("Demo coming soon").performScrollTo().assertIsDisplayed()
         onAllNodesWithTag("detail_demo").assertCountEquals(0)
@@ -82,7 +82,7 @@ class ExerciseDemoTest {
 
     @Test
     fun aBlankDemoAddressIsTheSameAsNone() = run({
-        ExerciseDetailContent(ExerciseFixtures.wristSparse.copy(demoUrl = "   "), onNavigateBack = {}, onStartSession = {})
+        ExerciseDetailContent(ExerciseFixtures.wristSparse.copy(demoUrl = "   "), onNavigateBack = {}, onStartSession = { _, _, _ -> })
     }) {
         onNodeWithText("Demo coming soon").performScrollTo().assertIsDisplayed()
         onAllNodesWithTag("detail_demo").assertCountEquals(0)
@@ -90,7 +90,7 @@ class ExerciseDemoTest {
 
     @Test
     fun detailWithADemoShowsItBeforeStartAndThePauseButtonSwitchesToPlay() = run({
-        ExerciseDetailContent(ExerciseFixtures.shoulder.copy(demoUrl = demoUrl), onNavigateBack = {}, onStartSession = {})
+        ExerciseDetailContent(ExerciseFixtures.shoulder.copy(demoUrl = demoUrl), onNavigateBack = {}, onStartSession = { _, _, _ -> })
     }) {
         onNodeWithTag("detail_demo").performScrollTo().assertIsDisplayed()
         onAllNodesWithTag("detail_demo_placeholder").assertCountEquals(0)
